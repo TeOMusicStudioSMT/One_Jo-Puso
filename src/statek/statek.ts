@@ -10,6 +10,7 @@
  * `main.ts` kasuje cel przy pierwszym dotknięciu klawisza.
  */
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const PRZYSPIESZENIE = 1.8;      // j/s² — jak szybko żagiel łapie wiatr
 const OPOR = 0.6;                // j/s² — ile wody zabiera prędkości, gdy nikt nie napiera
@@ -59,6 +60,27 @@ export function utworzStatek(scena: THREE.Scene): Statek {
   const swiatlo = new THREE.PointLight(0xffc24d, 2.2, 18, 2);
   swiatlo.position.y = 2.8;
   grupa.add(swiatlo);
+
+  // 🗿 Prawdziwy kadłub z Katedry (FLUX → TRELLIS, 8000 ścian). Klocki z Box/Plane ZOSTAJĄ jako zapas:
+  // gdy pliku nie ma albo się nie wczyta, gra dalej pływa czymś widocznym, zamiast pokazać puste morze.
+  const klocki = [kadlub, maszt, zagiel];
+  new GLTFLoader().load(
+    'assety/statek-latarni.glb',
+    (glb) => {
+      const bryla = glb.scene;
+      // bryła z TRELLIS ma własną skalę i środek — sprowadzamy ją do długości kadłuba (3 jednostki)
+      const pudlo = new THREE.Box3().setFromObject(bryla);
+      const rozmiar = pudlo.getSize(new THREE.Vector3());
+      const skalaBryly = 3 / Math.max(rozmiar.x, rozmiar.y, rozmiar.z);
+      bryla.scale.setScalar(skalaBryly);
+      const srodek = pudlo.getCenter(new THREE.Vector3()).multiplyScalar(skalaBryly);
+      bryla.position.set(-srodek.x, -pudlo.min.y * skalaBryly, -srodek.z);
+      grupa.add(bryla);
+      for (const k of klocki) k.visible = false;
+    },
+    undefined,
+    () => { /* bryły nie ma — zostają klocki; nie udajemy, że statek się wczytał */ },
+  );
 
   scena.add(grupa);
 
