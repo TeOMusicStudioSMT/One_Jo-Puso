@@ -7,6 +7,11 @@ declare global {
       pozycja: { x: number; z: number };
       monety: number;
       czas: number;
+      // 🏴‍☠️ One Jo-Puso
+      x: number;
+      z: number;
+      predkosc: number;
+      cel: { x: number; z: number } | null;
     };
   }
 }

@@ -1,0 +1,80 @@
+{
+  "zaloga": "The Lighthouse Pirates",
+  "dewiza": "Presence Is the Purpose",
+  "statek": "statek z latarnią",
+  "owoc": {
+    "id": "aksamitne-wspomnienie",
+    "nazwa": "Aksamitne Wspomnienie",
+    "model": "Kioku Kioku no Mi — Velvet Dawn",
+    "czym_jest": "Nie służy do wygrywania bitew. Służy do tego, żeby bitwy przestawały istnieć.",
+    "wyglad": "Miękki jak nocny aksamit, głębokie indygo i złoto, pulsujące neonowe spirale, w środku ciepły Tajemny Płomień.",
+    "klawisz": "F",
+    "odnowienie_s": 45
+  },
+  "karty": [
+    {
+      "id": "arkadiusz",
+      "imie": "Kapitan Arkadiusz",
+      "rola": "Kapitan",
+      "opis": "Pewny siebie, prowadzi obecnością, nie rozkazem.",
+      "zdolnosc": "Kurs Serca — statek przez 8 s trzyma kurs mimo wiatru i prądów.",
+      "odnowienie_s": 30
+    },
+    {
+      "id": "bella",
+      "imie": "Bella",
+      "rola": "Wizjonerka",
+      "opis": "Widzi dalej, niż sięga mgła.",
+      "zdolnosc": "Dalekie Spojrzenie — jednorazowo odkrywa pierścień kafelków o promieniu 4.",
+      "odnowienie_s": 60
+    },
+    {
+      "id": "flash-bob",
+      "imie": "Flash Bob",
+      "rola": "Mechanik",
+      "opis": "Dynamiczny, energiczny, trzyma maszynę przy życiu.",
+      "zdolnosc": "Iskra w Kotle — +60% prędkości na 6 s.",
+      "odnowienie_s": 40
+    },
+    {
+      "id": "adamus",
+      "imie": "Mistrz Adamus",
+      "rola": "Przewodnik duchowy",
+      "opis": "Mądry, spokojny, zna alchemię tego uniwersum.",
+      "zdolnosc": "Złota Pauza — czas na morzu zwalnia o połowę na 5 s, statek płynie normalnie.",
+      "odnowienie_s": 75
+    },
+    {
+      "id": "isted",
+      "imie": "ISTed",
+      "rola": "Nawigator",
+      "opis": "Bystry, niezawodny, strażnik balansu.",
+      "zdolnosc": "Linia Prawdy — pokazuje najkrótszą bezpieczną drogę do najbliższej nieodkrytej wyspy.",
+      "odnowienie_s": 50
+    },
+    {
+      "id": "oddi",
+      "imie": "Oddi",
+      "rola": "Zwiadowczyni",
+      "opis": "Tajemnicza, bywa tam, gdzie jej nie widać.",
+      "zdolnosc": "Cicha Woda — przez 10 s obce załogi nie zauważają statku.",
+      "odnowienie_s": 70
+    },
+    {
+      "id": "wiesio",
+      "imie": "Wiesio",
+      "rola": "Łącznik",
+      "opis": "Silny, niezawodny, trzyma most między ludźmi.",
+      "zdolnosc": "Rzut Liny — przyciąga statek do odkrytego kafelka w zasięgu 6.",
+      "odnowienie_s": 45
+    },
+    {
+      "id": "jadziunia",
+      "imie": "Jadziunia",
+      "rola": "Sekretariat i Archiwum",
+      "opis": "Energiczna, błyskotliwa, pamięta wszystko, co zapisano.",
+      "zdolnosc": "Wpis do Rejestru — zapisuje odkrytą wyspę; ponowne wejście odsłania ją od razu.",
+      "odnowienie_s": 20
+    }
+  ]
+}
