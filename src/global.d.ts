@@ -12,6 +12,7 @@ declare global {
       z: number;
       predkosc: number;
       cel: { x: number; z: number } | null;
+      odkryte: number;
     };
   }
 }

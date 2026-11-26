@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { utworzMorze } from './swiat/morze.ts';
 import { utworzStatek } from './statek/statek.ts';
+import { utworzSiatke } from './swiat/siatka.ts';
 
 const kontener = document.getElementById('gra')!;
 const hud = document.getElementById('hud')!;
@@ -21,11 +22,18 @@ ksiezyc.position.set(-20, 30, 10);
 scena.add(ksiezyc);
 
 const morze = utworzMorze(scena);
+// 🗺️ Bok siatki w kafelkach. Zmierzone: przy 80 statek wypływał poza planszę w kilkanaście sekund
+// i mgła znikała z ekranu — nie dlatego, że ją odkrył, tylko dlatego, że był już poza mapą.
+const BOK_SIATKI = 160;
+const KRANIEC = BOK_SIATKI / 2 - 1;
+const siatka = utworzSiatke(scena, BOK_SIATKI);
 const statek = utworzStatek(scena);
 
 // 🎥 Kamera 2.5D: wisi nad statkiem i podąża MIĘKKO. Twarde przypięcie do statku
 // zamieniłoby kołysanie żaglowca w kołysanie całego świata.
-const ODSUNIECIE = new THREE.Vector3(0, 14, 10);
+// Wyżej i dalej niż „za plecami bohatera": to ma być plansza oglądana z góry, a nie gra akcji.
+// Zmierzone na ekranie: przy (0,14,10) statek zasłaniał pół widoku i kafelków prawie nie było widać.
+const ODSUNIECIE = new THREE.Vector3(0, 22, 15);
 const PATRZ_LERP = 0.08;
 const celKamery = new THREE.Vector3();
 const patrzenie = new THREE.Vector3();
@@ -57,7 +65,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (trafienia.length) cel = trafienia[0].point.clone();
 });
 
-window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null };
+window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0 };
 
 let ostatni = performance.now();
 function petla(teraz: number) {
@@ -66,6 +74,12 @@ function petla(teraz: number) {
 
   morze.krok(dt);
   statek.krok(dt, klawisze, cel);
+  // ⚓ Kraniec mapy: statek nie wypływa poza kafelki — inaczej gra pokazuje puste morze bez mgły.
+  const poz = statek.pozycja();
+  poz.x = Math.max(-KRANIEC, Math.min(KRANIEC, poz.x));
+  poz.z = Math.max(-KRANIEC, Math.min(KRANIEC, poz.z));
+  siatka.odkryj(poz.x, poz.z, 2);
+  siatka.krok(dt);
   if (cel && statek.pozycja().distanceTo(cel) < 1) cel = null;
 
   const p = statek.pozycja();
@@ -81,7 +95,8 @@ function petla(teraz: number) {
   window.__gra.predkosc = v;
   window.__gra.cel = cel ? { x: cel.x, z: cel.z } : null;
   window.__gra.czas += dt;
-  hud.textContent = `Prędkość: ${v.toFixed(1)}` + (cel ? '  ·  🎯 kurs ustawiony' : '');
+  window.__gra.odkryte = siatka.ileOdkrytych();
+  hud.textContent = `Prędkość: ${v.toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}` + (cel ? '  ·  🎯 kurs' : '');
 
   renderer.render(scena, kamera);
   requestAnimationFrame(petla);
