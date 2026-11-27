@@ -22,6 +22,8 @@ declare global {
       promien: number;
       maksPredkosc: number;
       koi: number;
+      doStolu: boolean;
+      spotkani: number;
     };
   }
   // Vite podstawia te stałe przy budowaniu; bez deklaracji tsc ich nie zna (projekt ma `types: []`).

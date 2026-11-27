@@ -99,6 +99,13 @@ export function sprawdzKarte(k: unknown): string[] {
   if (s.sila !== undefined && !wZakresie(s.sila, WIDELKI.sila)) powody.push(`przyStole.sila: ${WIDELKI.sila[0]} do ${WIDELKI.sila[1]}`);
   if (s.zywiol !== undefined && !['woda', 'ogien', 'powietrze', 'ziemia', 'cisza'].includes(s.zywiol)) powody.push('przyStole.zywiol: woda, ogien, powietrze, ziemia, cisza');
 
+  // 🖼️ Obraz karty: ścieżka WZGLĘDNA w plikach gry, nigdy adres z sieci i nigdy wyjście w górę.
+  // Pakiety dnia pisze model — `../../.env` i `http://cudze/piksele.png` też są napisami.
+  if (karta.obraz !== undefined && karta.obraz !== null) {
+    const o = String(karta.obraz);
+    if (o.includes('..') || o.startsWith('/') || !/^[a-z0-9][a-z0-9/_-]{0,95}\.(png|jpg|webp)$/.test(o)) powody.push('obraz: względna ścieżka do pliku .png/.jpg/.webp w grze (bez „..", bez adresu sieciowego)');
+  }
+
   const b = karta.bryla;
   if (b !== undefined) {
     if (typeof b !== 'object' || b === null) powody.push('bryla: obiekt albo nic');
@@ -117,12 +124,20 @@ export function sprawdzKarte(k: unknown): string[] {
   return powody;
 }
 
-/** Przyjmuje surową listę (np. pakiet stada) i dzieli ją na przyjęte i odrzucone z powodem. */
-export function przyjmijKarty(surowe: unknown[]): { karty: Karta[]; odrzucone: { id: string; powody: string[] }[] } {
+/**
+ * Przyjmuje surową listę (np. pakiet stada) i dzieli ją na przyjęte i odrzucone z powodem.
+ *
+ * `domyslnyPakiet` to data z nagłówka pliku: karta, która nie pisze własnej, należy do TEGO pakietu.
+ * Dzięki temu plik podaje datę raz, a karta i tak nosi ją ze sobą, gdy przejdzie do cudzej talii.
+ */
+export function przyjmijKarty(surowe: unknown[], domyslnyPakiet?: string): { karty: Karta[]; odrzucone: { id: string; powody: string[] }[] } {
     const karty: Karta[] = [];
     const odrzucone: { id: string; powody: string[] }[] = [];
     const widziane = new Set<string>();
-    for (const s of surowe) {
+    for (const surowa of surowe) {
+      const s = domyslnyPakiet && surowa && typeof surowa === 'object' && (surowa as Karta).pakiet === undefined
+        ? { ...(surowa as Karta), pakiet: domyslnyPakiet }
+        : surowa;
       const powody = sprawdzKarte(s);
       const k = s as Karta;
       const id = typeof k?.id === 'string' ? k.id : '(bez id)';

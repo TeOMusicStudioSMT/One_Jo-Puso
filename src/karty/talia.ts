@@ -22,6 +22,8 @@ export interface Talia {
   dodaj(k: Karta): void;
   zaladuj(id: string): boolean;
   zdejmij(id: string): boolean;
+  /** Karta odchodzi z talii na dobre (przegrana stawka przy stole). Zwraca tę, która odeszła. */
+  usun(id: string): Karta | null;
   /** Suma wszystkich `naMorzu` z pokładu. */
   bonusy(): Required<NaMorzu>;
   zaloga(): Karta[];
@@ -80,6 +82,15 @@ export function utworzTalie(start: Karta[], miejscZalogiBazowo = 1): Talia {
       stan.plecak.push(stan.pokład[i]);
       stan.pokład.splice(i, 1);
       return true;
+    },
+    usun(id) {
+      // ⚠️ Przegrana przy stole zabiera kartę NAPRAWDĘ — z pokładu i z plecaka. Stawka, która wraca
+      // po cichu do plecaka, nie jest stawką i nikt nigdy niczym nie ryzykuje.
+      for (const gdzie of [stan.pokład, stan.plecak]) {
+        const i = gdzie.findIndex((x) => x.id === id);
+        if (i >= 0) return gdzie.splice(i, 1)[0];
+      }
+      return null;
     },
   };
 }

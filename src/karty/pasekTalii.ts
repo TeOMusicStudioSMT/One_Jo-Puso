@@ -47,7 +47,17 @@ export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii
     b.className = 'rzad';
     b.title = `${k.opis}\n${czymDziala(k)}`;
     b.innerHTML = '<span class="ikona"></span><span class="tresc"><b></b><i></i></span><span class="ruch"></span>';
-    (b.querySelector('.ikona') as HTMLElement).textContent = IKONY[k.rodzaj] ?? '🃏';
+    const ikona = b.querySelector('.ikona') as HTMLElement;
+    // 🖼️ Twarz z pakietu, gdy jest. Karta bez obrazu gra dalej ze znakiem rodzaju — nie czekamy
+    // z mechaniką na Paletę i nie zostawiamy pustej ramki.
+    if (k.obraz) {
+      const img = document.createElement('img');
+      img.src = k.obraz;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.addEventListener('error', () => { img.replaceWith(document.createTextNode(IKONY[k.rodzaj] ?? '🃏')); });
+      ikona.appendChild(img);
+    } else ikona.textContent = IKONY[k.rodzaj] ?? '🃏';
     (b.querySelector('b') as HTMLElement).textContent = k.nazwa;
     (b.querySelector('i') as HTMLElement).textContent = czymDziala(k);
     (b.querySelector('.ruch') as HTMLElement).textContent = gdzie === 'pokład' ? '↓' : '↑';

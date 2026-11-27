@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { sprawdzKarte, przyjmijKarty } from './model.ts';
 import { utworzTalie } from './talia.ts';
 import pakiet from '../dane/karty-start.json' with { type: 'json' };
+import obce from '../dane/karty-obce.json' with { type: 'json' };
+import rada7 from '../dane/karty-rada7.json' with { type: 'json' };
+import { ktoNaWyspie, ileWyspPotrzeba } from '../wyspa/spotkania.ts';
 
 const { karty, odrzucone } = przyjmijKarty(pakiet.karty);
 assert.equal(odrzucone.length, 0, 'pakiet startowy musi przejść widełki: ' + JSON.stringify(odrzucone));
@@ -51,5 +54,30 @@ assert.ok(t2.zaladuj('statek-latarni'));
 assert.deepEqual(t2.stan.pokład.filter((k) => k.rodzaj === 'statek').map((k) => k.id), ['statek-latarni'], 'na wodzie stoi JEDEN kadłub');
 assert.ok(t2.stan.plecak.some((k) => k.id === 'lodz-pierwszego-poranka'), 'stara łódź wraca do plecaka, nie znika');
 assert.equal(t2.bonusy().predkosc, 2, 'liczy się tylko kadłub, którym płyniemy');
+
+// obraz karty: względna ścieżka w plikach gry, nic z sieci i nic w górę drzewa
+assert.equal(sprawdzKarte({ ...pakiet.karty[3], obraz: 'karty/arkadiusz.png' }).length, 0);
+for (const zly of ['../../.env.png', '/etc/karty/x.png', 'http://cudze/piksele.png', 'karty/x.exe']) {
+  assert.ok(sprawdzKarte({ ...pakiet.karty[3], obraz: zly }).some((p) => p.startsWith('obraz:')), `przeszlo: ${zly}`);
+}
+
+// oba pakiety w grze przechodzą widełki w całości — żadna karta nie wypada po cichu
+for (const [nazwa, pak] of [['obce', obce], ['rada7', rada7]]) {
+  const w = przyjmijKarty(pak.karty, pak.pakiet);
+  assert.equal(w.odrzucone.length, 0, `${nazwa}: ${JSON.stringify(w.odrzucone)}`);
+  assert.equal(w.karty.length, pak.karty.length);
+}
+
+// 🏝️ kto na której wyspie: zawsze tak samo, i cała Rada mieści się w archipelagu 24 wysp
+const rada = przyjmijKarty(rada7.karty, rada7.pakiet).karty;
+assert.equal(ktoNaWyspie(2, rada).id, rada[0].id);
+assert.equal(ktoNaWyspie(5, rada).id, rada[1].id);
+assert.equal(ktoNaWyspie(3, rada), null);
+assert.equal(ktoNaWyspie(0, rada), null);
+assert.equal(ktoNaWyspie(2, rada).id, ktoNaWyspie(2, rada).id);
+assert.ok(ileWyspPotrzeba(rada) <= 24, `Rada 7 nie mieści się na 24 wyspach: ${ileWyspPotrzeba(rada)}`);
+const znalezieni = new Set();
+for (let i = 0; i < 24; i++) { const k = ktoNaWyspie(i, rada); if (k) znalezieni.add(k.id); }
+assert.equal(znalezieni.size, rada.length, 'każdy z Rady ma swoją wyspę');
 
 console.log('karty: wszystkie sprawdzenia przeszły');

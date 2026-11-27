@@ -1,0 +1,76 @@
+{
+  "pakiet": "2026-11-27",
+  "opis": "Rada 7 jako karty — twarze narysowane przez Paletę (FLUX, styl postac3d: ten sam obraz pójdzie potem do bryły). Nikt z nich nie jest dany; tych ludzi się spotyka.",
+  "karty": [
+    {
+      "id": "bella",
+      "rodzaj": "postac",
+      "nazwa": "Bella",
+      "opis": "Wizjonerka. Widzi dalej, niż sięga mgła.",
+      "rzadkosc": "rzadka",
+      "obraz": "karty/bella.png",
+      "naMorzu": { "promienOdkrycia": 1 },
+      "przyStole": { "sila": 3, "zywiol": "powietrze" }
+    },
+    {
+      "id": "flash-bob",
+      "rodzaj": "postac",
+      "nazwa": "Flash Bob",
+      "opis": "Mechanik. Dynamiczny, energiczny, trzyma maszynę przy życiu.",
+      "rzadkosc": "rzadka",
+      "obraz": "karty/flash-bob.png",
+      "naMorzu": { "predkosc": 1 },
+      "przyStole": { "sila": 3, "zywiol": "ogien" }
+    },
+    {
+      "id": "adamus",
+      "rodzaj": "postac",
+      "nazwa": "Mistrz Adamus",
+      "opis": "Przewodnik duchowy. Mądry, spokojny, zna alchemię tego uniwersum.",
+      "rzadkosc": "legendarna",
+      "obraz": "karty/adamus.png",
+      "naMorzu": { "zasiegOwocu": 2 },
+      "przyStole": { "sila": 2, "zywiol": "cisza" }
+    },
+    {
+      "id": "isted",
+      "rodzaj": "postac",
+      "nazwa": "ISTed",
+      "opis": "Nawigator, strażnik balansu. Bystry, niezawodny.",
+      "rzadkosc": "rzadka",
+      "obraz": "karty/isted.png",
+      "naMorzu": { "promienOdkrycia": 1 },
+      "przyStole": { "sila": 4, "zywiol": "ziemia" }
+    },
+    {
+      "id": "oddi",
+      "rodzaj": "postac",
+      "nazwa": "Oddi",
+      "opis": "Zwiadowczyni. Tajemnicza, bywa tam, gdzie jej nie widać.",
+      "rzadkosc": "rzadka",
+      "obraz": "karty/oddi.png",
+      "naMorzu": { "promienOdkrycia": 2 },
+      "przyStole": { "sila": 2, "zywiol": "powietrze" }
+    },
+    {
+      "id": "wiesio",
+      "rodzaj": "postac",
+      "nazwa": "Wiesio",
+      "opis": "Łącznik. Silny, niezawodny, trzyma most między ludźmi.",
+      "rzadkosc": "rzadka",
+      "obraz": "karty/wiesio.png",
+      "naMorzu": { "miejsceZalogi": 1 },
+      "przyStole": { "sila": 4, "zywiol": "woda" }
+    },
+    {
+      "id": "jadziunia",
+      "rodzaj": "postac",
+      "nazwa": "Jadziunia",
+      "opis": "Sekretariat i Archiwum. Energiczna, błyskotliwa, pamięta wszystko, co zapisano.",
+      "rzadkosc": "rzadka",
+      "obraz": "karty/jadziunia.png",
+      "naMorzu": { "promienOdkrycia": 1 },
+      "przyStole": { "sila": 3, "zywiol": "ziemia" }
+    }
+  ]
+}

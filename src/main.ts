@@ -11,6 +11,12 @@ import { utworzObceZalogi } from './swiat/obceZalogi.ts';
 import { przyjmijKarty, type Karta } from './karty/model.ts';
 import { utworzTalie } from './karty/talia.ts';
 import { utworzPanelTalii } from './karty/pasekTalii.ts';
+import { utworzStol, doStolu } from './stol/stol.ts';
+import { rekaObcych } from './stol/taliaObcych.ts';
+import { utworzOknoStolu } from './stol/stolUi.ts';
+import pakietObcych from './dane/karty-obce.json';
+import pakietRady from './dane/karty-rada7.json';
+import { ktoNaWyspie } from './wyspa/spotkania.ts';
 import { type OpcjeStatku } from './statek/statek.ts';
 import pakietStartowy from './dane/karty-start.json';
 
@@ -42,7 +48,7 @@ const wyspy = utworzWyspy(scena, BOK_SIATKI, 24, 7);
 
 // 🎒 Talia gracza. Zaczynamy SAMI: mała łódź, luneta, mapa i JEDNA koja — Rada 7 jest do zebrania.
 // Karty odrzucone przez widełki mówią o tym w konsoli — cicho nic nie wypada z gry.
-const { karty: startowe, odrzucone } = przyjmijKarty(pakietStartowy.karty);
+const { karty: startowe, odrzucone } = przyjmijKarty(pakietStartowy.karty, pakietStartowy.pakiet);
 if (odrzucone.length) console.warn('🃏 karty odrzucone przy starcie:', odrzucone);
 const talia = utworzTalie(startowe, 1);
 talia.zaladuj('luneta-mglistego-poranka');
@@ -77,7 +83,7 @@ let przyspieszenieDo = 0;
 function odswiezZaloge() {
   const na = talia.zaloga().map((k: Karta) => {
     const z = ksiegaZdolnosci.get(k.id);
-    return { id: k.id, imie: k.nazwa, rola: z?.rola ?? 'Załoga', opis: k.opis, zdolnosc: z?.zdolnosc, odnowienie_s: z?.odnowienie_s };
+    return { id: k.id, imie: k.nazwa, rola: z?.rola ?? 'Załoga', opis: k.opis, zdolnosc: z?.zdolnosc, odnowienie_s: z?.odnowienie_s, obraz: k.obraz ?? null };
   });
   zaloga.odswiez(na, talia.stan.miejscZalogi + talia.bonusy().miejsceZalogi);
 }
@@ -104,6 +110,56 @@ const panelTalii = utworzPanelTalii(talia, () => { statek.przebuduj(kadlubZTalii
 /** Jedna droga po każdej zmianie talii: kadłub, koje i panel. */
 function poZmianieTalii() { statek.przebuduj(kadlubZTalii()); odswiezZaloge(); panelTalii.odswiez(); }
 odswiezZaloge();
+
+// 🎴 Stół karciany. Spotkanie z obcą załogą ma trzy drogi: Owoc (F), stół (T) albo minąć.
+const { karty: pulaObcych, odrzucone: odrzuconeObce } = przyjmijKarty(pakietObcych.karty, pakietObcych.pakiet);
+if (odrzuconeObce.length) console.warn('🃏 karty obcych odrzucone:', odrzuconeObce);
+const oknoStolu = utworzOknoStolu();
+// ⚠️ Z JEDNĄ ZAŁOGĄ GRA SIĘ RAZ. Bez tego gracz zawracałby do tej samej łodzi po kolejną kartę
+// — stół przestałby być spotkaniem, a stałby się automatem do monet.
+const ograne = new Set<string>();
+
+/** Najbliższa załoga, z którą da się usiąść do kart: nierozbrojona, nieograna i w zasięgu. */
+function zalogaDoStolu(zasieg = 12) {
+  let najblizsza: { id: string; dystans: number } | null = null;
+  for (const z of obce.lista) {
+    if (z.rozbrojona || ograne.has(z.id)) continue;
+    const d = z.pozycja.distanceTo(statek.pozycja());
+    if (d > zasieg) continue;
+    if (!najblizsza || d < najblizsza.dystans) najblizsza = { id: z.id, dystans: d };
+  }
+  return najblizsza;
+}
+
+function otworzStol(): string {
+  if (oknoStolu.otwarty()) return 'stół już stoi';
+  const z = zalogaDoStolu();
+  if (!z) return 'nikogo do kart w pobliżu';
+  // ręka gracza = to, czym NAPRAWDĘ dysponuje: karty z pokładu i plecaka, które mają co robić przy stole
+  const moja = [...talia.stan.pokład, ...talia.stan.plecak].filter(doStolu);
+  if (!moja.length) return 'nie masz czym grać';
+  const nazwa = `załoga ${z.id}`;
+  const stol = utworzStol(moja, rekaObcych(pulaObcych, z.id));
+  if (!stol.stan().rekaPrzeciwnika.length) return 'oni nie mają czym grać';
+  ograne.add(z.id);
+  oknoStolu.otworz(stol, nazwa, ({ zwyciezca, stawka }) => {
+    if (stawka?.od === 'przeciwnik') talia.dodaj(stawka.karta);
+    if (stawka?.od === 'gracz') talia.usun(stawka.karta.id);
+    poZmianieTalii();
+    hud.dataset.stol = `${nazwa}: ${zwyciezca ?? 'cisza'}`;
+  });
+  return `stół z ${nazwa}`;
+}
+
+addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 't') return;
+  hud.dataset.stol = otworzStol();
+});
+
+// 🏝️ Spotkania na wyspach — Rada 7 mieszka na archipelagu i trzeba do nich dopłynąć.
+const { karty: pulaRady, odrzucone: odrzuconaRada } = przyjmijKarty(pakietRady.karty, pakietRady.pakiet);
+if (odrzuconaRada.length) console.warn('🃏 karty Rady odrzucone:', odrzuconaRada);
+const odwiedzone = new Set<number>();
 
 // 🎥 Kamera 2.5D: wisi nad statkiem i podąża MIĘKKO. Twarde przypięcie do statku
 // zamieniłoby kołysanie żaglowca w kołysanie całego świata.
@@ -141,7 +197,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (trafienia.length) cel = trafienia[0].point.clone();
 });
 
-window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0 };
+window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0, doStolu: false, spotkani: 0 };
 
 // 🧪 Tylko w trybie dewelopera: ustaw kurs z konsoli albo z testu (puppeteer nie ma jak kliknąć w morze).
 // W zbudowanej grze tego nie ma — `import.meta.env.DEV` wycina blok przy budowaniu.
@@ -151,11 +207,23 @@ if (import.meta.env.DEV) {
     const w = wyspy.najblizsza(statek.pozycja().x, statek.pozycja().z);
     return w ? { x: w.x, z: w.z } : null;
   };
+  // 🧪 Obce załogi i skok — TYLKO w trybie dewelopera: bez tego sprawdzenie stołu znaczyłoby
+  // pół godziny żeglugi przez mgłę przy każdej poprawce zasad.
+  (window as unknown as { __obce: () => unknown }).__obce = () =>
+    obce.lista.map((z) => ({ id: z.id, x: Math.round(z.pozycja.x), z: Math.round(z.pozycja.z), rozbrojona: z.rozbrojona, ograna: ograne.has(z.id) }));
+  (window as unknown as { __wyspy: () => unknown }).__wyspy = () =>
+    wyspy.lista.map((w, nr) => ({ nr, x: Math.round(w.x), z: Math.round(w.z), promien: w.promien, odkryta: w.odkryta, odwiedzona: odwiedzone.has(nr), kto: ktoNaWyspie(nr, pulaRady)?.nazwa ?? null }));
+  (window as unknown as { __skocz: (x: number, z: number) => void }).__skocz = (x, z) => {
+    statek.pozycja().set(x, 0, z);
+    statek.zatrzymaj();
+    cel = null;
+  };
   // 🧪 Talia z konsoli: te same drogi, którymi klika gracz w panelu — żaden skrót na boku.
   (window as unknown as { __talia: Record<string, unknown> }).__talia = {
     zaladuj: (id: string) => { const ok = talia.zaladuj(id); poZmianieTalii(); return ok; },
     zdejmij: (id: string) => { const ok = talia.zdejmij(id); poZmianieTalii(); return ok; },
     dodaj: (k: Karta) => { talia.dodaj(k); poZmianieTalii(); },
+    stol: () => otworzStol(),
     stan: () => ({
       pokład: talia.stan.pokład.map((k) => k.id),
       plecak: talia.stan.plecak.map((k) => k.id),
@@ -166,6 +234,9 @@ if (import.meta.env.DEV) {
 }
 
 let ostatni = performance.now();
+// 🧪 Krok „na rękę" (tylko DEV): przeglądarka dławi `requestAnimationFrame` w schowanym oknie — próba
+// „dopłyń do wyspy" stała w miejscu, bo zegar gry nie szedł. Z tym można przeliczyć świat bez okna.
+let bezRaf = false;
 function petla(teraz: number) {
   const dt = Math.min((teraz - ostatni) / 1000, 0.05);
   ostatni = teraz;
@@ -191,13 +262,25 @@ function petla(teraz: number) {
   owoc.krok(dt);
   // 🪨 Brzegi i burty: ląd i cudzy kadłub zatrzymują statek, zamiast go przepuszczać.
   const kadlub = statek.pozycja();
-  for (const w of wyspy.lista) {
+  for (const [nr, w] of wyspy.lista.entries()) {
     if (!w.odkryta) continue;
     const dx = kadlub.x - w.x;
     const dz = kadlub.z - w.z;
     const d = Math.hypot(dx, dz);
     const brzeg = w.promien + 1.2;
     if (d >= brzeg || d === 0) continue;
+    // 🤝 Zejście na brzeg: jeśli ktoś tu czeka, wchodzi do PLECAKA — na pokład bierze go gracz sam,
+    // bo koja jest jedna i to jego wybór, kogo niósł będzie dalej.
+    if (!odwiedzone.has(nr)) {
+      odwiedzone.add(nr);
+      const kto = ktoNaWyspie(nr, pulaRady);
+      if (kto) {
+        talia.dodaj(kto);
+        poZmianieTalii();
+        hud.dataset.spotkanie = `${kto.nazwa} wchodzi do plecaka`;
+        window.__gra.spotkani = talia.stan.plecak.concat(talia.stan.pokład).filter((k) => k.rodzaj === 'postac').length;
+      }
+    }
     kadlub.x = w.x + (dx / d) * brzeg;   // wypychamy na linię brzegu, nie teleportujemy
     kadlub.z = w.z + (dz / d) * brzeg;
     statek.zatrzymaj();
@@ -239,9 +322,27 @@ function petla(teraz: number) {
   window.__gra.promien = promien;
   window.__gra.maksPredkosc = statek.maks();
   window.__gra.koi = talia.stan.miejscZalogi + talia.bonusy().miejsceZalogi;
-  hud.textContent = `Prędkość: ${v.toFixed(1)}/${statek.maks().toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6` + (cel ? '  ·  🎯 kurs' : '');
+  const doKart = zalogaDoStolu();
+  hud.textContent = `Prędkość: ${v.toFixed(1)}/${statek.maks().toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6`
+    + (cel ? '  ·  🎯 kurs' : '')
+    + (doKart && !oknoStolu.otwarty() ? '  ·  🎴 T — stół karciany' : '');
+  window.__gra.doStolu = !!doKart;
 
   renderer.render(scena, kamera);
-  requestAnimationFrame(petla);
+  if (!bezRaf) requestAnimationFrame(petla);
 }
 requestAnimationFrame(petla);
+
+if (import.meta.env.DEV) {
+  (window as unknown as { __tik: (sekundy: number) => number }).__tik = (sekundy) => {
+    bezRaf = true;
+    const krokow = Math.max(1, Math.round(sekundy * 60));
+    for (let i = 0; i < krokow; i++) petla(ostatni + 1000 / 60);
+    bezRaf = false;
+    // ⚠️ Trzeba ZNOWU zapalić łańcuch klatek: ostatni krok „na rękę" niczego nie zaplanował, więc bez
+    // tej linii gra stawała na zawsze po pierwszym teście — obraz zostawał, a świat już nie szedł.
+    ostatni = performance.now();
+    requestAnimationFrame(petla);
+    return window.__gra.czas;
+  };
+}

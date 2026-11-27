@@ -21,6 +21,8 @@ export interface KartaZalogi {
   opis: string;
   zdolnosc?: string;
   odnowienie_s?: number;
+  /** Ścieżka do twarzy z karty (Paleta). Brak = sama nazwa i rola. */
+  obraz?: string | null;
 }
 
 export interface DaneZalogi {
@@ -71,7 +73,14 @@ export function utworzPasek(naUzycie: (k: KartaZalogi) => void): PasekZalogi {
       karta.className = k.zdolnosc ? 'karta' : 'karta bez-zdolnosci';
       karta.type = 'button';
       karta.title = k.zdolnosc ? `${k.opis}\n${k.zdolnosc}` : `${k.opis}\nNa morzu nic nie robi — jej miejsce jest przy stole.`;
-      karta.innerHTML = '<span class="imie"></span><span class="rola"></span><span class="pasek"><i></i></span>';
+      karta.innerHTML = '<span class="twarz"></span><span class="imie"></span><span class="rola"></span><span class="pasek"><i></i></span>';
+      if (k.obraz) {
+        const img = document.createElement('img');
+        img.src = k.obraz;
+        img.alt = '';
+        img.addEventListener('error', () => img.remove());
+        (karta.querySelector('.twarz') as HTMLElement).appendChild(img);
+      }
       (karta.querySelector('.imie') as HTMLElement).textContent = k.imie;
       (karta.querySelector('.rola') as HTMLElement).textContent = k.rola;
       paski.set(k.id, karta.querySelector('.pasek i') as HTMLDivElement);

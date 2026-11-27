@@ -1,0 +1,106 @@
+{
+  "pakiet": "2026-11-27",
+  "opis": "Pula kart obcych załóg. To, czym grają przy stole — i o co gra się z nimi. Jedna karta = jedna rzecz, którą można wygrać.",
+  "karty": [
+    {
+      "id": "hak-bosmana",
+      "rodzaj": "ekwipunek",
+      "nazwa": "Hak Bosmana",
+      "opis": "Zardzewiały, ale trzyma. Przyciąga burtę obcego statku bliżej, niż ten chciał.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "naMorzu": { "predkosc": 0 },
+      "przyStole": { "sila": 3, "zywiol": "ziemia" }
+    },
+    {
+      "id": "lina-z-mgly",
+      "rodzaj": "ekwipunek",
+      "nazwa": "Lina z Mgły",
+      "opis": "Splatana w porcie, którego nie ma na mapach. Nie przecina się sama.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "naMorzu": { "promienOdkrycia": 1 },
+      "przyStole": { "sila": 2, "zywiol": "powietrze" }
+    },
+    {
+      "id": "latarenka-sztormowa",
+      "rodzaj": "ekwipunek",
+      "nazwa": "Latarenka Sztormowa",
+      "opis": "Pali się w deszczu. Nie pyta, czyja jest ręka, która ją trzyma.",
+      "rzadkosc": "rzadka",
+      "obraz": null,
+      "naMorzu": { "promienOdkrycia": 1 },
+      "przyStole": { "sila": 4, "zywiol": "ogien" }
+    },
+    {
+      "id": "beczka-slodkiej-wody",
+      "rodzaj": "skarb",
+      "nazwa": "Beczka Słodkiej Wody",
+      "opis": "Na morzu warta więcej niż złoto. Dlatego nikt jej nie oddaje bez gry.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "przyStole": { "sila": 2, "zywiol": "woda" }
+    },
+    {
+      "id": "skrzynia-bez-dna",
+      "rodzaj": "skarb",
+      "nazwa": "Skrzynia Bez Dna",
+      "opis": "Mieści tyle, ile zdążysz włożyć, zanim ktoś zapyta, skąd ją masz.",
+      "rzadkosc": "rzadka",
+      "obraz": null,
+      "naMorzu": { "miejsceZalogi": 0 },
+      "przyStole": { "sila": 4, "zywiol": "ziemia" }
+    },
+    {
+      "id": "mapa-zatoki-siedmiu-nut",
+      "rodzaj": "mapa",
+      "nazwa": "Mapa Zatoki Siedmiu Nut",
+      "opis": "Siedem punktów i żadnych nazw. Ktokolwiek ją rysował, nie chciał, żeby trafił tam ktoś przypadkiem.",
+      "rzadkosc": "rzadka",
+      "obraz": null,
+      "naMorzu": { "promienOdkrycia": 2 },
+      "przyStole": { "sila": 3, "zywiol": "powietrze" }
+    },
+    {
+      "id": "zeglarz-bez-imienia",
+      "rodzaj": "postac",
+      "nazwa": "Żeglarz Bez Imienia",
+      "opis": "Przegrał swoje imię przy stole i nie chce go z powrotem. Płynie z tym, kto go wygra.",
+      "rzadkosc": "rzadka",
+      "obraz": null,
+      "naMorzu": { "predkosc": 1 },
+      "przyStole": { "sila": 3, "zywiol": "woda" }
+    },
+    {
+      "id": "kuchta-z-portu",
+      "rodzaj": "postac",
+      "nazwa": "Kuchta z Portu",
+      "opis": "Gotuje z niczego i słyszy wszystko, co mówi się przy jej garnku.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "naMorzu": { "miejsceZalogi": 1 },
+      "przyStole": { "sila": 2, "zywiol": "ogien" }
+    },
+    {
+      "id": "stary-kuter",
+      "rodzaj": "statek",
+      "nazwa": "Stary Kuter",
+      "opis": "Dwa żagle, jedna dziura załatana trzy razy. Płynie szybciej, niż wygląda.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "naMorzu": { "predkosc": 1, "miejsceZalogi": 1 },
+      "przyStole": { "sila": 3, "zywiol": "woda" },
+      "bryla": { "plik": null, "dlugosc": 2.4, "latarnia": false }
+    },
+    {
+      "id": "garsc-nocnego-aksamitu",
+      "rodzaj": "owoc",
+      "nazwa": "Garść Nocnego Aksamitu",
+      "opis": "Okruch tego samego, czym jest Aksamitne Wspomnienie. Nie bije — sprawia, że nie ma już czym bić.",
+      "rzadkosc": "legendarna",
+      "obraz": null,
+      "naMorzu": { "zasiegOwocu": 3 },
+      "przyStole": { "sila": 1, "zywiol": "cisza" }
+    }
+  ]
+}
