@@ -216,7 +216,14 @@ niż mieć lepiej. To WYBÓR gracza, nie domyślna droga.
 ## Droga paczki do gry
 
 0. Paczka 01 „Przebudzenie Latarni" jest **zamknięta**: 10 kart (8 Rady + Kompas Shaumbry i Promień Sojuszu).
-1. Stado pisze plik → `src/dane/pakiet-NN-nazwa.json`.
-2. `npm test` mówi, co odpadło i dlaczego. Paczka z błędem **nie wchodzi** — gra wypisuje powody w konsoli i gra dalej bez niej.
-3. Suweren przyjmuje (Izba zgód — **jeszcze niepodłączona**).
-4. Paleta dorysowuje obrazy. Karta bez obrazu gra od razu, ze znakiem rodzaju.
+1. **Katedra składa szkic** — `POST /api/jo-puso/szkic` (`services/PaczkaJoPuso.js`): kompletny szkielet
+   z kodami efektów **z tego rejestru**, który gra naprawdę wykonuje. Szkic nosi znacznik `DO NAPISANIA`
+   i sam z siebie **nie wejdzie** do gry.
+2. **Stado dopisuje słowa** — nazwy i opisy kart. To jedyne, czego w szkicu nie ma.
+3. **Brama sprawdza widełkami SAMEJ GRY** — Katedra czyta `src/karty/pakiet.ts` i `model.ts` wprost,
+   bez kopii zasad po swojej stronie. Paczka z błędem nie staje nawet w kolejce i mówi dlaczego.
+4. **Suweren przyjmuje w 📥 Izbie zgód** — ✓ zapisuje `src/dane/pakiet-NN-nazwa.json` w grze. Przyjęcie
+   sprawdza paczkę **od nowa**: zgoda sprzed tygodnia nie jest zgodą na dzisiejszy stan gry. Commit zostaje Suwerenowi.
+5. Paleta dorysowuje obrazy. Karta bez obrazu gra od razu, ze znakiem rodzaju.
+
+Szczegóły bramy: `TeO_Genesis/services/PaczkaJoPuso.js` — i to ona, nie ten plik, jest prawdą o tym, co przejdzie.
