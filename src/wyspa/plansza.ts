@@ -57,6 +57,8 @@ export interface Skutek {
   oferta?: { karta: Karta; cena: number }[];
   /** Przy targu: gracz oddaje kartę z plecaka i bierze tę. */
   wymiana?: { za: Karta } | null;
+  /** Fala Pływu podwaja zysk z Targu: towar bierzesz, a swojej karty NIE oddajesz. */
+  bezOddania?: boolean;
 }
 
 export interface Rzut {
@@ -66,6 +68,8 @@ export interface Rzut {
   na: number;
   pole: Pole;
   skutek: Skutek;
+  /** Ile doliczła karta ze stołu — żeby gracz widział, skąd wzięła się różnica. */
+  dodatek?: number;
 }
 
 export interface StanPlanszy {
@@ -151,8 +155,12 @@ export function utworzPlansze(
   los: () => number = Math.random,
   /** Ile rzutów ma ta wizyta — Warsztat Kotwiczny na wyspie dokłada swoje. */
   rzuty: number = RZUTY_NA_WIZYTE,
+  /** Co gracz przyniósł ze stołu: premie do kości i podwójny Targ. Każda zużywa się raz. */
+  zeStolu: { rzutKostka?: number; podwojnyTarg?: number } = {},
 ): Plansza {
   const stan: StanPlanszy = { pola, pionek: 0, rzuty: [], zostalo: Math.max(1, rzuty), koniec: false };
+  let premiaRzutu = Math.max(0, zeStolu.rzutKostka ?? 0);
+  let podwojnyTarg = Math.max(0, zeStolu.podwojnyTarg ?? 0);
 
   function skutekPola(pole: Pole): Skutek {
     switch (pole.rodzaj) {
@@ -177,6 +185,10 @@ export function utworzPlansze(
         // ⚠️ JEDNO losowanie na jeden towar. Dwa wywołania `los()` pokazywałyby w opisie co innego,
         // niż gracz dostaje do ręki — najgorszy rodzaj błędu, bo wygląda na oszustwo.
         const towar = wolne[Math.floor(los() * wolne.length)];
+        if (podwojnyTarg > 0) {
+          podwojnyTarg -= 1;
+          return { rodzaj: 'targ', opis: `Targ: ${towar.nazwa} — podwójny zysk, nic nie oddajesz.`, wymiana: { za: towar }, bezOddania: true };
+        }
         return { rodzaj: 'targ', opis: `Targ: ${towar.nazwa} za kartę z plecaka.`, wymiana: { za: towar } };
       }
       case 'start':
@@ -191,12 +203,15 @@ export function utworzPlansze(
     rzuc() {
       if (stan.koniec) return { odmowa: 'Wizyta skończona — czas na morze.' };
       const kosci = Array.from({ length: KOSCI }, () => 1 + Math.floor(los() * SCIAN));
-      const suma = kosci.reduce((a, b) => a + b, 0);
+      // 🎲 Premia ze stołu dolicza się do SUMY, nie do oczek: kości mają pokazywać prawdę.
+      const dodatek = premiaRzutu > 0 ? 1 : 0;
+      if (dodatek) premiaRzutu -= 1;
+      const suma = kosci.reduce((a, b) => a + b, 0) + dodatek;
       const z = stan.pionek;
       const na = (z + suma) % pola.length;
       stan.pionek = na;
       const pole = pola[na];
-      const rzut: Rzut = { kosci, suma, z, na, pole, skutek: skutekPola(pole) };
+      const rzut: Rzut = { kosci, suma, z, na, pole, skutek: skutekPola(pole), dodatek };
       stan.rzuty.push(rzut);
       stan.zostalo -= 1;
       if (stan.zostalo <= 0) stan.koniec = true;

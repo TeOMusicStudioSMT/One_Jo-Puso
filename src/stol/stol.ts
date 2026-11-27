@@ -57,14 +57,32 @@ const zywiol = (k: Karta): Zywiol | null => (k.przyStole?.zywiol as Zywiol | und
 /**
  * Rozstrzyga JEDNO starcie dwóch kart. Czysta funkcja: te same karty zawsze dają ten sam wynik,
  * więc da się ją sprawdzić testem, a gracz może przeliczyć ją na palcach.
+ *
+ * `premiaA` / `premiaB` to siła doklejona PRZED starciem (Bigos Jadziuni, Promień Sojuszu) — stan
+ * spotkania trzyma stół, a ta funkcja dalej niczego nie pamięta.
+ *
+ * ⚠️ CISZY NIE DA SIĘ ZDJĄĆ. `strip_special_effect` zabiera efekt, ale nie żywioł: Złota Pauza
+ * działa przez to, CZYM karta jest, a nie przez to, co robi.
  */
-export function starcie(a: Karta, b: Karta): { wynik: WynikRundy; gracz: Zagranie; przeciwnik: Zagranie; powod: string } {
+export function starcie(a: Karta, b: Karta, premiaA = 0, premiaB = 0): { wynik: WynikRundy; gracz: Zagranie; przeciwnik: Zagranie; powod: string } {
   const za = zywiol(a);
   const zb = zywiol(b);
-  const przewagaA = !!za && PRZEWAGA[za] === zb;
-  const przewagaB = !!zb && PRZEWAGA[zb] === za;
-  const sa = (a.przyStole?.sila ?? 0) + (przewagaA ? PREMIA_PRZEWAGI : 0);
-  const sb = (b.przyStole?.sila ?? 0) + (przewagaB ? PREMIA_PRZEWAGI : 0);
+  // efekty, które działają NA TO starcie — zdjęty efekt nie zdejmuje już nic po drugiej stronie
+  const efektA = a.efekt ?? null;
+  const efektB = b.efekt ?? null;
+  const zdejmijEfektA = efektB === 'strip_special_effect';
+  const zdejmijEfektB = efektA === 'strip_special_effect';
+  const mojA = zdejmijEfektA ? null : efektA;
+  const mojB = zdejmijEfektB ? null : efektB;
+  const zdejmijZywiolA = mojB === 'strip_element_bonus';
+  const zdejmijZywiolB = mojA === 'strip_element_bonus';
+  // 🌉 Most Wiesia: karta liczy się jako żywioł, który bije to, co leży naprzeciwko
+  const dowolnyA = mojA === 'any_element' && !!zb && zb !== 'cisza';
+  const dowolnyB = mojB === 'any_element' && !!za && za !== 'cisza';
+  const przewagaA = !zdejmijZywiolA && (dowolnyA || (!!za && PRZEWAGA[za] === zb));
+  const przewagaB = !zdejmijZywiolB && (dowolnyB || (!!zb && PRZEWAGA[zb] === za));
+  const sa = (a.przyStole?.sila ?? 0) + premiaA + (przewagaA ? PREMIA_PRZEWAGI : 0);
+  const sb = (b.przyStole?.sila ?? 0) + premiaB + (przewagaB ? PREMIA_PRZEWAGI : 0);
   const gracz: Zagranie = { karta: a, sila: sa, przewaga: przewagaA };
   const przeciwnik: Zagranie = { karta: b, sila: sb, przewaga: przewagaB };
 
@@ -78,6 +96,24 @@ export function starcie(a: Karta, b: Karta): { wynik: WynikRundy; gracz: Zagrani
   return { wynik, gracz, przeciwnik, powod: `${sa} do ${sb}${premia}` };
 }
 
+/**
+ * Co stół WYNOSI poza stół. Karta zagrana przy stole potrafi zmienić mgłę, kości albo sakiewkę —
+ * ale nie stąd. Stół tylko liczy, a `main.ts` wykonuje, gdy spotkanie się kończy.
+ */
+export interface Premie {
+  dublony: number;
+  /** +1 do rzutu kością na najbliższej planszy wyspy, ile razy. */
+  rzutKostka: number;
+  /** Ile kafelków mgły odkryć wokół statku. */
+  mgla: number;
+  /** Ile razy odsłonić najbliższą nieodkrytą wyspę. */
+  sekretWyspy: number;
+  /** Dodatkowe rzuty na najbliższej wizycie na wyspie. */
+  dodatkowyRuch: number;
+  /** Czy najbliższy Targ ma dać podwójny zysk (bierzesz towar i zostawiasz sobie kartę). */
+  podwojnyTarg: number;
+}
+
 export interface StanStolu {
   rundy: Runda[];
   rekaGracza: Karta[];
@@ -87,6 +123,11 @@ export interface StanStolu {
   zagranePrzeciwnika: Karta[];
   koniec: boolean;
   zwyciezca: WynikRundy | null;
+  /** +1 do każdej kolejnej karty gracza (Bigos 0.00G) i do najbliższej (Promień Sojuszu). */
+  premiaReki: number;
+  premiaNastepnej: number;
+  /** Karta przeciwnika podejrzana Lunetą Belli — widać ją, zanim się zagra. */
+  podejrzana: Karta | null;
 }
 
 export interface Stol {
@@ -96,6 +137,8 @@ export interface Stol {
   /** Karta, którą zwycięzca zabiera ze stołu przegranego (null = nikt nic nie bierze). */
   stawka(): { od: Strona; karta: Karta } | null;
   punkty(): { gracz: number; przeciwnik: number; cisza: number };
+  /** Co ten stół wyniósł poza stół — do wykonania przez grę. */
+  premie(): Premie;
 }
 
 /**
@@ -126,7 +169,35 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
     zagranePrzeciwnika: [],
     koniec: false,
     zwyciezca: null,
+    premiaReki: 0,
+    premiaNastepnej: 0,
+    podejrzana: null,
   };
+
+  const premie: Premie = { dublony: 0, rzutKostka: 0, mgla: 0, sekretWyspy: 0, dodatkowyRuch: 0, podwojnyTarg: 0 };
+
+  /**
+   * Co karta gracza zmienia POZA samym porównaniem sił. Czytamy kod efektu, nigdy nazwę karty —
+   * dzięki temu jutrzejsza paczka stada działa bez dotykania tego pliku.
+   */
+  function poZagraniu(moja: Karta, wynik: WynikRundy) {
+    switch (moja.efekt) {
+      case 'hand_plus_1': stan.premiaReki += 1; break;
+      case 'next_card_plus_1': stan.premiaNastepnej += 1; break;
+      case 'peek_enemy_card': stan.podejrzana = stan.rekaPrzeciwnika[0] ?? null; break;
+      case 'dice_bonus_1': premie.rzutKostka += 1; break;
+      case 'extra_move': premie.dodatkowyRuch += 1; break;
+      case 'double_market_gain': premie.podwojnyTarg += 1; break;
+      case 'reveal_fog_1': premie.mgla = Math.max(premie.mgla, 1); break;
+      case 'reveal_island_secret': premie.sekretWyspy += 1; break;
+      case 'dice_bonus_1_and_fog_2': premie.rzutKostka += 1; premie.mgla = Math.max(premie.mgla, 2); break;
+      // te dwa płacą TYLKO za swój wynik — inaczej karta dawałaby nagrodę za cudzą rundę
+      case 'dublony_20_on_silence': if (wynik === 'cisza') premie.dublony += 20; break;
+      case 'draw_resource_on_win': if (wynik === 'gracz') premie.dublony += 25; break;
+      case 'reveal_fog_2_on_win': if (wynik === 'gracz') premie.mgla = Math.max(premie.mgla, 2); break;
+      default: break;
+    }
+  }
 
   const punkty = () => {
     let gracz = 0, przeciwnik = 0, cisza = 0;
@@ -151,6 +222,7 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
   return {
     stan: () => stan,
     punkty,
+    premie: () => ({ ...premie }),
     zagraj(id) {
       if (stan.koniec) return { odmowa: 'Stół zamknięty.' };
       const i = stan.rekaGracza.findIndex((k) => k.id === id);
@@ -163,9 +235,14 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
       stan.rekaPrzeciwnika.splice(stan.rekaPrzeciwnika.indexOf(jego), 1);
       stan.zagraneGracza.push(moja);
       stan.zagranePrzeciwnika.push(jego);
-      const s = starcie(moja, jego);
+      // premia z poprzednich rund doklejana PRZED starciem; „następna karta" zużywa się tu i teraz
+      const premiaTejKarty = stan.premiaReki + stan.premiaNastepnej;
+      stan.premiaNastepnej = 0;
+      stan.podejrzana = null;
+      const s = starcie(moja, jego, premiaTejKarty);
       const runda: Runda = { nr: stan.rundy.length + 1, gracz: s.gracz, przeciwnik: s.przeciwnik, wynik: s.wynik, powod: s.powod };
       stan.rundy.push(runda);
+      poZagraniu(moja, runda.wynik);
       domknij();
       return { runda };
     },

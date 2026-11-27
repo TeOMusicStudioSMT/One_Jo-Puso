@@ -105,6 +105,24 @@ export function utworzOknoPlanszy(): OknoPlanszy {
       return lista;
     }
 
+    if (s.rodzaj === 'targ' && s.wymiana && s.bezOddania) {
+      // 🌊 Fala Pływu: towar bierzesz, karty nie oddajesz. Jeden przycisk, bo nie ma czego wybierać.
+      const za = s.wymiana.za;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'wybor';
+      b.title = za.opis;
+      b.textContent = `🌊 weź ${za.nazwa} (podwójny zysk)`;
+      b.addEventListener('click', () => {
+        swiat.przyjmij(za);
+        swiat.zabierz(za.id);
+        wiadomosc = `${za.nazwa} idzie z Tobą, a Twoja karta zostaje w plecaku.`;
+        odswiez();
+      });
+      lista.appendChild(b);
+      return lista;
+    }
+
     if (s.rodzaj === 'targ' && s.wymiana) {
       const za = s.wymiana.za;
       const plecak = swiat.plecak();
@@ -153,7 +171,8 @@ export function utworzOknoPlanszy(): OknoPlanszy {
     if (ostatni) {
       const r = document.createElement('p');
       r.className = `rzut ${ostatni.pole.rodzaj}`;
-      r.textContent = `${ostatni.kosci.map((k) => KOSTKI[k] ?? k).join(' ')} = ${ostatni.suma} → ${ZNAKI[ostatni.pole.rodzaj]} ${ostatni.skutek.opis}`;
+      const zeStolu = ostatni.dodatek ? ` (+${ostatni.dodatek} z karty)` : '';
+      r.textContent = `${ostatni.kosci.map((k) => KOSTKI[k] ?? k).join(' ')}${zeStolu} = ${ostatni.suma} → ${ZNAKI[ostatni.pole.rodzaj]} ${ostatni.skutek.opis}`;
       element.appendChild(r);
       const w = wybory(ostatni, swiat, () => rysuj(tytul, swiat));
       if (w) element.appendChild(w);

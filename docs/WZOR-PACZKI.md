@@ -69,18 +69,30 @@ Kod zna **kod efektu**, nie zdanie o nim. Dopisujesz efekt? Najpierw do `EFEKTY`
 kodu, który go wykonuje — w tej kolejności. `dziala: false` znaczy: karta wchodzi do gry, ale efekt
 jeszcze śpi, i gra mówi to w konsoli przy starcie, zamiast udawać.
 
-**Stół:** `cancel_round` ✅ · `cancel_round_light_1` · `clear_anal_shiza` · `peaceful_trade_and_map_piece` ·
-`peek_enemy_card` · `see_3_and_swap` · `any_element` · `strip_element_bonus` · `strip_special_effect` ·
-`refresh_discarded_1` · `hand_plus_1` · `draw_resource_on_win` · `equalize_hand` · `pure_power_and_draw` ·
-`dublony_20_on_silence` · `next_card_plus_1` · `extra_card_on_peace`
+**Stół:** `cancel_round` ✅ · `peek_enemy_card` ✅ · `any_element` ✅ · `strip_element_bonus` ✅ ·
+`strip_special_effect` ✅ · `hand_plus_1` ✅ · `next_card_plus_1` ✅ · `draw_resource_on_win` ✅ ·
+`dublony_20_on_silence` ✅ · `cancel_round_light_1` · `clear_anal_shiza` · `peaceful_trade_and_map_piece` ·
+`see_3_and_swap` · `refresh_discarded_1` · `equalize_hand` · `pure_power_and_draw` · `extra_card_on_peace`
 
-**Wyspa:** `dice_bonus_1` · `extra_move` · `repair_and_extra_move` · `free_mooring` · `jump_to_port` ·
-`negative_to_bonus_2` · `no_backtrack_1_turn` · `ignore_negative_fields` · `double_market_gain` ·
-`choose_board_direction` · `dice_bonus_1_and_fog_2`
+**Wyspa:** `dice_bonus_1` ✅ · `extra_move` ✅ · `double_market_gain` ✅ · `dice_bonus_1_and_fog_2` ✅ ·
+`repair_and_extra_move` · `free_mooring` · `jump_to_port` · `negative_to_bonus_2` · `no_backtrack_1_turn` ·
+`ignore_negative_fields` · `choose_board_direction`
 
-**Morze:** `reveal_fog_2_on_win` · `reveal_fog_1` · `reveal_island_secret` · `quantum_tunnel`
+**Morze:** `reveal_fog_1` ✅ · `reveal_fog_2_on_win` ✅ · `reveal_island_secret` ✅ · `quantum_tunnel`
 
-✅ = gra naprawdę to wykonuje. Reszta czeka na kod.
+✅ = gra naprawdę to wykonuje (**16 z 32**, stan 2026-11-27). Reszta czeka na mechaniki, których
+jeszcze nie ma: Światło, Sztorm, cofanie się po pierścieniu, dobieranie z talii, opłata za cumowanie.
+
+### Co znaczy „działa" przy każdym z nich
+
+- `any_element` — karta liczy się jako żywioł, który bije to, co leży naprzeciwko. **Nie bije ciszy.**
+- `strip_special_effect` — zdejmuje efekt, ale **nie żywioł**: Złota Pauza działa przez to, CZYM karta jest.
+- `hand_plus_1` działa od następnej rundy do końca spotkania; `next_card_plus_1` tylko na jedną kartę.
+- `draw_resource_on_win` płaci 25 dublonów za **wygraną** rundę, `dublony_20_on_silence` — 20 za **ciszę**.
+  Żadna z nich nie płaci za cudzą rundę.
+- Premie wychodzące poza stół (kości, mgła, Targ) wykonują się **przy zamknięciu stołu** i zużywają
+  się **raz**, na najbliższej wizycie na wyspie. Karta ma działać raz, nie być stałą premią.
+- `reveal_fog_*` odkrywa **dalej, niż sięga wzrok** — inaczej karta nie odkrywałaby ani jednego kafelka.
 
 ## Jak paczka trafia do gracza
 

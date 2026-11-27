@@ -183,6 +183,9 @@ const oknoStolu = utworzOknoStolu();
 // ⚠️ Z JEDNĄ ZAŁOGĄ GRA SIĘ RAZ. Bez tego gracz zawracałby do tej samej łodzi po kolejną kartę
 // — stół przestałby być spotkaniem, a stałby się automatem do monet.
 const ograne = new Set<string>();
+// 🎴→🏝️ Co stół wyniósł poza stół i czeka na najbliższą wyspę. Zużywa się przy wizycie,
+// nie leży w nieskończoność — karta ma działać raz, a nie być stałą premią.
+const zeStolu = { rzutKostka: 0, podwojnyTarg: 0, dodatkowyRuch: 0 };
 
 /** Najbliższa załoga, z którą da się usiąść do kart: nierozbrojona, nieograna i w zasięgu. */
 function zalogaDoStolu(zasieg = 12) {
@@ -210,8 +213,29 @@ function otworzStol(): string {
   oknoStolu.otworz(stol, nazwa, ({ zwyciezca, stawka }) => {
     if (stawka?.od === 'przeciwnik') talia.dodaj(stawka.karta);
     if (stawka?.od === 'gracz') talia.usun(stawka.karta.id);
+    // ✨ Dopiero teraz wykonujemy to, co karty obiecały poza stołem — stół liczy, gra robi.
+    const p = stol.premie();
+    if (p.dublony) window.__gra.dublony += p.dublony;
+    // ⚠️ Mgła odsuwa się DALEJ, niż sięga wzrok. Zmierzone na ekranie: odkrywanie promienia 2 przy
+    // statku, który i tak widzi na 2, nie odkrywało ani jednego kafelka — karta nie robiła nic.
+    if (p.mgla) siatka.odkryj(statek.pozycja().x, statek.pozycja().z, 1 + talia.bonusy().promienOdkrycia + p.mgla);
+    for (let i = 0; i < p.sekretWyspy; i++) {
+      const w = wyspy.lista.find((x) => !x.odkryta);
+      if (w) siatka.odkryj(w.x, w.z, Math.ceil(w.promien) + 1);
+    }
+    zeStolu.rzutKostka += p.rzutKostka;
+    zeStolu.podwojnyTarg += p.podwojnyTarg;
+    zeStolu.dodatkowyRuch += p.dodatkowyRuch;
+    const wyniesione = [
+      p.dublony ? `+${p.dublony} dublonów` : '',
+      p.mgla ? `mgła −${p.mgla}` : '',
+      p.sekretWyspy ? 'sekret wyspy' : '',
+      p.rzutKostka ? `+${p.rzutKostka} do kości` : '',
+      p.podwojnyTarg ? 'podwójny Targ' : '',
+      p.dodatkowyRuch ? `+${p.dodatkowyRuch} rzut` : '',
+    ].filter(Boolean).join(' · ');
     poZmianieTalii();
-    hud.dataset.stol = `${nazwa}: ${zwyciezca ?? 'cisza'}`;
+    hud.dataset.stol = `${nazwa}: ${zwyciezca ?? 'cisza'}${wyniesione ? ` — ${wyniesione}` : ''}`;
   });
   return `stół z ${nazwa}`;
 }
@@ -265,6 +289,13 @@ function otworzPlansze(nr: number) {
   }
 
   const kto = ktoNaWyspie(nr, pulaRady);
+  // premie ze stołu zużywają się na TEJ wizycie — bierzemy je i zerujemy, żeby nie działały w kółko
+  const premieWizyty = { rzutKostka: zeStolu.rzutKostka, podwojnyTarg: zeStolu.podwojnyTarg };
+  const rzutyZeStolu = zeStolu.dodatkowyRuch;
+  zeStolu.rzutKostka = 0;
+  zeStolu.podwojnyTarg = 0;
+  zeStolu.dodatkowyRuch = 0;
+
   const plansza = utworzPlansze(
     ulozPierscien(w.ziarno, !!kto && !zabrane.has(kto.id)),
     {
@@ -275,7 +306,8 @@ function otworzPlansze(nr: number) {
       zabrane,
     },
     Math.random,
-    RZUTY_NA_WIZYTE + dodatkoweRzuty,
+    RZUTY_NA_WIZYTE + dodatkoweRzuty + rzutyZeStolu,
+    premieWizyty,
   );
   oknoPlanszy.otworz(plansza, `Wyspa ${nr + 1}${dziala.length ? ` · ${dziala.join(', ')}` : ''}`, swiatPlanszy, () => {
     poZmianieTalii();
@@ -349,6 +381,7 @@ if (import.meta.env.DEV) {
     wyspa: (nr: number) => { naLadzie.add(nr); otworzPlansze(nr); },
     paczka: () => dajPaczke('Próba przy stole Klaudiusza.'),
     stosDubli: () => Object.fromEntries(stosDubli),
+    zeStolu: () => ({ ...zeStolu }),
     stan: () => ({
       pokład: talia.stan.pokład.map((k) => k.id),
       plecak: talia.stan.plecak.map((k) => k.id),

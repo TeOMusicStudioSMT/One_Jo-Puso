@@ -58,6 +58,21 @@ export function utworzOknoStolu(): OknoStolu {
     for (const r of s.rundy) element.appendChild(wierszRundy(r, przeciwnik));
 
     if (!s.koniec) {
+      // 🔭 Luneta Belli: to, co pokazała, widać ZANIM gracz zagra następną kartę.
+      if (s.podejrzana) {
+        const p = document.createElement('p');
+        p.className = 'podejrzana';
+        p.textContent = `🔭 U przeciwnika widzisz: ${opisKarty(s.podejrzana)}`;
+        element.appendChild(p);
+      }
+      if (s.premiaReki || s.premiaNastepnej) {
+        const p = document.createElement('p');
+        p.className = 'premia';
+        p.textContent = s.premiaNastepnej
+          ? `✨ Następna karta: +${s.premiaReki + s.premiaNastepnej} do siły`
+          : `✨ Cała ręka: +${s.premiaReki} do siły`;
+        element.appendChild(p);
+      }
       const h = document.createElement('div');
       h.className = 'reka';
       for (const k of s.rekaGracza) {

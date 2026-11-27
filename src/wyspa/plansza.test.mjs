@@ -101,4 +101,20 @@ assert.ok(sprawdzKarte({ id: 'pusty-szalas', rodzaj: 'budynek', nazwa: 'Pusty Sz
 assert.ok(sprawdzKarte({ ...kartyBudynkow.karty[0], budynek: { odkryjWokol: 99 } }).some((p) => p.includes('odkryjWokol')));
 assert.ok(sprawdzKarte({ ...kartyBudynkow.karty[0], rodzaj: 'skarb' }).some((p) => p.includes('tylko karta rodzaju budynek')));
 
+// 🎲 premia ze stołu dolicza się do SUMY i zużywa RAZ — karta działa raz, nie na zawsze
+const zPremia = utworzPlansze(p1, zasoby(), () => 0, 3, { rzutKostka: 1 });
+const r1 = zPremia.rzuc().rzut;
+assert.equal(r1.suma, 3, 'dwie jedynki + 1 z karty');
+assert.equal(r1.dodatek, 1);
+assert.equal(zPremia.rzuc().rzut.suma, 2, 'drugi rzut już bez premii');
+
+// 🌊 podwójny Targ: towar bierzesz, karty nie oddajesz — też raz
+const polaTargu = Array.from({ length: POL_W_PIERSCIENIU }, (_, nr) => ({ nr, rodzaj: 'targ' }));
+polaTargu[0] = { nr: 0, rodzaj: 'start' };
+const zTargiem = utworzPlansze(polaTargu, zasoby(), () => 0, 3, { podwojnyTarg: 1 });
+const t1 = zTargiem.rzuc().rzut.skutek;
+assert.equal(t1.bezOddania, true);
+assert.ok(t1.opis.includes('nic nie oddajesz'));
+assert.ok(!zTargiem.rzuc().rzut.skutek.bezOddania, 'drugi Targ już normalny');
+
 console.log('plansza: wszystkie sprawdzenia przeszły');

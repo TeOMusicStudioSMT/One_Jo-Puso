@@ -69,4 +69,73 @@ assert.equal(krotki.stan().zwyciezca, 'gracz');
 // karta, której nie ma w ręce, dostaje odmowę z powodem
 assert.equal(utworzStol([k('g1', 2, 'woda')], [k('p1', 2, 'woda')]).zagraj('nie-ma').odmowa, 'Nie masz takiej karty w ręce.');
 
+// ✨ EFEKTY KART PRZY STOLE (fala 1) — karta z efektem to karta, która coś robi, a nie napis
+const ke = (id, sila, zywiol, efekt) => ({ ...k(id, sila, zywiol), efekt });
+
+// 🌉 Most Wiesia: liczy się jako żywioł, który bije to, co leży naprzeciwko
+assert.equal(starcie(ke('most', 3, 'ziemia', 'any_element'), k('x', 4, 'ziemia')).wynik, 'gracz');
+// ...ale nie wymyśla przewagi nad ciszą — ciszy nie bije nic
+assert.equal(starcie(ke('most', 3, 'ziemia', 'any_element'), k('x', 1, 'cisza')).wynik, 'cisza');
+
+// 🌀 Odejmowanie Oddi: zdejmuje przewagę żywiołu przeciwnika
+// bez efektu woda bije ogień i wygrywa 6 do 5...
+assert.equal(starcie(k('ogien', 5, 'ogien'), k('woda', 4, 'woda')).wynik, 'przeciwnik');
+// ...a ze zdjętą przewagą liczą się same siły: 5 do 4
+assert.equal(starcie(ke('oddi', 5, 'ogien', 'strip_element_bonus'), k('woda', 4, 'woda')).wynik, 'gracz');
+const bezPrzewagi = starcie(k('woda', 3, 'woda'), ke('oddi', 2, 'ogien', 'strip_element_bonus'));
+assert.equal(bezPrzewagi.gracz.przewaga, false, 'przewaga wody nad ogniem zdjęta');
+assert.equal(bezPrzewagi.wynik, 'gracz', '3 do 2 bez premii');
+
+// zdjęcie efektu specjalnego wyłącza cudzą sztuczkę...
+const zdjety = starcie(ke('most', 3, 'ziemia', 'any_element'), ke('oddi', 4, 'ziemia', 'strip_special_effect'));
+assert.equal(zdjety.gracz.przewaga, false);
+assert.equal(zdjety.wynik, 'przeciwnik');
+// ...ale CISZY nie zdejmuje: Złota Pauza działa przez to, CZYM karta jest
+assert.equal(starcie(k('owoc', 0, 'cisza'), ke('oddi', 5, 'woda', 'strip_special_effect')).wynik, 'cisza');
+
+// 🍲 Bigos: cała ręka +1 od następnej rundy; ✨ Promień: tylko następna karta
+const bigos = utworzStol([ke('bigos', 1, 'woda', 'hand_plus_1'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 9, 'woda'), k('p2', 3, 'woda'), k('p3', 3, 'woda')], () => 0);
+bigos.zagraj('bigos');
+assert.equal(bigos.stan().premiaReki, 1);
+assert.equal(bigos.zagraj('g2').runda.gracz.sila, 4, 'druga karta już z premią ręki');
+assert.equal(bigos.zagraj('g3').runda.gracz.sila, 4, 'premia ręki zostaje do końca');
+
+const promien = utworzStol([ke('promien', 1, 'woda', 'next_card_plus_1'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 9, 'woda'), k('p2', 3, 'woda'), k('p3', 3, 'woda')], () => 0);
+promien.zagraj('promien');
+assert.equal(promien.zagraj('g2').runda.gracz.sila, 4, 'następna karta +1');
+assert.equal(promien.zagraj('g3').runda.gracz.sila, 3, 'ale tylko ta jedna');
+
+// 💰 Promień Sojuszu płaci za CISZĘ, nie za każdą rundę
+const zaCisze = utworzStol([ke('p', 3, 'cisza', 'dublony_20_on_silence'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 5, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+zaCisze.zagraj('p');
+assert.equal(zaCisze.premie().dublony, 20);
+const bezCiszy = utworzStol([ke('p', 3, 'woda', 'dublony_20_on_silence'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+bezCiszy.zagraj('p');
+assert.equal(bezCiszy.premie().dublony, 0, 'wygrana to nie cisza');
+
+// 🌊 Fala Pływu płaci za WYGRANĄ rundę
+const zaWygrana = utworzStol([ke('fala', 5, 'woda', 'draw_resource_on_win'), k('g2', 1, 'woda'), k('g3', 1, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+zaWygrana.zagraj('fala');
+assert.equal(zaWygrana.premie().dublony, 25);
+
+// 🎲 i 🌫️ premie, które stół WYNOSI poza stół
+const wynios = utworzStol([ke('kompas', 3, 'woda', 'dice_bonus_1_and_fog_2'), ke('luneta', 3, 'woda', 'reveal_island_secret'), ke('iskra', 5, 'woda', 'reveal_fog_2_on_win')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+wynios.zagraj('kompas'); wynios.zagraj('luneta'); wynios.zagraj('iskra');
+const pr = wynios.premie();
+assert.equal(pr.rzutKostka, 1);
+assert.equal(pr.mgla, 2);
+assert.equal(pr.sekretWyspy, 1);
+
+// 🔭 Luneta: po zagraniu widać kartę przeciwnika, a po następnym zagraniu już nie
+const luneta = utworzStol([ke('luneta', 3, 'woda', 'peek_enemy_card'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 2, 'woda'), k('p3', 3, 'woda')], () => 0);
+luneta.zagraj('luneta');
+assert.ok(luneta.stan().podejrzana, 'Luneta pokazuje kartę przeciwnika');
+luneta.zagraj('g2');
+assert.equal(luneta.stan().podejrzana, null, 'podgląd gaśnie po zagraniu');
+
+// stół bez żadnych efektów nie wynosi niczego — żadnych cichych premii
+const czysty = utworzStol([k('g1', 3, 'woda'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+czysty.zagraj('g1'); czysty.zagraj('g2'); czysty.zagraj('g3');
+assert.deepEqual(czysty.premie(), { dublony: 0, rzutKostka: 0, mgla: 0, sekretWyspy: 0, dodatkowyRuch: 0, podwojnyTarg: 0 });
+
 console.log('stol: wszystkie sprawdzenia przeszły');

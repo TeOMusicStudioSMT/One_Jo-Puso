@@ -73,6 +73,12 @@ export interface Karta {
   budynek?: BudynekWyspy;
   /** Dzień pakietu stada (RRRR-MM-DD) albo 'start' dla talii początkowej. */
   pakiet: string;
+  /**
+   * Kod efektu z rejestru `pakiet.ts` — to po nim gra poznaje, co karta robi.
+   * Tutaj sprawdzamy tylko KSZTAŁT kodu; czy taki efekt istnieje, pilnuje `sprawdzPakiet`,
+   * bo rejestr mieszka przy paczkach, a nie przy modelu karty.
+   */
+  efekt?: string | null;
 }
 
 /**
@@ -117,6 +123,8 @@ export function sprawdzKarte(k: unknown): string[] {
   if (typeof karta.opis !== 'string' || karta.opis.length > WIDELKI.dlugoscOpisu[1]) powody.push(`opis: do ${WIDELKI.dlugoscOpisu[1]} znaków`);
   if (!RZADKOSCI.includes(karta.rzadkosc as Rzadkosc)) powody.push(`rzadkosc: ${RZADKOSCI.join(', ')}`);
   if (typeof karta.pakiet !== 'string' || !/^(start|\d{4}-\d{2}-\d{2})$/.test(karta.pakiet)) powody.push('pakiet: „start" albo data RRRR-MM-DD');
+
+  if (karta.efekt !== undefined && karta.efekt !== null && !/^[a-z][a-z0-9_]{2,47}$/.test(String(karta.efekt))) powody.push('efekt: kod efektu małymi literami i podkreśleniami');
 
   const m = karta.naMorzu ?? {};
   for (const pole of ['promienOdkrycia', 'predkosc', 'miejsceZalogi', 'zasiegOwocu'] as const) {
