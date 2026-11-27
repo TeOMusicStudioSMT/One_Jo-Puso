@@ -131,6 +131,15 @@
       #tunel .wybor:hover { border-color: rgba(168,156,255,.95); background: rgba(34,28,66,.98); }
       #tunel .kosci { padding: 9px 14px; border-radius: 9px; cursor: pointer; font: inherit; font-size: 12px;
         color: #e6ecff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); }
+      /* 💾 Pasek zapisu — jedno zdanie prawdy o tym, czy gra pamięta. */
+      #zapis { z-index: 15; position: fixed; left: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center;
+        padding: 6px 10px; border-radius: 10px; font-size: 11px; color: #c7d4ea;
+        background: rgba(8,12,22,.82); border: 1px solid rgba(255,255,255,.1); }
+      #zapis .stan.zle { color: #ff8f7a; }
+      #zapis .odnowa { padding: 4px 8px; border-radius: 7px; cursor: pointer; font: inherit; font-size: 10.5px;
+        color: #c7d4ea; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
+      #zapis .odnowa:hover { border-color: rgba(255,143,122,.7); color: #ff8f7a; }
+      #zapis .odnowa.pyta { color: #05070d; background: #ff8f7a; border-color: #ff8f7a; font-weight: 700; }
       /* 📦 Paczka kart — trzy odbicia i prawda o dublach. */
       #paczka { z-index: 30; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px));
         padding: 16px 18px 18px; border-radius: 14px; background: rgba(10,8,20,.96);

@@ -26,6 +26,8 @@ import { utworzOknoPaczki, type WierszDubla } from './karty/paczkaUi.ts';
 import paczkaDnia from './dane/pakiet-01-przebudzenie-latarni.json';
 import { type OpcjeStatku } from './statek/statek.ts';
 import pakietStartowy from './dane/karty-start.json';
+import { zapisz, wczytaj, skasuj, doBase64, zBase64, WERSJA, type Zapis, type SwiatZapisu } from './zapis/zapis.ts';
+import { utworzPasekZapisu } from './zapis/zapisUi.ts';
 
 const kontener = document.getElementById('gra')!;
 const hud = document.getElementById('hud')!;
@@ -49,9 +51,14 @@ const morze = utworzMorze(scena);
 // i mgła znikała z ekranu — nie dlatego, że ją odkrył, tylko dlatego, że był już poza mapą.
 const BOK_SIATKI = 160;
 const KRANIEC = BOK_SIATKI / 2 - 1;
+// 💾 Ziarna świata w JEDNYM miejscu: zapis nosi je ze sobą i odmawia wczytania, gdy się
+// rozminą. Statek z innego świata wylądowałby na środku wyspy, której tam dziś nie ma.
+const ZIARNO_WYSP = 7;
+const ZIARNO_OBCYCH = 11;
+const SWIAT: SwiatZapisu = { bok: BOK_SIATKI, ziarnoWysp: ZIARNO_WYSP, ziarnoObcych: ZIARNO_OBCYCH };
 const siatka = utworzSiatke(scena, BOK_SIATKI);
 // 🏝️ 24 wyspy na archipelag; ziarno 7 = ten sam świat po odświeżeniu
-const wyspy = utworzWyspy(scena, BOK_SIATKI, 24, 7);
+const wyspy = utworzWyspy(scena, BOK_SIATKI, 24, ZIARNO_WYSP);
 
 // 🎒 Talia gracza. Zaczynamy SAMI: mała łódź, luneta, mapa i JEDNA koja — Rada 7 jest do zebrania.
 // Karty odrzucone przez widełki mówią o tym w konsoli — cicho nic nie wypada z gry.
@@ -96,7 +103,7 @@ function odswiezZaloge() {
 }
 
 // 🏴 Obce zalogi i Owoc — rdzen tej gry: starcie, ktore przestaje byc starciem.
-const obce = utworzObceZalogi(scena, BOK_SIATKI, 6, 11);
+const obce = utworzObceZalogi(scena, BOK_SIATKI, 6, ZIARNO_OBCYCH);
 const owoc = utworzOwoc(scena, daneZalogi.owoc?.odnowienie_s ?? 45);
 addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() !== (daneZalogi.owoc?.klawisz ?? 'f').toLowerCase()) return;
@@ -580,6 +587,11 @@ if (import.meta.env.DEV) {
     stosDubli: () => Object.fromEntries(stosDubli),
     zeStolu: () => ({ ...zeStolu, naStol: { ...naStol }, tunele, mapa: `${fragmentyMapy}/${FRAGMENTOW_MAPY}` }),
     tunel: () => otworzTunel(),
+    zapisz: () => { zapiszTeraz(); return localStorage.getItem('one-jo-puso:zapis')?.length ?? 0; },
+    // 🧪 Wstrzymanie zapisu — żeby dało się sprawdzić, co gra robi ze ZEPSUTYM zapisem. Bez tego
+    // każda podmiana w magazynie ginęła pod zapisem, który gra robi przy wychodzeniu ze strony.
+    wstrzymaj: () => { wolnoZapisywac = false; return true; },
+    zapis: () => { const t = localStorage.getItem('one-jo-puso:zapis'); return t ? JSON.parse(t) : null; },
     uszkodzone: () => [...talia.stan.uszkodzone],
     napraw: () => talia.napraw()?.nazwa ?? null,
     // 🧪 Układ pierścienia wyspy BEZ wchodzenia na nią — ziarno jest stałe, więc to tylko podejrzenie
@@ -601,6 +613,130 @@ if (import.meta.env.DEV) {
 
 let odslonietychBylo = 0;
 let rozbrojonychBylo = 0;
+
+// 💾 ZAPIS GRY. Jedno miejsce, w którym stan gry zamienia się w tekst i z powrotem.
+// ⚠️ Zapis jest ODBICIEM stanu, nie stanem: gra dalej trzyma prawdę w swoich modułach.
+const magazyn = {
+  getItem: (k: string) => localStorage.getItem(k),
+  setItem: (k: string, v: string) => localStorage.setItem(k, v),
+  removeItem: (k: string) => localStorage.removeItem(k),
+};
+
+function zbierzZapis(): Zapis {
+  const p = statek.pozycja();
+  return {
+    wersja: WERSJA,
+    zapisano: new Date().toISOString(),
+    swiat: SWIAT,
+    statek: { x: p.x, z: p.z },
+    dublony: window.__gra.dublony,
+    swiatlo: window.__gra.swiatlo,
+    paczki: window.__gra.paczki,
+    czas: window.__gra.czas,
+    mapa: fragmentyMapy,
+    tunele,
+    talia: {
+      poklad: talia.stan.pokład,
+      plecak: talia.stan.plecak,
+      uszkodzone: [...talia.stan.uszkodzone],
+    },
+    mgla: doBase64(siatka.bity()),
+    // ⚠️ Zapisujemy NASZ licznik, nie `wyspy.ileOdslonietych()`. Ta druga liczba powstaje dopiero
+    // w pętli, więc zapis zrobiony przed pierwszą klatką mówiłby „zero odkrytych wysp" o świecie,
+    // po którym gracz żegluje od godziny.
+    odkrytychWysp: odslonietychBylo,
+    rozbrojonychBylo,
+    rozbrojone: obce.lista.filter((z) => z.rozbrojona).map((z) => z.id),
+    ograne: [...ograne],
+    postawione: [...postawione].map(([nr, ids]) => [nr, [...ids]] as [number, string[]]),
+    zabrane: [...zabrane],
+    stosDubli: [...stosDubli],
+    zeStolu: { ...zeStolu },
+    naStol: { ...naStol },
+  };
+}
+
+const pasekZapisu = utworzPasekZapisu(() => {
+  // 🗑️ Od nowa: kasujemy zapis i PRZEŁADOWUJEMY stronę. Składanie świata od zera w locie
+  // znaczyłoby drugą ścieżkę startu gry — a druga ścieżka startu to drugi zestaw błędów.
+  skasuj(magazyn);
+  wolnoZapisywac = false;
+  location.reload();
+});
+let wolnoZapisywac = true;
+let ostatniTekst = '';
+
+function zapiszTeraz() {
+  if (!wolnoZapisywac) return;
+  const z = zbierzZapis();
+  // ⚠️ Nie piszemy tego samego dwa razy: statek stoi w porcie całe minuty, a magazyn nie jest
+  // od tego, żeby go co trzy sekundy przepisywać tą samą treścią.
+  const tekst = JSON.stringify(z);
+  if (tekst === ostatniTekst) return;
+  const w = zapisz(z, magazyn);
+  if ('odmowa' in w) { pasekZapisu.bledny(w.odmowa); return; }
+  ostatniTekst = tekst;
+  pasekZapisu.zapisano(new Date());
+}
+
+/** Wkłada zapis do gry. Oddaje zdanie, które gracz przeczyta na pasku. */
+function wlozZapis(z: Zapis): string {
+  // ⚠️ Karty z zapisu PRZECHODZĄ PRZEZ WIDEŁKI. To jest plik, który da się otworzyć i przepisać
+  // — a karta „+99 do prędkości" nie ma prawa wejść do gry tylko dlatego, że leżała w magazynie.
+  const poklad = przyjmijKarty(z.talia.poklad);
+  const plecak = przyjmijKarty(z.talia.plecak);
+  if (poklad.odrzucone.length || plecak.odrzucone.length) {
+    console.warn('💾 karty z zapisu odrzucone przez widełki:', [...poklad.odrzucone, ...plecak.odrzucone]);
+  }
+  talia.wczytaj({ poklad: poklad.karty, plecak: plecak.karty, uszkodzone: z.talia.uszkodzone });
+  poZmianieTalii();
+
+  window.__gra.dublony = z.dublony;
+  window.__gra.swiatlo = z.swiatlo;
+  window.__gra.paczki = z.paczki;
+  window.__gra.czas = z.czas;
+  fragmentyMapy = z.mapa;
+  tunele = z.tunele;
+
+  statek.pozycja().set(z.statek.x, 0, z.statek.z);
+  statek.zatrzymaj();
+  siatka.wczytajBity(zBase64(z.mgla));
+  // ⚠️ Wyspy wynurzamy OD RAZU, a nie w pierwszej klatce. Zmierzone na ekranie: gra zapisana
+  // przed pierwszą klatką pamiętała zero wysp, a po wczytaniu wypłacała paczkę za każdą z nich
+  // — za odkrycia sprzed godziny. Świat po wczytaniu ma być spójny NATYCHMIAST.
+  wyspy.odsloń((wx, wz) => !!siatka.kafelek(wx, wz)?.odkryty);
+  // Licznik bierze to, co większe: zapis albo stan, który właśnie z tego zapisu wyszedł.
+  odslonietychBylo = Math.max(z.odkrytychWysp, wyspy.ileOdslonietych());
+  rozbrojonychBylo = z.rozbrojonychBylo;
+  const cisi = new Set(z.rozbrojone);
+  for (const o of obce.lista) o.rozbrojona = cisi.has(o.id);
+  for (const id of z.ograne) ograne.add(id);
+  for (const [nr, ids] of z.postawione) postawione.set(nr, new Set(ids));
+  for (const id of z.zabrane) zabrane.add(id);
+  for (const [id, ile] of z.stosDubli) stosDubli.set(id, ile);
+  Object.assign(zeStolu, z.zeStolu);
+  Object.assign(naStol, z.naStol);
+
+  const kiedy = new Date(z.zapisano);
+  return `💾 wczytano grę z ${Number.isNaN(kiedy.getTime()) ? 'poprzedniej sesji' : kiedy.toLocaleString('pl-PL')}`;
+}
+
+const wczytany = wczytaj(magazyn, SWIAT);
+if ('zapis' in wczytany) {
+  pasekZapisu.powitanie(wlozZapis(wczytany.zapis));
+} else {
+  // ⚠️ Mówimy, DLACZEGO zaczynamy od nowa. „Pierwsze wypłynięcie" po utracie zapisu wyglądałoby
+  // jak kradzież. Starego zapisu NIE kasujemy sami — pierwszy zapis i tak go nadpisze.
+  pasekZapisu.powitanie(`⛵ ${wczytany.odmowa}`);
+  console.info('💾 zapis:', wczytany.odmowa);
+}
+
+// ⏱️ Zapisujemy co 3 s (gdy coś się zmieniło) i ZAWSZE przy wychodzeniu ze strony.
+// `pagehide` łapie też zamknięcie karty i telefon, który uśpił przeglądarkę — `beforeunload` nie.
+setInterval(zapiszTeraz, 3000);
+addEventListener('pagehide', zapiszTeraz);
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') zapiszTeraz(); });
+
 let ostatni = performance.now();
 // 🧪 Krok „na rękę" (tylko DEV): przeglądarka dławi `requestAnimationFrame` w schowanym oknie — próba
 // „dopłyń do wyspy" stała w miejscu, bo zegar gry nie szedł. Z tym można przeliczyć świat bez okna.

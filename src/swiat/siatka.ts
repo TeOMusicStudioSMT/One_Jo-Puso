@@ -29,6 +29,15 @@ export interface Siatka {
   krok(dt: number): void;
   ileOdkrytych(): number;
   kafelek(x: number, z: number): Kafelek | null;
+  /** 💾 Odkryte kafelki jako bity (1 = odkryty) — do zapisu gry. */
+  bity(): Uint8Array;
+  /**
+   * 💾 Wkłada odkrycie z zapisu i oddaje, ile kafelków odsłoniło.
+   *
+   * ⚠️ BEZ ANIMACJI. Te kafelki odkryto w poprzedniej sesji, więc mgła ma ich nie mieć już
+   * w chwili wejścia. Opadanie sześciu tysięcy płyt naraz wyglądałoby jak awaria.
+   */
+  wczytajBity(b: Uint8Array): number;
 }
 
 const WYSOKOSC_MGLY = 0.15;
@@ -97,6 +106,25 @@ export function utworzSiatke(scena: THREE.Scene, bok: number): Siatka {
       const gz = Math.floor(z + polowa);
       if (gx < 0 || gz < 0 || gx >= bok || gz >= bok) return null;
       return kafelki[indeks(gx, gz)];
+    },
+    bity() {
+      const b = new Uint8Array(Math.ceil(ile / 8));
+      for (let i = 0; i < ile; i++) if (kafelki[i].odkryty) b[i >> 3] |= 1 << (i & 7);
+      return b;
+    },
+    wczytajBity(b) {
+      let nowe = 0;
+      for (let i = 0; i < ile; i++) {
+        if (kafelki[i].odkryty) continue;
+        if (!(b[i >> 3] & (1 << (i & 7)))) continue;
+        kafelki[i].odkryty = true;
+        postep[i] = 1;
+        ustawPlyte(i, 1);
+        odkrytych += 1;
+        nowe += 1;
+      }
+      if (nowe) plyty.instanceMatrix.needsUpdate = true;
+      return nowe;
     },
     odkryj(x, z, promien) {
       const sx = Math.floor(x + polowa);

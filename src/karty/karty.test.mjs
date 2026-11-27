@@ -110,4 +110,15 @@ const t4 = utworzTalie([{ id: 'sama-sila', rodzaj: 'ekwipunek', nazwa: 'Sama Si�
 t4.zaladuj('sama-sila');
 assert.equal(t4.uszkodz(), null);
 
+
+// 💾 TALIA Z ZAPISU wchodzi CAŁA, a nie dokłada się do startowej
+const tz = utworzTalie(karty, 1);
+tz.zaladuj(karty[0].id);
+tz.wczytaj({ poklad: [karty[1]], plecak: [karty[2]], uszkodzone: [karty[1].id, 'karty-ktorej-nie-ma'] });
+assert.deepEqual(tz.stan.pokład.map((k) => k.id), [karty[1].id], 'startowa talia ustępuje zapisowi');
+assert.deepEqual(tz.stan.plecak.map((k) => k.id), [karty[2].id]);
+// ⚠️ pamiętamy tylko połamane karty, KTÓRE SĄ w talii: nazwa widmo psułaby liczby, gdyby karta wróciła
+assert.deepEqual([...tz.stan.uszkodzone], [karty[1].id]);
+assert.equal(tz.uszkodzona(karty[1].id), true);
+
 console.log('karty: wszystkie sprawdzenia przeszły');

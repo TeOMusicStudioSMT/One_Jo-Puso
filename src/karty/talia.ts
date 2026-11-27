@@ -40,6 +40,11 @@ export interface Talia {
   /** Naprawia kartę (bez `id` — pierwszą połamaną). Zwraca naprawioną albo null. */
   napraw(id?: string): Karta | null;
   uszkodzona(id: string): boolean;
+  /**
+   * 💾 Wkłada talię z zapisu — CAŁĄ, zamiast dokładać do startowej. Dokładanie zostawiłoby
+   * w plecaku łódź i lunetę z nowej gry obok tych, które gracz dawno przehandlował.
+   */
+  wczytaj(z: { poklad: Karta[]; plecak: Karta[]; uszkodzone: string[] }): void;
 }
 
 const ZERO: Required<NaMorzu> = { promienOdkrycia: 0, predkosc: 0, miejsceZalogi: 0, zasiegOwocu: 0 };
@@ -115,6 +120,14 @@ export function utworzTalie(start: Karta[], miejscZalogiBazowo = 1): Talia {
       return null;
     },
     uszkodzona: (id) => stan.uszkodzone.has(id),
+    wczytaj(z) {
+      stan.pokład = [...z.poklad];
+      stan.plecak = [...z.plecak];
+      // ⚠️ Pamiętamy TYLKO połamane karty, które naprawdę są w talii. Nazwa karty, której nie
+      // ma, zostałaby w zbiorze na zawsze i psuła liczby, gdyby ta karta kiedyś wróciła.
+      const sa = new Set([...stan.pokład, ...stan.plecak].map((k) => k.id));
+      stan.uszkodzone = new Set(z.uszkodzone.filter((id) => sa.has(id)));
+    },
     uszkodz() {
       // 🌪️ Sztorm nie wybiera po cichu: bierze kartę, która daje NAJWIĘCEJ na morzu. Dzięki temu
       // da się przewidzieć, co się stanie, i da się to sprawdzić testem.
