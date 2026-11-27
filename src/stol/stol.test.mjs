@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { starcie, utworzStol, wybierzBot, doStolu, PREMIA_PRZEWAGI, RECE } from './stol.ts';
-import { ileKartObcych } from './taliaObcych.ts';
+import { ileKartObcych, rekaObcych, jednostronneEfekty } from './taliaObcych.ts';
+import { EFEKTY, obustronny } from '../karty/pakiet.ts';
+import { przyjmijKarty } from '../karty/model.ts';
+import obce from '../dane/karty-obce.json' with { type: 'json' };
 
 const k = (id, sila, zywiol, rzadkosc = 'zwykla') => ({
   id, rodzaj: 'ekwipunek', nazwa: id, opis: '', rzadkosc, pakiet: 'start',
@@ -389,5 +392,62 @@ czystyKanal.zagraj('luneta');
 assert.equal(czystyKanal.stan().zdjete.length, 1);
 czystyKanal.zagraj('g2');
 assert.deepEqual(czystyKanal.stan().zdjete, [], 'strata dotyczy JEDNEJ rundy');
+
+
+// 🏴 OBCE ZAŁOGI MAJĄ EFEKTY — ale tylko takie, które ktoś po ich stronie wykona
+
+const pulaObcych = przyjmijKarty(obce.karty, obce.pakiet);
+assert.equal(pulaObcych.odrzucone.length, 0, JSON.stringify(pulaObcych.odrzucone));
+
+// ⚠️ Nie udajemy: karta obcej załogi nosi WYŁĄCZNIE efekt rozstrzygany w samym starciu. Premie
+// (kości, Targ, mgła, tarcze, dobieranie) wykonuje gra DLA GRACZA — bot nie ma sakiewki ani wyspy.
+assert.deepEqual(jednostronneEfekty(pulaObcych.karty), [],
+  'obca karta z efektem, którego nikt nie wykona, to napis na kartonie');
+const zEfektem = pulaObcych.karty.filter((x) => x.efekt);
+assert.ok(zEfektem.length >= 3, `obce załogi mają grać czymś: ${zEfektem.length}`);
+assert.ok(zEfektem.every((x) => EFEKTY[x.efekt] && EFEKTY[x.efekt].dziala));
+// ...i nie wszystkie naraz — stół, na którym każda karta coś zdejmuje, przestaje być stołem
+assert.ok(zEfektem.length < pulaObcych.karty.length / 2);
+
+// mechanizm łapie podróbkę: efekt JEDNOSTRONNY w ręce obcych zostaje nazwany
+assert.deepEqual(
+  jednostronneEfekty([{ ...k('x', 3, 'woda'), nazwa: 'Fałszywa Kostka', efekt: 'dice_bonus_1' }]),
+  ['Fałszywa Kostka (dice_bonus_1)']);
+assert.equal(obustronny('dice_bonus_1'), false);
+assert.equal(obustronny('strip_special_effect'), true);
+
+// 🪝 Hak Bosmana ROBI SWOJE po stronie obcych: premia gracza przepada
+const hak = pulaObcych.karty.find((x) => x.efekt === 'strip_special_effect');
+const przyHaku = utworzStol([ke('luneta', 3, 'woda', 'dice_bonus_1'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [hak], () => 0);
+przyHaku.zagraj('luneta');
+assert.equal(przyHaku.premie().rzutKostka, 0, 'obca załoga zdejmuje efekt naprawdę');
+assert.ok(przyHaku.stan().zdjete[0].includes(hak.nazwa));
+
+// ⚓ Żeglarz bez Imienia: runda przy nim przestaje istnieć
+const zeglarz = pulaObcych.karty.find((x) => x.efekt === 'cancel_round');
+assert.equal(starcie(k('mocna', 8, 'ogien'), zeglarz).wynik, 'cisza');
+
+// 🧰 Skrzynia bez Dna zabiera przewagę żywiołu
+const skrzynia = pulaObcych.karty.find((x) => x.efekt === 'strip_element_bonus');
+const bezPrzewagiGracza = starcie(k('woda', 3, 'woda'), skrzynia);
+assert.equal(bezPrzewagiGracza.gracz.przewaga, false, 'ziemia nie dostaje już darmowej przewagi');
+
+// ⚠️ Żywioł pokazanej karty (ziemia) nie daje przewagi ŻADNEJ z dwóch — żeby test mówił
+// o efektach, a nie o kole żywiołów.
+// 🤖 Bot NAPRAWDĘ sięga po te karty — inaczej „obce załogi mają efekty" byłoby napisem.
+// Zdejmowanie efektu ma sens tylko wtedy, gdy gracz POKAZAŁ, że gra efektami:
+const mocniejsza = k('latarenka', 4, 'ogien');
+assert.equal(wybierzBot([mocniejsza, hak], [k('zwykla', 3, 'ziemia')], () => 0).id, mocniejsza.id,
+  'przeciw karcie bez efektu bot bierze mocniejszą');
+assert.equal(wybierzBot([mocniejsza, hak], [ke('zefektem', 3, 'ziemia', 'dice_bonus_1')], () => 0).id, hak.id,
+  'ale gdy gracz pokazał efekt — sięga po Hak');
+
+// ⚠️ Złotej Pauzy bot NIE przecenia: opłaca się przegrywającemu, a tego z zagranych kart nie wyczyta.
+assert.equal(wybierzBot([mocniejsza, zeglarz], [ke('zefektem', 3, 'ziemia', 'dice_bonus_1')], () => 0).id, mocniejsza.id);
+
+// 🏴 ręka obcej załogi dalej jest TA SAMA dla tej samej załogi, choć w puli są teraz efekty
+assert.deepEqual(
+  rekaObcych(pulaObcych.karty, 'obca-2', 4).map((x) => x.id),
+  rekaObcych(pulaObcych.karty, 'obca-2', 4).map((x) => x.id));
 
 console.log('stol: wszystkie sprawdzenia przeszły');

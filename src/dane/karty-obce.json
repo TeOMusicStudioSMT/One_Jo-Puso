@@ -1,26 +1,28 @@
 {
   "pakiet": "2026-11-27",
-  "opis": "Pula kart obcych załóg. To, czym grają przy stole — i o co gra się z nimi. Jedna karta = jedna rzecz, którą można wygrać.",
+  "opis": "Pula kart obcych załóg. To, czym grają przy stole — i o co gra się z nimi. Cztery z nich noszą efekty, i to TYLKO takie, które rozstrzygają się w samym starciu: obca załoga nie ma sakiewki ani wyspy, więc premia w jej ręce byłaby napisem na kartonie.",
   "karty": [
     {
       "id": "hak-bosmana",
       "rodzaj": "ekwipunek",
       "nazwa": "Hak Bosmana",
-      "opis": "Zardzewiały, ale trzyma. Przyciąga burtę obcego statku bliżej, niż ten chciał.",
+      "opis": "Zardzewiały, ale trzyma. Zrywa z cudzej burty to, co miało uratować — zostaje goła siła.",
       "rzadkosc": "zwykla",
       "obraz": null,
       "naMorzu": { "predkosc": 0 },
-      "przyStole": { "sila": 3, "zywiol": "ziemia" }
+      "przyStole": { "sila": 3, "zywiol": "ziemia" },
+      "efekt": "strip_special_effect"
     },
     {
       "id": "lina-z-mgly",
       "rodzaj": "ekwipunek",
       "nazwa": "Lina z Mgły",
-      "opis": "Splatana w porcie, którego nie ma na mapach. Nie przecina się sama.",
+      "opis": "Splatana w porcie, którego nie ma na mapach. Przybiera kształt tego, co ma związać.",
       "rzadkosc": "zwykla",
       "obraz": null,
       "naMorzu": { "promienOdkrycia": 1 },
-      "przyStole": { "sila": 2, "zywiol": "powietrze" }
+      "przyStole": { "sila": 2, "zywiol": "powietrze" },
+      "efekt": "any_element"
     },
     {
       "id": "latarenka-sztormowa",
@@ -45,11 +47,12 @@
       "id": "skrzynia-bez-dna",
       "rodzaj": "skarb",
       "nazwa": "Skrzynia Bez Dna",
-      "opis": "Mieści tyle, ile zdążysz włożyć, zanim ktoś zapyta, skąd ją masz.",
+      "opis": "Mieści wszystko i nie oddaje nic. Przy niej żywioły tracą przewagę, bo i tak w niej znikną.",
       "rzadkosc": "szlachetna",
       "obraz": null,
       "naMorzu": { "miejsceZalogi": 0 },
-      "przyStole": { "sila": 4, "zywiol": "ziemia" }
+      "przyStole": { "sila": 4, "zywiol": "ziemia" },
+      "efekt": "strip_element_bonus"
     },
     {
       "id": "mapa-zatoki-siedmiu-nut",
@@ -65,11 +68,12 @@
       "id": "zeglarz-bez-imienia",
       "rodzaj": "postac",
       "nazwa": "Żeglarz Bez Imienia",
-      "opis": "Przegrał swoje imię przy stole i nie chce go z powrotem. Płynie z tym, kto go wygra.",
+      "opis": "Nie podaje imienia i nie pyta o Twoje. Przy nim starcie przestaje być starciem.",
       "rzadkosc": "szlachetna",
       "obraz": null,
       "naMorzu": { "predkosc": 1 },
-      "przyStole": { "sila": 3, "zywiol": "woda" }
+      "przyStole": { "sila": 3, "zywiol": "woda" },
+      "efekt": "cancel_round"
     },
     {
       "id": "kuchta-z-portu",

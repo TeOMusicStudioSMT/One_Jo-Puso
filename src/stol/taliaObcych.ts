@@ -7,6 +7,7 @@
  */
 import type { Karta } from '../karty/model.ts';
 import { RUND, doStolu } from './stol.ts';
+import { obustronny } from '../karty/pakiet.ts';
 
 /** FNV-1a — z napisu robi liczbę. Ten sam napis, to samo ziarno, ta sama ręka. */
 function ziarnoZId(id: string): number {
@@ -51,4 +52,16 @@ export function rekaObcych(pula: Karta[], id: string, ile = RUND): Karta[] {
     reka.push(zostalo.splice(Math.floor(los() * zostalo.length), 1)[0]);
   }
   return reka;
+}
+
+/**
+ * 🏴 Karty obcych, które noszą efekt NIEOBUSTRONNY — czyli taki, którego w ręce bota nikt nie wykona.
+ *
+ * ⚠️ To jest ta sama zasada, co `dziala: false` przy paczce dnia: nie udajemy. Premie (kości, Targ,
+ * mgła, tarcze, dobieranie) wykonuje `main.ts` DLA GRACZA — bot nie ma sakiewki, wyspy ani Składnicy.
+ * Taka karta nie wylatuje z gry, bo u GRACZA (zdobyta jako stawka albo na Targu) jej efekt działa —
+ * ale gra mówi o tym w konsoli, zamiast wystawiać obcej załodze napis na kartonie.
+ */
+export function jednostronneEfekty(pula: Karta[]): string[] {
+  return pula.filter((k) => k.efekt && !obustronny(k.efekt)).map((k) => `${k.nazwa} (${k.efekt})`);
 }

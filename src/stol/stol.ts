@@ -248,9 +248,33 @@ export interface Stol {
 }
 
 /**
+ * Ile warta jest KARTA Z EFEKTEM w ręce obcej załogi — liczone z tego, co bot WIDZIAŁ, nigdy z tego,
+ * czego widzieć nie może.
+ *
+ * ⚠️ Bez tego karta z efektem leżałaby w ręce bota do końca stołu, bo ocena patrzyła tylko na siłę:
+ * Hak Bosmana (siła 3) nigdy nie wyszedłby przed Latarenką (siła 4) i „obce załogi mają efekty"
+ * byłoby napisem.
+ *
+ * ⚠️ `cancel_round` jest wart TYLE SAMO co nic — i tak zostaje. Złota Pauza opłaca się wtedy, gdy
+ * się przegrywa, a tego bot z samych zagranych kart gracza nie wyczyta. Zgadywanie udawałoby wiedzę.
+ */
+function wartoscEfektu(k: Karta, widzianeGracza: Karta[]): number {
+  switch (k.efekt) {
+    // zdejmowanie efektu ma sens tylko wtedy, gdy gracz POKAZAŁ, że gra efektami
+    case 'strip_special_effect': return widzianeGracza.some((x) => x.efekt) ? PREMIA_PRZEWAGI : 0;
+    // ta karta i tak bije to, co leży naprzeciwko — ocena po samym żywiole dawała jej zero
+    case 'any_element': return PREMIA_PRZEWAGI;
+    // odebrana przewaga jest warta mniej niż własna, bo nie dokłada siły, tylko odejmuje cudzą
+    case 'strip_element_bonus': return 1;
+    default: return 0;
+  }
+}
+
+/**
  * Bot gra JAWNĄ strategią, nie losem: najmocniejsza karta, a gdy ma przewagę żywiołu nad czymś,
- * co gracz już pokazał — ta z przewagą. Remis rozstrzyga `los`, żeby dwa takie same stoły nie
- * wyglądały identycznie. Strategia jest tu, nie w UI: tak samo oceni ją test, jak gracz przy stole.
+ * co gracz już pokazał — ta z przewagą. Do tego doliczą się efekty, które naprawdę coś dają przeciw
+ * TEMU graczowi. Remis rozstrzyga `los`, żeby dwa takie same stoły nie wyglądały identycznie.
+ * Strategia jest tu, nie w UI: tak samo oceni ją test, jak gracz przy stole.
  */
 export function wybierzBot(reka: Karta[], widzianeGracza: Karta[], los: () => number = Math.random): Karta | null {
   const grywalne = reka.filter(doStolu);
@@ -259,7 +283,7 @@ export function wybierzBot(reka: Karta[], widzianeGracza: Karta[], los: () => nu
   const ocena = (k: Karta) => {
     const z = zywiol(k);
     const bije = z && zywiolyGracza.filter((g) => PRZEWAGA[z] === g).length;
-    return (k.przyStole?.sila ?? 0) + (bije ? PREMIA_PRZEWAGI : 0);
+    return (k.przyStole?.sila ?? 0) + (bije ? PREMIA_PRZEWAGI : 0) + wartoscEfektu(k, widzianeGracza);
   };
   const najlepsza = Math.max(...grywalne.map(ocena));
   const rowne = grywalne.filter((k) => ocena(k) === najlepsza);

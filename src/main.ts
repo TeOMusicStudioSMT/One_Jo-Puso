@@ -13,7 +13,7 @@ import { przyjmijKarty, type Karta } from './karty/model.ts';
 import { utworzTalie } from './karty/talia.ts';
 import { utworzPanelTalii } from './karty/pasekTalii.ts';
 import { utworzStol, doStolu } from './stol/stol.ts';
-import { rekaObcych, ileKartObcych } from './stol/taliaObcych.ts';
+import { rekaObcych, ileKartObcych, jednostronneEfekty } from './stol/taliaObcych.ts';
 import { utworzOknoStolu } from './stol/stolUi.ts';
 import pakietObcych from './dane/karty-obce.json';
 import pakietRady from './dane/karty-rada7.json';
@@ -180,6 +180,11 @@ function dajPaczke(powod: string, ile = KART_W_PACZCE) {
 // 🎴 Stół karciany. Spotkanie z obcą załogą ma trzy drogi: Owoc (F), stół (T) albo minąć.
 const { karty: pulaObcych, odrzucone: odrzuconeObce } = przyjmijKarty(pakietObcych.karty, pakietObcych.pakiet);
 if (odrzuconeObce.length) console.warn('🃏 karty obcych odrzucone:', odrzuconeObce);
+// 🏴 Obca załoga gra TYLKO efektami, które rozstrzygają się w starciu — premii nie ma gdzie
+// wykonać po jej stronie. Karta z takim efektem dalej jest dobrą zdobyczą dla GRACZA,
+// ale w ręce bota byłaby napisem, więc gra mówi o tym wprost.
+const jednostronne = jednostronneEfekty(pulaObcych);
+if (jednostronne.length) console.warn('🏴 karty obcych z efektem, którego bot nie wykona:', jednostronne.join(', '));
 const oknoStolu = utworzOknoStolu();
 // ⚠️ Z JEDNĄ ZAŁOGĄ GRA SIĘ RAZ. Bez tego gracz zawracałby do tej samej łodzi po kolejną kartę
 // — stół przestałby być spotkaniem, a stałby się automatem do monet.

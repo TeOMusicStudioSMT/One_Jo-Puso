@@ -106,6 +106,28 @@ znowu to powie. To nie jest przełącznik do wyłączenia, tylko sposób, żeby 
   `clear_anal_shiza`) **nie zużywają się na spokojnej wyspie** — czekają na sztorm, a nie na wizytę.
   Premia do kości i podwójny Targ dalej zużywają się na najbliższej wizycie.
 
+## 🏴 Czym grają obce załogi
+
+Cztery z dziesięciu kart w `karty-obce.json` noszą efekt — i **tylko takie, które rozstrzygają się
+w samym `starcie`**. W rejestrze mają znacznik `obustronny: true`:
+
+| karta | efekt | co robi przy stole |
+|---|---|---|
+| Hak Bosmana | `strip_special_effect` | zdejmuje efekt Twojej karty — razem z tym, co miała wynieść poza stół |
+| Skrzynia Bez Dna | `strip_element_bonus` | zabiera przewagę żywiołu |
+| Lina z Mgły | `any_element` | liczy się jako żywioł, który bije to, co położyłeś |
+| Żeglarz Bez Imienia | `cancel_round` | Złota Pauza: runda przestaje istnieć |
+
+⚠️ **Reszty efektów obcej załodze dać NIE WOLNO.** Premie — kości, Targ, mgła, tarcze, dobieranie —
+wykonuje `main.ts` **dla gracza**: bot nie ma sakiewki, nie schodzi na wyspę i nie ma Składnicy.
+Karta z takim efektem w ręce bota byłaby napisem na kartonie, więc gra wypisuje ją w konsoli
+(`jednostronneEfekty`) zamiast udawać. U gracza — zdobyta jako stawka albo na Targu — działa normalnie.
+
+⚠️ **Bot sięga po te karty, bo ocenia je z tego, co WIDZIAŁ.** Hak Bosmana (siła 3) nie wyszedłby
+nigdy przed Latarenką (siła 4), więc zdejmowanie efektu jest warte tyle co przewaga żywiołu — ale
+dopiero wtedy, gdy gracz **pokazał**, że gra efektami. `cancel_round` nie dostaje nic: opłaca się
+przegrywającemu, a tego bot z zagranych kart gracza nie wyczyta, więc zgadywanie udawałoby wiedzę.
+
 ## 🂠 Ręka, Składnica i dobieranie (fala 3)
 
 Do ręki przy stole wchodzą **4 karty** (o jedną więcej niż rund), reszta grywalnych leży na
@@ -122,9 +144,7 @@ przy innym. Bez tego „równoważy zasoby" nie miałoby czego wyrównywać.
 - `pure_power_and_draw` — zostaje **sama siła bazowa**: bez żywiołów, bez premii z ręki, bez efektów
   po obu stronach. Ciszy z żywiołu to nie dotyka — cisza nie jest iluzją, tylko tym, czym karta jest.
 - `see_3_and_swap` — trzy karty przeciwnika i **jedna** wymiana; oddana idzie na **spód** Składnicy.
-- ⚠️ **Dziś żadna karta obcej załogi nie nosi efektu** (`karty-obce.json`), więc zdejmowanie
-  efektów działa na razie tylko w jedną stronę: to gracz zdejmuje. Kod jest symetryczny i gotowy
-  na dzień, w którym obce załogi dostaną swoje efekty — to osobna decyzja o trudności gry.
+
 - `extra_card_on_peace` — płaci za **pokój**, czyli za stół zakończony ciszą, a nie za zagranie.
 - `draw_resource_on_win` — odkąd Składnica istnieje, **dobiera naprawdę**; pusty stos płaci 25 dublonami.
 

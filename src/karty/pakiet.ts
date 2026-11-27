@@ -31,7 +31,20 @@ export interface Efekt {
   gdzie: GdzieDziala;
   /** Czy gra NAPRAWDĘ to wykonuje. `false` = karta wchodzi do talii, ale efekt jeszcze śpi. */
   dziala: boolean;
+  /**
+   * 🏴 Czy efekt działa TAKŻE w ręce obcej załogi.
+   *
+   * ⚠️ Prawie żaden nie działa — i to nie jest niedbalstwo, tylko kształt gry. Premie
+   * (kości, Targ, mgła, tarcze) wykonuje `main.ts` DLA GRACZA: bot nie ma sakiewki, nie
+   * schodzi na wyspę i nie ma Składnicy, z której by dobierał. Obustronne są wyłącznie te
+   * efekty, które rozstrzygają się w samym `starcie` — i tylko takie wolno dać obcym kartom,
+   * bo karta z efektem, którego nikt nie wykona, to napis na kartonie.
+   */
+  obustronny?: true;
 }
+
+/** Efekty, które wolno położyć w ręce obcej załogi — bo `starcie` wykonuje je dla obu stron. */
+export const obustronny = (kod: string): boolean => !!EFEKTY[kod]?.obustronny;
 
 /**
  * Zamknięty rejestr efektów. Dopisujesz efekt? Dopisujesz go TUTAJ i w kodzie, który go wykonuje —
@@ -39,16 +52,16 @@ export interface Efekt {
  */
 export const EFEKTY: Record<string, Efekt> = {
   // 🤫 cisza — serce tej gry; to jedyne efekty, które dziś naprawdę chodzą przy stole
-  cancel_round: { opis: 'Złota Pauza: runda przestaje istnieć, nikt nie wygrywa i nie przegrywa.', gdzie: 'stol', dziala: true },
+  cancel_round: { opis: 'Złota Pauza: runda przestaje istnieć, nikt nie wygrywa i nie przegrywa.', gdzie: 'stol', dziala: true, obustronny: true },
   cancel_round_light_1: { opis: 'Złota Pauza + obie załogi dostają po 1 punkcie Światła zamiast strat.', gdzie: 'stol', dziala: true },
   clear_anal_shiza: { opis: 'Złota Pauza + przerywa serię ataków i kończy burzę na tym polu.', gdzie: 'stol', dziala: true },
   peaceful_trade_and_map_piece: { opis: 'Rozbraja całe spotkanie, otwiera handel i odkrywa fragment mapy Jo-Puso.', gdzie: 'stol', dziala: true },
   // 🃏 stół
   peek_enemy_card: { opis: 'Podejrzyj 1 zakrytą kartę przeciwnika przed zagraniem.', gdzie: 'stol', dziala: true },
   see_3_and_swap: { opis: 'Widzisz 3 kolejne karty przeciwnika i wymieniasz jedną swoją.', gdzie: 'stol', dziala: true },
-  any_element: { opis: 'W tej rundzie karta liczy się jako dowolny żywioł.', gdzie: 'stol', dziala: true },
-  strip_element_bonus: { opis: 'Zdejmuje przewagę żywiołu z karty przeciwnika w tej rundzie.', gdzie: 'stol', dziala: true },
-  strip_special_effect: { opis: 'Zdejmuje efekt specjalny karty przeciwnika, zostawia samą siłę.', gdzie: 'stol', dziala: true },
+  any_element: { opis: 'W tej rundzie karta liczy się jako dowolny żywioł.', gdzie: 'stol', dziala: true, obustronny: true },
+  strip_element_bonus: { opis: 'Zdejmuje przewagę żywiołu z karty przeciwnika w tej rundzie.', gdzie: 'stol', dziala: true, obustronny: true },
+  strip_special_effect: { opis: 'Zdejmuje efekt specjalny karty przeciwnika, zostawia samą siłę.', gdzie: 'stol', dziala: true, obustronny: true },
   refresh_discarded_1: { opis: 'Wraca 1 zużytą kartę z odrzuconych na rękę.', gdzie: 'stol', dziala: true },
   hand_plus_1: { opis: 'Cała ręka dostaje +1 do siły do końca spotkania.', gdzie: 'stol', dziala: true },
   draw_resource_on_win: { opis: 'Po wygranej rundzie dobierasz 1 zasób ze Składnicy.', gdzie: 'stol', dziala: true },
