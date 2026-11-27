@@ -1,0 +1,108 @@
+/**
+ * 🃏 Model kart One Jo-Puso — siedem rodzajów, dwie twarze, jedne widełki.
+ *
+ * ⚠️ KOD NIE ZNA ŻADNEJ KARTY Z NAZWY. Zna rodzaje i pola. Dzięki temu stado może codziennie dosypywać
+ * pakiety, a Suweren poprawiać liczby w plikach — bez dotykania logiki gry.
+ *
+ * ⚠️ KAŻDA KARTA PRZECHODZI PRZEZ `sprawdzKarte` ZANIM WEJDZIE DO GRY. Pakiety pisze model językowy,
+ * a model potrafi napisać „+99 prędkości" z czystym sumieniem. Widełki są TUTAJ, nie w prompcie —
+ * prompt się zgubi, kod zostanie.
+ */
+
+export const RODZAJE = ['postac', 'ekwipunek', 'statek', 'budynek', 'skarb', 'mapa', 'owoc'] as const;
+export type Rodzaj = (typeof RODZAJE)[number];
+
+export const RZADKOSCI = ['zwykla', 'rzadka', 'legendarna'] as const;
+export type Rzadkosc = (typeof RZADKOSCI)[number];
+
+/** Co karta robi podczas żeglugi. Każde pole jest DODATKIEM do wartości bazowej statku. */
+export interface NaMorzu {
+  promienOdkrycia?: number;
+  predkosc?: number;
+  miejsceZalogi?: number;
+  zasiegOwocu?: number;
+}
+
+/** Co karta robi przy stole. `sila` bije, `zywiol` decyduje o przewadze. */
+export interface PrzyStole {
+  sila?: number;
+  zywiol?: 'woda' | 'ogien' | 'powietrze' | 'ziemia' | 'cisza';
+}
+
+export interface Karta {
+  id: string;
+  rodzaj: Rodzaj;
+  nazwa: string;
+  opis: string;
+  rzadkosc: Rzadkosc;
+  obraz?: string | null;
+  naMorzu?: NaMorzu;
+  przyStole?: PrzyStole;
+  /** Dzień pakietu stada (RRRR-MM-DD) albo 'start' dla talii początkowej. */
+  pakiet: string;
+}
+
+/**
+ * Widełki — granica między kartą a psuciem gry.
+ * Zmiana którejkolwiek z tych liczb zmienia równowagę CAŁEJ gry, nie jednej karty.
+ */
+export const WIDELKI = {
+  promienOdkrycia: [0, 3],
+  predkosc: [-2, 4],
+  miejsceZalogi: [0, 3],
+  zasiegOwocu: [0, 10],
+  sila: [1, 5],
+  dlugoscNazwy: [2, 48],
+  dlugoscOpisu: [0, 240],
+} as const;
+
+const wZakresie = (v: unknown, [min, max]: readonly [number, number]) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+/**
+ * Sprawdza kartę i oddaje POWODY odrzucenia (pusta lista = karta wchodzi do gry).
+ * Mówimy, co jest nie tak, zamiast po cichu poprawiać — inaczej nikt się nie dowie,
+ * że model znowu napisał „+99".
+ */
+export function sprawdzKarte(k: unknown): string[] {
+  const powody: string[] = [];
+  const karta = k as Partial<Karta>;
+  if (!karta || typeof karta !== 'object') return ['to nie jest karta'];
+
+  if (typeof karta.id !== 'string' || !/^[a-z0-9][a-z0-9-]{2,63}$/.test(karta.id)) powody.push('id: małe litery, cyfry i myślniki, 3–64 znaki');
+  if (!RODZAJE.includes(karta.rodzaj as Rodzaj)) powody.push(`rodzaj: jeden z ${RODZAJE.join(', ')}`);
+  if (typeof karta.nazwa !== 'string' || karta.nazwa.trim().length < WIDELKI.dlugoscNazwy[0] || karta.nazwa.length > WIDELKI.dlugoscNazwy[1]) powody.push(`nazwa: ${WIDELKI.dlugoscNazwy[0]}–${WIDELKI.dlugoscNazwy[1]} znaków`);
+  if (typeof karta.opis !== 'string' || karta.opis.length > WIDELKI.dlugoscOpisu[1]) powody.push(`opis: do ${WIDELKI.dlugoscOpisu[1]} znaków`);
+  if (!RZADKOSCI.includes(karta.rzadkosc as Rzadkosc)) powody.push(`rzadkosc: ${RZADKOSCI.join(', ')}`);
+  if (typeof karta.pakiet !== 'string' || !/^(start|\d{4}-\d{2}-\d{2})$/.test(karta.pakiet)) powody.push('pakiet: „start" albo data RRRR-MM-DD');
+
+  const m = karta.naMorzu ?? {};
+  for (const pole of ['promienOdkrycia', 'predkosc', 'miejsceZalogi', 'zasiegOwocu'] as const) {
+    if (m[pole] === undefined) continue;
+    if (!wZakresie(m[pole], WIDELKI[pole])) powody.push(`naMorzu.${pole}: ${WIDELKI[pole][0]} do ${WIDELKI[pole][1]}`);
+  }
+  const s = karta.przyStole ?? {};
+  if (s.sila !== undefined && !wZakresie(s.sila, WIDELKI.sila)) powody.push(`przyStole.sila: ${WIDELKI.sila[0]} do ${WIDELKI.sila[1]}`);
+  if (s.zywiol !== undefined && !['woda', 'ogien', 'powietrze', 'ziemia', 'cisza'].includes(s.zywiol)) powody.push('przyStole.zywiol: woda, ogien, powietrze, ziemia, cisza');
+
+  // karta, która nie robi NIC po żadnej stronie, jest ozdobą — a ozdób do talii nie wkładamy
+  if (!Object.keys(m).length && !Object.keys(s).length) powody.push('karta nic nie robi: daj jej naMorzu albo przyStole');
+  return powody;
+}
+
+/** Przyjmuje surową listę (np. pakiet stada) i dzieli ją na przyjęte i odrzucone z powodem. */
+export function przyjmijKarty(surowe: unknown[]): { karty: Karta[]; odrzucone: { id: string; powody: string[] }[] } {
+    const karty: Karta[] = [];
+    const odrzucone: { id: string; powody: string[] }[] = [];
+    const widziane = new Set<string>();
+    for (const s of surowe) {
+      const powody = sprawdzKarte(s);
+      const k = s as Karta;
+      const id = typeof k?.id === 'string' ? k.id : '(bez id)';
+      if (powody.length) { odrzucone.push({ id, powody }); continue; }
+      if (widziane.has(k.id)) { odrzucone.push({ id, powody: ['taka karta już jest w talii'] }); continue; }
+      widziane.add(k.id);
+      karty.push(k);
+    }
+    return { karty, odrzucone };
+}

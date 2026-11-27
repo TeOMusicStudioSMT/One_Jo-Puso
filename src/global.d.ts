@@ -16,6 +16,10 @@ declare global {
       wyspy: number;
       rozbrojone: number;
       obceBlisko: number;
+      naPokladzie: number;
+      wPlecaku: number;
+      zaloga: number;
+      promien: number;
     };
   }
   // Vite podstawia te stałe przy budowaniu; bez deklaracji tsc ich nie zna (projekt ma `types: []`).

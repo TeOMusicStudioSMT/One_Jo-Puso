@@ -8,6 +8,9 @@ import { utworzPasek, type DaneZalogi } from './zaloga/karty.ts';
 import daneZalogi from './dane/zaloga.json';
 import { utworzOwoc } from './zaloga/owoc.ts';
 import { utworzObceZalogi } from './swiat/obceZalogi.ts';
+import { przyjmijKarty } from './karty/model.ts';
+import { utworzTalie } from './karty/talia.ts';
+import pakietStartowy from './dane/karty-start.json';
 
 const kontener = document.getElementById('gra')!;
 const hud = document.getElementById('hud')!;
@@ -52,6 +55,14 @@ let przyspieszenieDo = 0;
 // 🏴 Obce zalogi i Owoc — rdzen tej gry: starcie, ktore przestaje byc starciem.
 const obce = utworzObceZalogi(scena, BOK_SIATKI, 6, 11);
 const owoc = utworzOwoc(scena, daneZalogi.owoc?.odnowienie_s ?? 45);
+
+// 🎒 Talia gracza. Zaczynamy SAMI: mała łódź, luneta, mapa i jedno miejsce na koi.
+// Karty odrzucone przez widełki mówią o tym w konsoli — cicho nic nie wypada z gry.
+const { karty: startowe, odrzucone } = przyjmijKarty(pakietStartowy.karty);
+if (odrzucone.length) console.warn('🃏 karty odrzucone przy starcie:', odrzucone);
+const talia = utworzTalie(startowe, 1);
+talia.zaladuj('luneta-mglistego-poranka');
+talia.zaladuj('lodz-pierwszego-poranka');
 addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() !== (daneZalogi.owoc?.klawisz ?? 'f').toLowerCase()) return;
   // ⚠️ Gotowość sprawdzamy PRZED użyciem. Po `uzyj` owoc ZAWSZE odpoczywa, więc pytanie o nią potem
@@ -101,7 +112,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (trafienia.length) cel = trafienia[0].point.clone();
 });
 
-window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0 };
+window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0 };
 
 // 🧪 Tylko w trybie dewelopera: ustaw kurs z konsoli albo z testu (puppeteer nie ma jak kliknąć w morze).
 // W zbudowanej grze tego nie ma — `import.meta.env.DEV` wycina blok przy budowaniu.
@@ -128,7 +139,9 @@ function petla(teraz: number) {
   poz.x = Math.max(-KRANIEC, Math.min(KRANIEC, poz.x));
   poz.z = Math.max(-KRANIEC, Math.min(KRANIEC, poz.z));
   // 🔥 Iskra w Kotle Flash Boba: szerszy krąg odkrycia, póki działa
-  siatka.odkryj(poz.x, poz.z, window.__gra.czas < przyspieszenieDo ? 3 : 2);
+  // 👁️ Ile widać: BAZA małej łodzi + to, co dokładają karty na pokładzie. Jedno miejsce na tę liczbę.
+  const promien = 1 + talia.bonusy().promienOdkrycia + (window.__gra.czas < przyspieszenieDo ? 1 : 0);
+  siatka.odkryj(poz.x, poz.z, promien);
   siatka.krok(dtSwiata);
   wyspy.odsloń((wx, wz) => !!siatka.kafelek(wx, wz)?.odkryty);
   wyspy.krok(dtSwiata);
@@ -179,6 +192,10 @@ function petla(teraz: number) {
   window.__gra.wyspy = wyspy.ileOdslonietych();
   window.__gra.rozbrojone = obce.ileRozbrojonych();
   window.__gra.obceBlisko = obce.ileBlisko(statek.pozycja(), 14);
+  window.__gra.naPokladzie = talia.stan.pokład.length;
+  window.__gra.wPlecaku = talia.stan.plecak.length;
+  window.__gra.zaloga = talia.zaloga().length;
+  window.__gra.promien = promien;
   hud.textContent = `Prędkość: ${v.toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6` + (cel ? '  ·  🎯 kurs' : '');
 
   renderer.render(scena, kamera);

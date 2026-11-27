@@ -1,0 +1,50 @@
+{
+  "pakiet": "start",
+  "opis": "To, z czym gracz wypływa sam: jedna łódź, jedna luneta, jedna mapa. Rada 7 jest do zebrania.",
+  "karty": [
+    {
+      "id": "lodz-pierwszego-poranka",
+      "rodzaj": "statek",
+      "nazwa": "Łódź Pierwszego Poranka",
+      "opis": "Jeden żagiel, żadnej latarni. Tyle, żeby wypłynąć i wrócić.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "naMorzu": { "predkosc": 0, "miejsceZalogi": 0 },
+      "przyStole": { "sila": 1, "zywiol": "woda" },
+      "pakiet": "start"
+    },
+    {
+      "id": "luneta-mglistego-poranka",
+      "rodzaj": "ekwipunek",
+      "nazwa": "Luneta Mglistego Poranka",
+      "opis": "Mosiądz zmatowiały od soli. Widać przez nią dalej, niż powinno być widać.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "naMorzu": { "promienOdkrycia": 1 },
+      "przyStole": { "sila": 2, "zywiol": "powietrze" },
+      "pakiet": "start"
+    },
+    {
+      "id": "mapa-portu-startowego",
+      "rodzaj": "mapa",
+      "nazwa": "Mapa Portu Startowego",
+      "opis": "Narysowana ręką kogoś, kto stąd odpłynął i nie wrócił. Widać na niej tylko początek.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "naMorzu": { "promienOdkrycia": 1 },
+      "przyStole": { "sila": 1, "zywiol": "ziemia" },
+      "pakiet": "start"
+    },
+    {
+      "id": "arkadiusz",
+      "rodzaj": "postac",
+      "nazwa": "Kapitan Arkadiusz",
+      "opis": "Pewny siebie. Prowadzi obecnością, nie rozkazem.",
+      "rzadkosc": "legendarna",
+      "obraz": null,
+      "naMorzu": { "predkosc": 1 },
+      "przyStole": { "sila": 4, "zywiol": "cisza" },
+      "pakiet": "start"
+    }
+  ]
+}
