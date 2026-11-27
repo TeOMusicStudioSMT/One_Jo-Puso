@@ -172,6 +172,21 @@ export interface Premie {
   naprawa: number;
   /** Ile dodatkowych kart z puli dnia za POKOJOWE spotkanie (Promień Sojuszu · 0.00G). */
   dodatkowaKarta: number;
+  /**
+   * 🕊️ Rozbrojenie CAŁEGO spotkania (Aksamitne Wspomnienie · 0.00G). Załoga przestaje być obca
+   * załogą: gaśnie na morzu tak samo, jak po Owocu.
+   */
+  rozbrojenie: number;
+  /** 🗺️ Ile fragmentów mapy Jo-Puso dołożyć. */
+  fragmentMapy: number;
+  /** ⚓ Ile razy zacumować bez opłaty. */
+  darmoweCumowanie: number;
+  /** ⚓ Ile razy przeskoczyć na wybrany Port na pierścieniu. */
+  skokDoPortu: number;
+  /** 🧭 Ile razy zawrócić ruch po pierścieniu. */
+  wyborKierunku: number;
+  /** 🌀 Ile razy przejść Kwantowym Tunelem między dwiema odkrytymi wyspami. */
+  tunel: number;
 }
 
 export interface StanStolu {
@@ -261,10 +276,16 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
   const premie: Premie = {
     dublony: 0, rzutKostka: 0, mgla: 0, sekretWyspy: 0, dodatkowyRuch: 0, podwojnyTarg: 0,
     swiatlo: 0, uciszenieSztormu: 0, bezCofania: 0, ignorujUjemne: 0, ujemneNaPremie: 0, naprawa: 0,
-    dodatkowaKarta: 0,
+    dodatkowaKarta: 0, rozbrojenie: 0, fragmentMapy: 0, darmoweCumowanie: 0, skokDoPortu: 0,
+    wyborKierunku: 0, tunel: 0,
   };
   /** Ile kart czeka na POKOJOWY koniec stołu — liczymy przy zamknięciu, bo wtedy znamy wynik. */
   let czekaNaPokoj = 0;
+  /**
+   * 🕊️ Czy spotkanie zostało ROZBROJONE. Wtedy stół kończy się w tej chwili i kończy się POKOJEM —
+   * nawet jeśli prowadziłeś. To jest cena: rozbrojenie nie jest wygraną, więc nie ma stawki.
+   */
+  let rozbrojone = false;
 
   /**
    * Dobiera ze Składnicy. Mówi wprost, ile wzięła i kiedy nie miała skąd — karta, która milczy,
@@ -341,6 +362,22 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
       case 'ignore_negative_fields': premie.ignorujUjemne += 1; break;
       case 'negative_to_bonus_2': premie.ujemneNaPremie += 1; break;
       case 'repair_and_extra_move': premie.naprawa += 1; premie.dodatkowyRuch += 1; break;
+      // 🗺️⚓🧭🌀 FALA 4 — mapa, cumowanie, pierścień i tunel.
+      case 'free_mooring': premie.darmoweCumowanie += 1; break;
+      case 'jump_to_port': premie.skokDoPortu += 1; break;
+      case 'choose_board_direction': premie.wyborKierunku += 1; break;
+      case 'quantum_tunnel': premie.tunel += 1; break;
+      // 🕊️ Aksamitne Wspomnienie · 0.00G robi trzy rzeczy naraz i WSZYSTKIE są prawdziwe:
+      // spotkanie przestaje być spotkaniem, otwiera się handel (Targ bez oddawania karty)
+      // i dochodzi fragment mapy Jo-Puso. Płaci za to pokój: stawki ze stołu nie bierze nikt.
+      case 'peaceful_trade_and_map_piece':
+        if (wynik === 'cisza') {
+          rozbrojone = true;
+          premie.rozbrojenie += 1;
+          premie.fragmentMapy += 1;
+          premie.podwojnyTarg += 1;
+        }
+        break;
       default: break;
     }
   }
@@ -359,10 +396,12 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
     // Stół kończy się po RUND rundach ALBO gdy którejkolwiek stronie skończyły się karty do gry.
     // Ręce są już przefiltrowane przez `doStolu`, więc pusta ręka znaczy dokładnie „nie ma czym grać".
     const brakKart = !stan.rekaGracza.length || !stan.rekaPrzeciwnika.length;
-    if (stan.rundy.length < RUND && !brakKart) return;
+    if (!rozbrojone && stan.rundy.length < RUND && !brakKart) return;
     stan.koniec = true;
     const p = punkty();
-    stan.zwyciezca = p.gracz === p.przeciwnik ? 'cisza' : p.gracz > p.przeciwnik ? 'gracz' : 'przeciwnik';
+    // 🕊️ Rozbrojone spotkanie kończy się POKOJEM, choćbyś prowadził 2:0. Inaczej karta byłaby
+    // skrótem do wygranej, a ona jest wyjściem z walki — i dlatego nikt nie bierze stawki.
+    stan.zwyciezca = rozbrojone ? 'cisza' : p.gracz === p.przeciwnik ? 'cisza' : p.gracz > p.przeciwnik ? 'gracz' : 'przeciwnik';
     // ✨ Promień Sojuszu płaci za POKÓJ, więc liczy się dopiero tu, gdy wiadomo, czym stół się skończył.
     if (stan.zwyciezca === 'cisza') premie.dodatkowaKarta += czekaNaPokoj;
   }

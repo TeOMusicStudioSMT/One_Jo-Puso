@@ -52,11 +52,18 @@ const zDublem = JSON.parse(JSON.stringify(pierwsza));
 zDublem.cards.push(JSON.parse(JSON.stringify(zDublem.cards[0])));
 assert.ok(sprawdzPakiet(zDublem).some((p) => p.includes('dwa razy')));
 
-// efekty, których gra jeszcze nie wykonuje, są WYPISANE, a nie przemilczane
+// 🏁 Efekty, których gra nie wykonuje, są WYPISANE, a nie przemilczane. Od fali 4 paczka 01 nie
+// ma już ani jednego takiego efektu — i to właśnie sprawdzamy, zamiast kasować test.
+// ⚠️ Mechanizm zostaje: następna paczka stada znowu przyniesie kody, których kod nie zna.
 const spiace = spioceEfekty(pierwsza);
-assert.ok(spiace.length > 0, 'paczka 01 ma efekty czekające na kod — test ma o nich mówić');
+assert.deepEqual(spiace, [], `paczka 01 miała budzić wszystko, a śpi: ${spiace.join(', ')}`);
 assert.ok(spiace.every((e) => EFEKTY[e] && !EFEKTY[e].dziala));
-assert.ok(!spiace.includes('cancel_round'), 'Złota Pauza działa przy stole już dziś');
+assert.ok(Object.values(EFEKTY).every((e) => e.dziala), 'cały rejestr efektów jest wykonywany');
+// ⚠️ Efekt spoza rejestru dalej NIE WCHODZI — to jest druga bramka i ona musi zostać otwarta
+// na odmowę, bo jutrzejsza paczka stada napisze kod, którego gra nie zna.
+const zObcymKodem = JSON.parse(JSON.stringify(pierwsza));
+zObcymKodem.cards[0].versions.zwykla.effect = 'natychmiast_wygrywasz';
+assert.ok(sprawdzPakiet(zObcymKodem).some((p) => p.includes('natychmiast_wygrywasz')));
 
 // losowanie odbicia trzyma się szans: przy los()≈0 wypada zwykła, przy ≈1 suwerenna
 assert.equal(wylosujOdbicie(() => 0), 'zwykla');

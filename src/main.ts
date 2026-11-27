@@ -8,6 +8,7 @@ import { utworzPasek, type DaneZalogi } from './zaloga/karty.ts';
 import daneZalogi from './dane/zaloga.json';
 import { utworzOwoc } from './zaloga/owoc.ts';
 import { utworzObceZalogi } from './swiat/obceZalogi.ts';
+import { utworzOknoTunelu } from './swiat/tunelUi.ts';
 import { przyjmijKarty, type Karta } from './karty/model.ts';
 import { utworzTalie } from './karty/talia.ts';
 import { utworzPanelTalii } from './karty/pasekTalii.ts';
@@ -17,7 +18,7 @@ import { utworzOknoStolu } from './stol/stolUi.ts';
 import pakietObcych from './dane/karty-obce.json';
 import pakietRady from './dane/karty-rada7.json';
 import { ktoNaWyspie } from './wyspa/spotkania.ts';
-import { ulozPierscien, utworzPlansze, cenaBudynku, RZUTY_NA_WIZYTE } from './wyspa/plansza.ts';
+import { ulozPierscien, utworzPlansze, cenaBudynku, oplataZaCumowanie, RZUTY_NA_WIZYTE } from './wyspa/plansza.ts';
 import { utworzOknoPlanszy, type SwiatPlanszy } from './wyspa/planszaUi.ts';
 import pakietBudynkow from './dane/karty-budynki.json';
 import { otworzPaczke, spioceEfekty, sprawdzPakiet, przetop, zIdOdbicia, doKarty, daSiePrzetopic, DO_PRZETOPU, DUBEL_NA_DUBLONY, KART_W_PACZCE, type Pakiet } from './karty/pakiet.ts';
@@ -185,7 +186,51 @@ const oknoStolu = utworzOknoStolu();
 const ograne = new Set<string>();
 // 🎴→🏝️ Co stół wyniósł poza stół i czeka na najbliższą wyspę. Zużywa się przy wizycie,
 // nie leży w nieskończoność — karta ma działać raz, a nie być stałą premią.
-const zeStolu = { rzutKostka: 0, podwojnyTarg: 0, dodatkowyRuch: 0, uciszenieSztormu: 0, bezCofania: 0, ignorujUjemne: 0, ujemneNaPremie: 0 };
+const zeStolu = {
+  rzutKostka: 0, podwojnyTarg: 0, dodatkowyRuch: 0, uciszenieSztormu: 0, bezCofania: 0,
+  ignorujUjemne: 0, ujemneNaPremie: 0, darmoweCumowanie: 0, skokDoPortu: 0, wyborKierunku: 0,
+};
+// 🌀 Przejścia Kwantowym Tunelem czekają NA MORZU, nie na wyspie — tunel jest drogą, nie polem.
+let tunele = 0;
+const oknoTunelu = utworzOknoTunelu();
+/**
+ * 🗺️ Mapa Jo-Puso ma CZTERY fragmenty.
+ *
+ * ⚠️ Liczba wzięta z tego, co w grze da się zrobić: obcych załóg jest sześć, a z jedną gra się raz,
+ * więc siedem fragmentów byłoby obietnicą bez pokrycia. Cztery da się złożyć — i dlatego są cztery.
+ */
+const FRAGMENTOW_MAPY = 4;
+let fragmentyMapy = 0;
+
+/**
+ * 🗺️ Fragment mapy pokazuje wyspę NAJDALSZĄ od statku — mapa pokazuje to, czego sam byś nie
+ * dopłynął. Tym różni się od sekretu wyspy, który odsłania najbliższą. Pełna mapa stawia na
+ * swoich miejscach wszystkie pozostałe wyspy; otwarte morze zostaje zamglone, bo odkrywanie
+ * morza jest nagrodą za żeglowanie, nie za mapę.
+ */
+function dolozFragmenty(ile: number): string[] {
+  const slowa: string[] = [];
+  for (let i = 0; i < ile; i++) {
+    if (fragmentyMapy >= FRAGMENTOW_MAPY) { slowa.push('mapa Jo-Puso jest już pełna'); continue; }
+    fragmentyMapy += 1;
+    const poz = statek.pozycja();
+    const daleka = wyspy.lista.filter((w) => !w.odkryta)
+      .sort((a, b) => Math.hypot(b.x - poz.x, b.z - poz.z) - Math.hypot(a.x - poz.x, a.z - poz.z))[0];
+    if (daleka) siatka.odkryj(daleka.x, daleka.z, Math.ceil(daleka.promien) + 1);
+    if (fragmentyMapy >= FRAGMENTOW_MAPY) {
+      let reszta = 0;
+      for (const w of wyspy.lista) {
+        if (w.odkryta) continue;
+        siatka.odkryj(w.x, w.z, Math.ceil(w.promien) + 1);
+        reszta += 1;
+      }
+      slowa.push(`🗺️ MAPA JO-PUSO PEŁNA — ${reszta} ${reszta === 1 ? 'wyspa' : 'wysp'} na swoich miejscach`);
+    } else {
+      slowa.push(`🗺️ fragment mapy ${fragmentyMapy}/${FRAGMENTOW_MAPY}${daleka ? ' — daleka wyspa na mapie' : ''}`);
+    }
+  }
+  return slowa;
+}
 // 🏝️→🎴 ...i w drugą stronę: co wyspa odnosi do stołu. Dziś jedno — kara ze sztormu zamieniona
 // przez Kociołek Jadziuni w siłę następnej karty.
 const naStol = { silaNastepnej: 0 };
@@ -246,6 +291,18 @@ function otworzStol(): string {
     zeStolu.bezCofania += p.bezCofania;
     zeStolu.ignorujUjemne += p.ignorujUjemne;
     zeStolu.ujemneNaPremie += p.ujemneNaPremie;
+    zeStolu.darmoweCumowanie += p.darmoweCumowanie;
+    zeStolu.skokDoPortu += p.skokDoPortu;
+    zeStolu.wyborKierunku += p.wyborKierunku;
+    // 🌀 Tunel dochodzi od razu: jest drogą po morzu, a nie premią czekającą na wyspę.
+    tunele += p.tunel;
+    // 🕊️ Rozbrojone spotkanie gaśnie NA MORZU — tak samo jak po Owocu. Dzięki temu Światło i paczka
+    // za pokój idą tą samą drogą, którą już sprawdziliśmy, a nie drugą, osobną i nieprzetestowaną.
+    if (p.rozbrojenie) {
+      const zal = obce.lista.find((x) => x.id === z.id);
+      if (zal) zal.rozbrojona = true;
+    }
+    const mapa = dolozFragmenty(p.fragmentMapy);
     const wyniesione = [
       p.dublony ? `+${p.dublony} dublonów` : '',
       p.swiatlo ? `+${p.swiatlo} Światła` : '',
@@ -260,6 +317,12 @@ function otworzStol(): string {
       p.ujemneNaPremie ? 'kara ze sztormu → +2 siły' : '',
       naprawione.length ? `naprawione: ${naprawione.join(', ')}` : '',
       p.dodatkowaKarta ? `+${p.dodatkowaKarta} karta z puli za pokój` : '',
+      p.rozbrojenie ? '🕊️ spotkanie rozbrojone — ta załoga już nie jest obca' : '',
+      ...mapa,
+      p.darmoweCumowanie ? `darmowe cumowanie x${p.darmoweCumowanie}` : '',
+      p.skokDoPortu ? `przeskok na Port x${p.skokDoPortu}` : '',
+      p.wyborKierunku ? `wybór kierunku x${p.wyborKierunku}` : '',
+      p.tunel ? `🌀 tunel x${p.tunel}` : '',
       // ⚠️ Naprawa, która nie miała czego naprawić, mówi to wprost — zamiast milczeć jak sukces.
       p.naprawa && !naprawione.length ? 'nic nie było połamane' : '',
     ].filter(Boolean).join(' · ');
@@ -325,6 +388,27 @@ function otworzPlansze(nr: number) {
     dziala.push(b.nazwa);
   }
 
+  // ⚓ OPŁATA ZA CUMOWANIE. Płaci się za PRZYBICIE, nie za pole — dlatego liczy się tu, przed
+  // pierwszym rzutem. Bez tego „bezpieczne zacumowanie bez opłaty" nie miało z czego zwalniać.
+  const oplata = oplataZaCumowanie(w.ziarno);
+  let mniejRzutow = 0;
+  let cumowanie: string;
+  if (zeStolu.darmoweCumowanie > 0) {
+    zeStolu.darmoweCumowanie -= 1;
+    cumowanie = `⚓ cumowanie darmowe (${oplata} dublonów zostaje w sakiewce)`;
+  } else if (window.__gra.dublony >= oplata) {
+    swiatPlanszy.dodajDublony(-oplata);
+    cumowanie = `⚓ cumowanie −${oplata}`;
+  } else {
+    // ⚠️ PUSTA SAKIEWKA NIE ZAMYKA WYSPY. Gra, która nie wpuszcza spłukanego gracza na brzeg,
+    // zatrzymuje się na dobre. Cumujesz na dziko: wyspa bierze, co masz, i jeden rzut mniej.
+    const bylo = window.__gra.dublony;
+    swiatPlanszy.dodajDublony(-bylo);
+    mniejRzutow = 1;
+    cumowanie = `⚓ cumowanie na dziko: oddajesz ${bylo} i masz o jeden rzut mniej`;
+  }
+  hud.dataset.cumowanie = cumowanie;
+
   const kto = ktoNaWyspie(nr, pulaRady);
   // premie ze stołu zużywają się na TEJ wizycie — bierzemy je i zerujemy, żeby nie działały w kółko
   const premieWizyty = {
@@ -334,6 +418,8 @@ function otworzPlansze(nr: number) {
     bezCofania: zeStolu.bezCofania,
     ignorujUjemne: zeStolu.ignorujUjemne,
     ujemneNaPremie: zeStolu.ujemneNaPremie,
+    skokDoPortu: zeStolu.skokDoPortu,
+    wyborKierunku: zeStolu.wyborKierunku,
   };
   const rzutyZeStolu = zeStolu.dodatkowyRuch;
   zeStolu.rzutKostka = 0;
@@ -343,6 +429,8 @@ function otworzPlansze(nr: number) {
   zeStolu.bezCofania = 0;
   zeStolu.ignorujUjemne = 0;
   zeStolu.ujemneNaPremie = 0;
+  zeStolu.skokDoPortu = 0;
+  zeStolu.wyborKierunku = 0;
 
   const plansza = utworzPlansze(
     ulozPierscien(w.ziarno, !!kto && !zabrane.has(kto.id)),
@@ -354,10 +442,10 @@ function otworzPlansze(nr: number) {
       zabrane,
     },
     Math.random,
-    RZUTY_NA_WIZYTE + dodatkoweRzuty + rzutyZeStolu,
+    RZUTY_NA_WIZYTE + dodatkoweRzuty + rzutyZeStolu - mniejRzutow,
     premieWizyty,
   );
-  oknoPlanszy.otworz(plansza, `Wyspa ${nr + 1}${dziala.length ? ` · ${dziala.join(', ')}` : ''}`, swiatPlanszy, () => {
+  oknoPlanszy.otworz(plansza, `Wyspa ${nr + 1} · ${cumowanie}${dziala.length ? ` · ${dziala.join(', ')}` : ''}`, swiatPlanszy, () => {
     // 🛡️ Tarcze, których sztorm nie wypróbował, WRACAJĄ. Zmierzone na ekranie: Kotwica Obecności
     // ginęła na spokojnej wyspie i karta nie robiła nic — a tarcza czeka na sztorm, nie na wizytę.
     const t = plansza.tarcze();
@@ -369,6 +457,43 @@ function otworzPlansze(nr: number) {
     hud.dataset.wyspa = `wizyta na wyspie ${nr + 1} skończona`;
   });
 }
+
+/**
+ * 🌀 Most Wiesia · 0.00G — Kwantowy Tunel. Tunel prowadzi MIĘDZY DWIEMA ODKRYTYMI WYSPAMI, więc
+ * trzeba stać przy jednej i wybrać drugą. „Bez zużycia tury" na otwartym morzu, gdzie tur nie ma,
+ * znaczy jedno: bez żeglugi — i bez mgły odkrytej po drodze.
+ */
+function otworzTunel(): string {
+  if (tunele <= 0) return 'nie masz czym tunelować';
+  if (oknoTunelu.otwarty() || oknoPlanszy.otwarty() || oknoStolu.otwarty()) return 'najpierw zamknij okno';
+  const poz = statek.pozycja();
+  const tu = wyspy.lista.findIndex((w) => w.odkryta && Math.hypot(w.x - poz.x, w.z - poz.z) <= w.promien + 8);
+  if (tu < 0) return 'tunel prowadzi MIĘDZY wyspami — podpłyń do odkrytej wyspy';
+  const cele = wyspy.lista
+    .map((w, nr) => ({ w, nr }))
+    .filter((x) => x.w.odkryta && x.nr !== tu)
+    .map((x) => ({ nr: x.nr, nazwa: `Wyspa ${x.nr + 1}`, dystans: Math.round(Math.hypot(x.w.x - poz.x, x.w.z - poz.z)) }))
+    // najdalsze na górze — po to jest tunel, żeby nie płynąć tam dwie minuty
+    .sort((a, b) => b.dystans - a.dystans);
+  if (!cele.length) return 'odkryłeś tylko tę jedną wyspę — tunel nie ma drugiego końca';
+  oknoTunelu.otworz(`Wyspa ${tu + 1}`, cele, tunele, (docel) => {
+    const w = wyspy.lista[docel];
+    if (!w) return;
+    tunele -= 1;
+    // ⚠️ Wychodzimy OBOK brzegu, nie na brzegu: na wyspę schodzi się samemu, a tunel nie ma prawa
+    // otwierać planszy wyspy za gracza.
+    statek.pozycja().set(w.x, 0, w.z + w.promien + 2.5);
+    statek.zatrzymaj();
+    cel = null;
+    hud.dataset.tunel = `🌀 tunel → wyspa ${docel + 1}`;
+  });
+  return `🌀 tunel z wyspy ${tu + 1}`;
+}
+
+addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'q') return;
+  hud.dataset.tunel = otworzTunel();
+});
 
 // 🎥 Kamera 2.5D: wisi nad statkiem i podąża MIĘKKO. Twarde przypięcie do statku
 // zamieniłoby kołysanie żaglowca w kołysanie całego świata.
@@ -406,7 +531,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (trafienia.length) cel = trafienia[0].point.clone();
 });
 
-window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0, doStolu: false, spotkani: 0, dublony: 0, paczki: 0, swiatlo: 0, uszkodzone: 0 };
+window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0, doStolu: false, spotkani: 0, dublony: 0, paczki: 0, swiatlo: 0, uszkodzone: 0, mapa: 0, tunele: 0 };
 
 // 🧪 Tylko w trybie dewelopera: ustaw kurs z konsoli albo z testu (puppeteer nie ma jak kliknąć w morze).
 // W zbudowanej grze tego nie ma — `import.meta.env.DEV` wycina blok przy budowaniu.
@@ -448,7 +573,8 @@ if (import.meta.env.DEV) {
       return karta.nazwa;
     },
     stosDubli: () => Object.fromEntries(stosDubli),
-    zeStolu: () => ({ ...zeStolu, naStol: { ...naStol } }),
+    zeStolu: () => ({ ...zeStolu, naStol: { ...naStol }, tunele, mapa: `${fragmentyMapy}/${FRAGMENTOW_MAPY}` }),
+    tunel: () => otworzTunel(),
     uszkodzone: () => [...talia.stan.uszkodzone],
     napraw: () => talia.napraw()?.nazwa ?? null,
     // 🧪 Układ pierścienia wyspy BEZ wchodzenia na nią — ziarno jest stałe, więc to tylko podejrzenie
@@ -574,12 +700,16 @@ function petla(teraz: number) {
   window.__gra.maksPredkosc = statek.maks();
   window.__gra.koi = talia.stan.miejscZalogi + talia.bonusy().miejsceZalogi;
   window.__gra.uszkodzone = talia.stan.uszkodzone.size;
+  window.__gra.mapa = fragmentyMapy;
+  window.__gra.tunele = tunele;
   const doKart = zalogaDoStolu();
   hud.textContent = `Prędkość: ${v.toFixed(1)}/${statek.maks().toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6`
     + (cel ? '  ·  🎯 kurs' : '')
     + `  ·  💰 ${window.__gra.dublony}`
     + `  ·  ⚪ ${window.__gra.swiatlo}`
     + (window.__gra.uszkodzone ? `  ·  ⚡ ${window.__gra.uszkodzone} połamane` : '')
+    + (fragmentyMapy ? `  ·  🗺️ ${fragmentyMapy}/${FRAGMENTOW_MAPY}` : '')
+    + (tunele ? `  ·  🌀 ${tunele} — Q tunel` : '')
     + (doKart && !oknoStolu.otwarty() ? '  ·  🎴 T — stół karciany' : '');
   window.__gra.doStolu = !!doKart;
 

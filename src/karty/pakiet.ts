@@ -42,7 +42,7 @@ export const EFEKTY: Record<string, Efekt> = {
   cancel_round: { opis: 'Złota Pauza: runda przestaje istnieć, nikt nie wygrywa i nie przegrywa.', gdzie: 'stol', dziala: true },
   cancel_round_light_1: { opis: 'Złota Pauza + obie załogi dostają po 1 punkcie Światła zamiast strat.', gdzie: 'stol', dziala: true },
   clear_anal_shiza: { opis: 'Złota Pauza + przerywa serię ataków i kończy burzę na tym polu.', gdzie: 'stol', dziala: true },
-  peaceful_trade_and_map_piece: { opis: 'Rozbraja całe spotkanie, otwiera handel i odkrywa fragment mapy Jo-Puso.', gdzie: 'stol', dziala: false },
+  peaceful_trade_and_map_piece: { opis: 'Rozbraja całe spotkanie, otwiera handel i odkrywa fragment mapy Jo-Puso.', gdzie: 'stol', dziala: true },
   // 🃏 stół
   peek_enemy_card: { opis: 'Podejrzyj 1 zakrytą kartę przeciwnika przed zagraniem.', gdzie: 'stol', dziala: true },
   see_3_and_swap: { opis: 'Widzisz 3 kolejne karty przeciwnika i wymieniasz jedną swoją.', gdzie: 'stol', dziala: true },
@@ -61,19 +61,19 @@ export const EFEKTY: Record<string, Efekt> = {
   dice_bonus_1: { opis: '+1 do rzutu kością na planszy wyspy w następnej turze.', gdzie: 'wyspa', dziala: true },
   extra_move: { opis: 'Dodatkowy ruch na planszy wyspy.', gdzie: 'wyspa', dziala: true },
   repair_and_extra_move: { opis: 'Naprawia 1 uszkodzony slot na statku i daje dodatkowy ruch.', gdzie: 'wyspa', dziala: true },
-  free_mooring: { opis: 'Bezpieczne zacumowanie w dowolnym Porcie bez opłaty.', gdzie: 'wyspa', dziala: false },
-  jump_to_port: { opis: 'Przeskok na dowolne odkryte pole „Port" na planszy wyspy.', gdzie: 'wyspa', dziala: false },
+  free_mooring: { opis: 'Bezpieczne zacumowanie w dowolnym Porcie bez opłaty.', gdzie: 'wyspa', dziala: true },
+  jump_to_port: { opis: 'Przeskok na dowolne odkryte pole „Port" na planszy wyspy.', gdzie: 'wyspa', dziala: true },
   negative_to_bonus_2: { opis: 'Zamienia negatywne zdarzenie na wyspie w premię +2 do siły.', gdzie: 'wyspa', dziala: true },
   no_backtrack_1_turn: { opis: 'Po wygranej rundzie nie cofasz się na planszy wyspy przez 1 turę.', gdzie: 'wyspa', dziala: true },
   ignore_negative_fields: { opis: 'Ignoruje ujemne modyfikatory pól „Wrak" i „Sztorm".', gdzie: 'wyspa', dziala: true },
   double_market_gain: { opis: 'Podwaja zysk z pola „Targ" na planszy wyspy.', gdzie: 'wyspa', dziala: true },
-  choose_board_direction: { opis: 'Wybierasz kierunek ruchu po pierścieniu — zgodnie albo przeciwnie do wskazówek zegara.', gdzie: 'wyspa', dziala: false },
+  choose_board_direction: { opis: 'Wybierasz kierunek ruchu po pierścieniu — zgodnie albo przeciwnie do wskazówek zegara.', gdzie: 'wyspa', dziala: true },
   dice_bonus_1_and_fog_2: { opis: '+1 do rzutu kością i odkrycie 2 kafelków mgły.', gdzie: 'wyspa', dziala: true },
   // 🌊 morze
   reveal_fog_2_on_win: { opis: 'Po wygranej odsłania 2 sąsiednie kafelki mgły.', gdzie: 'morze', dziala: true },
   reveal_fog_1: { opis: 'Odsłania 1 sąsiedni kafelek mgły na morzu.', gdzie: 'morze', dziala: true },
   reveal_island_secret: { opis: 'Odsłania ukryty skarb albo członka załogi na najbliższej nieodkrytej wyspie.', gdzie: 'morze', dziala: true },
-  quantum_tunnel: { opis: 'Kwantowy Tunel: podróż między dwiema odkrytymi wyspami bez zużycia tury.', gdzie: 'morze', dziala: false },
+  quantum_tunnel: { opis: 'Kwantowy Tunel: podróż między dwiema odkrytymi wyspami bez zużycia tury.', gdzie: 'morze', dziala: true },
 };
 
 export interface Wersja {

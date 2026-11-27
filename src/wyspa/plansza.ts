@@ -42,6 +42,16 @@ const SKLAD: { rodzaj: RodzajPola; ile: number }[] = [
 export const SZTORM = { koszt: [5, 20], cofnij: [2, 4] } as const;
 
 /**
+ * ⚓ Widełki OPŁATY ZA CUMOWANIE — ile wyspa bierze za to, że wolno przybić do jej brzegu.
+ *
+ * ⚠️ BEZ TEGO „darmowe zacumowanie" NIE ZNACZY NIC. Przybicie było darmowe, więc karta, która
+ * zwalnia z opłaty, nie miała z czego zwalniać. Opłata idzie z ziarna wyspy: ta sama wyspa bierze
+ * zawsze tyle samo, a gracz może policzyć, czy warto tam wracać.
+ */
+export const CUMOWANIE = [8, 24] as const;
+
+
+/**
  * Ile kosztuje postawienie budynku. Cena idzie z RZADKOŚCI, nie z pliku karty: dzięki temu pakiet
  * dnia nie może wystawić latarni za jednego dublona, a Suweren zmienia ceny w jednym miejscu.
  */
@@ -106,6 +116,10 @@ export interface PremieWizyty {
   ignorujUjemne?: number;
   /** Ile razy kara ze sztormu zamieni się w premię do siły. */
   ujemneNaPremie?: number;
+  /** ⚓ Ile razy można przeskoczyć na wybrany Port bez rzutu (Most Wiesia · HArCNe). */
+  skokDoPortu?: number;
+  /** 🧭 Ile razy można zawrócić ruch po pierścieniu (Kompas Shaumbry · HArCNe). */
+  wyborKierunku?: number;
 }
 
 export interface Rzut {
@@ -117,6 +131,8 @@ export interface Rzut {
   skutek: Skutek;
   /** Ile doliczła karta ze stołu — żeby gracz widział, skąd wzięła się różnica. */
   dodatek?: number;
+  /** ⚓ Przeskok Mostem Wiesia: pionek stanął na polu BEZ rzutu, więc `kosci` jest puste. */
+  przeskok?: boolean;
 }
 
 export interface StanPlanszy {
@@ -130,6 +146,15 @@ export interface StanPlanszy {
   sztorm: Pole | null;
   /** Ile darmowych uciszeń ze stołu jeszcze zostało. */
   uciszenia: number;
+  /** ⚓ Ile przeskoków na Port zostało. */
+  skoki: number;
+  /** 🧭 Ile zawrotów zostało. */
+  zwroty: number;
+  /**
+   * 🧭 W którą stronę idzie pionek po pierścieniu: 1 = zgodnie z numerami pól, −1 = przeciwnie.
+   * Pierścień nie ma mety, więc kierunek jest prawdziwym wyborem, nie ozdobą.
+   */
+  kierunek: 1 | -1;
 }
 
 export interface Plansza {
@@ -148,7 +173,18 @@ export interface Plansza {
    * wizyty — tarcza dotyczy SZTORMU, więc wyspa bez sztormu nie ma prawa jej zabrać. Zmierzone na
    * ekranie: Kotwica Obecności znikała na spokojnej wyspie i karta nie robiła nic.
    */
-  tarcze(): Required<Omit<PremieWizyty, 'rzutKostka' | 'podwojnyTarg'>>;
+  tarcze(): Required<Omit<PremieWizyty, 'rzutKostka' | 'podwojnyTarg' | 'skokDoPortu' | 'wyborKierunku'>>;
+  /**
+   * ⚓ Most Wiesia · HArCNe: pionek staje na WYBRANYM Porcie bez rzutu.
+   *
+   * ⚠️ PRZESKOK NIE ZUŻYWA RZUTU. Gdyby zużywał, byłby zwykłym rzutem z wybranym celem — a karta
+   * obiecuje przeskok, nie celowanie kośćmi.
+   */
+  skocz(nr: number): { rzut: Rzut } | { odmowa: string };
+  /** 🧭 Kompas Shaumbry · HArCNe: zawraca ruch po pierścieniu. Sztorm też zacznie cofać w drugą stronę. */
+  zawroc(): { kierunek: 1 | -1 } | { odmowa: string };
+  /** Numery pól Portu na tym pierścieniu — gracz widzi cały pierścień, więc nie ma tu nic ukrytego. */
+  porty(): number[];
 }
 
 /** FNV-1a — z napisu robi liczbę. */
@@ -204,6 +240,16 @@ export function ulozPierscien(ziarno: number | string, zeSpotkaniem: boolean): P
   return pola;
 }
 
+/**
+ * ⚓ Ile ta wyspa bierze za zacumowanie. Z ziarna wyspy, ale z INNEGO wymieszania niż pierścień:
+ * dopisanie pola do pierścienia nie ma prawa zmienić ceny cumowania na każdej wyspie w grze.
+ */
+export function oplataZaCumowanie(ziarno: number | string): number {
+  const z = typeof ziarno === 'string' ? ziarnoZNapisu(ziarno) : ziarno;
+  const los = losowanie((z ^ 0x9e3779b9) >>> 0);
+  return CUMOWANIE[0] + Math.floor(los() * (CUMOWANIE[1] - CUMOWANIE[0] + 1));
+}
+
 export interface ZasobyWyspy {
   /** Kto czeka na tej wyspie (pole `spotkanie`); null = nikt. */
   spotkanie: Karta | null;
@@ -229,6 +275,9 @@ export function utworzPlansze(
   const stan: StanPlanszy = {
     pola, pionek: 0, rzuty: [], zostalo: Math.max(1, rzuty), koniec: false,
     sztorm: null, uciszenia: Math.max(0, zeStolu.uciszenieSztormu ?? 0),
+    skoki: Math.max(0, zeStolu.skokDoPortu ?? 0),
+    zwroty: Math.max(0, zeStolu.wyborKierunku ?? 0),
+    kierunek: 1,
   };
   let premiaRzutu = Math.max(0, zeStolu.rzutKostka ?? 0);
   let podwojnyTarg = Math.max(0, zeStolu.podwojnyTarg ?? 0);
@@ -300,7 +349,8 @@ export function utworzPlansze(
       if (dodatek) premiaRzutu -= 1;
       const suma = kosci.reduce((a, b) => a + b, 0) + dodatek;
       const z = stan.pionek;
-      const na = (z + suma) % pola.length;
+      // 🧭 Kierunek wchodzi TU, nie w kości: oczka mają pokazywać prawdę, a pierścień jest okrągły.
+      const na = ((z + suma * stan.kierunek) % pola.length + pola.length) % pola.length;
       stan.pionek = na;
       const pole = pola[na];
       const rzut: Rzut = { kosci, suma, z, na, pole, skutek: skutekPola(pole), dodatek };
@@ -342,14 +392,45 @@ export function utworzPlansze(
       if (s.cofniecie > 0) {
         // 🌪️ Cofnięcie to SAMO cofnięcie: pole, na które sztorm Cię zdmuchnął, nic nie daje.
         // Sztorm nie wręcza prezentów za to, że Cię przewrócił.
-        stan.pionek = ((stan.pionek - s.cofniecie) % pola.length + pola.length) % pola.length;
+        // 🧭 Sztorm cofa PRZECIW Twojemu kursowi. Kto zawrócił, tego zdmuchuje w drugą stronę —
+        // inaczej zawrócenie byłoby sposobem na to, żeby sztorm podwoził w stronę portu.
+        stan.pionek = ((stan.pionek - s.cofniecie * stan.kierunek) % pola.length + pola.length) % pola.length;
       }
       if (!s.powody.length) s.powody.push('Sztorm przeszedł przez pokład.');
       stan.sztorm = null;
       domknij();
       return { sztorm: s };
     },
+    // ⚠️ Przeskok i zawrót NIE WRACAJĄ na następną wyspę. Tarcza czeka na sztorm, którego na tej
+    // wyspie mogło nie być — a Port jest na KAŻDYM pierścieniu, więc niewykorzystany przeskok to
+    // decyzja gracza, nie pech.
     tarcze: () => ({ uciszenieSztormu: stan.uciszenia, bezCofania, ignorujUjemne, ujemneNaPremie }),
+    porty: () => pola.filter((p) => p.rodzaj === 'port').map((p) => p.nr),
+    skocz(nr) {
+      if (stan.koniec) return { odmowa: 'Wizyta skończona — czas na morze.' };
+      if (stan.sztorm) return { odmowa: 'Najpierw sztorm: przyjmij go albo ucisz.' };
+      if (stan.skoki <= 0) return { odmowa: 'Nie masz czym przeskakiwać.' };
+      const pole = pola[nr];
+      if (!pole) return { odmowa: 'Takiego pola nie ma na tym pierścieniu.' };
+      if (pole.rodzaj !== 'port') return { odmowa: 'Most Wiesia prowadzi tylko do Portu.' };
+      if (nr === stan.pionek) return { odmowa: 'Już tu stoisz — most nie prowadzi w to samo miejsce.' };
+      stan.skoki -= 1;
+      const z = stan.pionek;
+      stan.pionek = nr;
+      const rzut: Rzut = { kosci: [], suma: 0, z, na: nr, pole, skutek: skutekPola(pole), przeskok: true };
+      stan.rzuty.push(rzut);
+      // ⚠️ `zostalo` zostaje nietknięte — przeskok nie jest rzutem.
+      domknij();
+      return { rzut };
+    },
+    zawroc() {
+      if (stan.koniec) return { odmowa: 'Wizyta skończona — czas na morze.' };
+      if (stan.sztorm) return { odmowa: 'Najpierw sztorm: przyjmij go albo ucisz.' };
+      if (stan.zwroty <= 0) return { odmowa: 'Nie masz czym zawracać.' };
+      stan.zwroty -= 1;
+      stan.kierunek = stan.kierunek === 1 ? -1 : 1;
+      return { kierunek: stan.kierunek };
+    },
     uciszSztorm(mamSwiatlo) {
       const pole = stan.sztorm;
       if (!pole) return { odmowa: 'Żaden sztorm nie czeka.' };

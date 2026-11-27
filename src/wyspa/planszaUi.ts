@@ -169,7 +169,11 @@ export function utworzOknoPlanszy(): OknoPlanszy {
 
     const pasek = document.createElement('p');
     pasek.className = 'pasek';
-    pasek.textContent = `💰 ${swiat.dublony()} dublonów · ⚪ ${swiat.swiatlo()} Światła · 🎲 rzuty: ${stan.zostalo}`;
+    pasek.textContent = `💰 ${swiat.dublony()} dublonów · ⚪ ${swiat.swiatlo()} Światła · 🎲 rzuty: ${stan.zostalo}`
+      // 🧭 Kierunek widać ZAWSZE, nie tylko po zawróceniu: inaczej gracz nie wie, skąd wyszło pole.
+      + ` · 🧭 ${stan.kierunek === 1 ? 'w przód' : 'wstecz'}`
+      + (stan.skoki ? ` · ⚓ przeskoki: ${stan.skoki}` : '')
+      + (stan.zwroty ? ` · 🧭 zwroty: ${stan.zwroty}` : '');
     element.appendChild(pasek);
 
     element.appendChild(pierscien(stan.pola, stan.pionek));
@@ -179,7 +183,11 @@ export function utworzOknoPlanszy(): OknoPlanszy {
       const r = document.createElement('p');
       r.className = `rzut ${ostatni.pole.rodzaj}`;
       const zeStolu = ostatni.dodatek ? ` (+${ostatni.dodatek} z karty)` : '';
-      r.textContent = `${ostatni.kosci.map((k) => KOSTKI[k] ?? k).join(' ')}${zeStolu} = ${ostatni.suma} → ${ZNAKI[ostatni.pole.rodzaj]} ${ostatni.skutek.opis}`;
+      // ⚠️ Przeskok nie miał kości i nie udajemy, że miał — pokazujemy, SKĄD i DOKĄD.
+      const ruch = ostatni.przeskok
+        ? `⚓ przeskok z pola ${ostatni.z} na ${ostatni.na}`
+        : `${ostatni.kosci.map((k) => KOSTKI[k] ?? k).join(' ')}${zeStolu} = ${ostatni.suma}`;
+      r.textContent = `${ruch} → ${ZNAKI[ostatni.pole.rodzaj]} ${ostatni.skutek.opis}`;
       element.appendChild(r);
       const w = wybory(ostatni, swiat, () => rysuj(tytul, swiat));
       if (w) element.appendChild(w);
@@ -249,6 +257,43 @@ export function utworzOknoPlanszy(): OknoPlanszy {
     }
 
     if (!stan.koniec) {
+      const odswiez = () => rysuj(tytul, swiat);
+      // ⚓🧭 Karty pierścienia dostają OSOBNY rząd. Przycisk, który raz rzuca, a raz przeskakuje,
+      // to przycisk, po którym gracz nie wie, co właśnie zrobił.
+      if (stan.skoki > 0 || stan.zwroty > 0) {
+        const rzad = document.createElement('div');
+        rzad.className = 'wybory pierscienRuchy';
+        for (const nr of stan.skoki > 0 ? plansza.porty() : []) {
+          if (nr === stan.pionek) continue;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'wybor skok';
+          b.textContent = `⚓ Przeskocz na Port (pole ${nr})`;
+          b.addEventListener('click', () => {
+            const w = plansza.skocz(nr);
+            if ('odmowa' in w) { wiadomosc = w.odmowa; odswiez(); return; }
+            wiadomosc = 'Most Wiesia: stoisz w Porcie, a rzut Ci został.';
+            odswiez();
+          });
+          rzad.appendChild(b);
+        }
+        if (stan.zwroty > 0) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'wybor zwrot';
+          b.textContent = stan.kierunek === 1 ? '🧭 Zawróć (wstecz po pierścieniu)' : '🧭 Zawróć (w przód po pierścieniu)';
+          b.addEventListener('click', () => {
+            const w = plansza.zawroc();
+            if ('odmowa' in w) { wiadomosc = w.odmowa; odswiez(); return; }
+            wiadomosc = w.kierunek === 1
+              ? 'Kompas Shaumbry: znowu w przód po pierścieniu.'
+              : 'Kompas Shaumbry: teraz idziesz wstecz — i sztorm też będzie Cię zdmuchiwał w drugą stronę.';
+            odswiez();
+          });
+          rzad.appendChild(b);
+        }
+        if (rzad.children.length) element.appendChild(rzad);
+      }
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'kosci';

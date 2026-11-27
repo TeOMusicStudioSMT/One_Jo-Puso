@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { przyjmijKarty } from '../karty/model.ts';
-import { ulozPierscien, utworzPlansze, cenaBudynku, POL_W_PIERSCIENIU, RZUTY_NA_WIZYTE, KOSCI, SCIAN, SZTORM } from './plansza.ts';
+import { ulozPierscien, utworzPlansze, cenaBudynku, oplataZaCumowanie, POL_W_PIERSCIENIU, RZUTY_NA_WIZYTE, KOSCI, SCIAN, SZTORM, CUMOWANIE } from './plansza.ts';
 import budynki from '../dane/karty-budynki.json' with { type: 'json' };
 import obce from '../dane/karty-obce.json' with { type: 'json' };
 
@@ -223,5 +223,79 @@ const zKarty = zeSztormem({ uciszenieSztormu: 1 });
 zKarty.rzuc();
 assert.deepEqual(zKarty.uciszSztorm(false), { zaKarte: true });
 assert.equal(zKarty.stan().uciszenia, 0, 'uciszenie z karty zużywa się raz');
+
+
+// ⚓🧭 FALA 4 — CUMOWANIE, PRZESKOK I KIERUNEK
+
+// ⚓ opłata za cumowanie: z ziarna, więc ta sama wyspa bierze zawsze tyle samo
+for (const z of [7, 99, 123456, 'zatoka-siedmiu-nut']) {
+  const o = oplataZaCumowanie(z);
+  assert.ok(o >= CUMOWANIE[0] && o <= CUMOWANIE[1], `opłata poza widełkami: ${o}`);
+  assert.equal(oplataZaCumowanie(z), o, 'ta sama wyspa, ta sama opłata');
+}
+assert.ok(new Set([7, 99, 123456, 42, 8].map(oplataZaCumowanie)).size > 1, 'nie każda wyspa bierze tyle samo');
+
+/** Pierścień z Portem na polu 3 i sztormem na 2 — przy los()=0 pionek staje na 2. */
+const zPortem = (zeStolu = {}) => {
+  const pola = Array.from({ length: POL_W_PIERSCIENIU }, (_, nr) => ({ nr, rodzaj: 'cisza' }));
+  pola[0] = { nr: 0, rodzaj: 'start' };
+  pola[2] = { nr: 2, rodzaj: 'sztorm', koszt: 12, cofnij: 3 };
+  pola[3] = { nr: 3, rodzaj: 'port' };
+  pola[11] = { nr: 11, rodzaj: 'port' };
+  return utworzPlansze(pola, zasoby(), () => 0, 3, zeStolu);
+};
+
+// ⚓ Most Wiesia · HArCNe: przeskok na WYBRANY Port i — co najważniejsze — BEZ zużycia rzutu
+const most = zPortem({ skokDoPortu: 1 });
+assert.deepEqual(most.porty(), [3, 11]);
+assert.equal(most.stan().skoki, 1);
+assert.ok('odmowa' in most.skocz(5), 'most prowadzi tylko do Portu');
+assert.ok(most.skocz(5).odmowa.includes('Portu'));
+const skok = most.skocz(11);
+assert.equal(skok.rzut.na, 11);
+assert.equal(skok.rzut.przeskok, true);
+assert.deepEqual(skok.rzut.kosci, [], 'przeskok nie miał kości i nie udaje, że miał');
+assert.equal(most.stan().pionek, 11);
+assert.equal(most.stan().zostalo, 3, 'przeskok NIE zużywa rzutu');
+assert.equal(most.stan().skoki, 0);
+assert.ok('odmowa' in most.skocz(3), 'jedna karta, jeden przeskok');
+// bez karty nie ma przeskoku
+assert.ok('odmowa' in zPortem().skocz(3));
+// ...i nie ma przeskoku ponad głową człowieka, który stoi w burzy
+const wBurzy = zPortem({ skokDoPortu: 1 });
+wBurzy.rzuc();
+assert.equal(wBurzy.stan().sztorm.nr, 2);
+assert.ok('odmowa' in wBurzy.skocz(3) && wBurzy.skocz(3).odmowa.includes('sztorm'));
+
+// 🧭 Kompas Shaumbry · HArCNe: zawrócenie zmienia KIERUNEK ruchu po pierścieniu
+const kompas = zPortem({ wyborKierunku: 1 });
+assert.equal(kompas.stan().kierunek, 1);
+assert.deepEqual(kompas.zawroc(), { kierunek: -1 });
+assert.equal(kompas.stan().zwroty, 0);
+assert.ok('odmowa' in kompas.zawroc(), 'jedna karta, jeden zwrot');
+// przy los()=0 rzut to 1+1 = 2 pola: w przód na 2, wstecz na 14 (pierścień jest okrągły)
+const wstecz = kompas.rzuc().rzut;
+assert.equal(wstecz.na, POL_W_PIERSCIENIU - 2, 'wstecz idzie DOOKOŁA, nie w minus');
+assert.ok('odmowa' in zPortem().zawroc(), 'bez karty nie ma zawracania');
+
+// 🧭 sztorm cofa PRZECIW kursowi — kto zawrócił, tego zdmuchuje w drugą stronę
+const sztormWstecz = (() => {
+  const pola = Array.from({ length: POL_W_PIERSCIENIU }, (_, nr) => ({ nr, rodzaj: 'cisza' }));
+  pola[0] = { nr: 0, rodzaj: 'start' };
+  pola[POL_W_PIERSCIENIU - 2] = { nr: POL_W_PIERSCIENIU - 2, rodzaj: 'sztorm', koszt: 12, cofnij: 3 };
+  return utworzPlansze(pola, zasoby(), () => 0, 3, { wyborKierunku: 1 });
+})();
+sztormWstecz.zawroc();
+sztormWstecz.rzuc();
+assert.equal(sztormWstecz.stan().pionek, POL_W_PIERSCIENIU - 2);
+sztormWstecz.przyjmijSztorm();
+// z pola 14, kursem wstecz, sztorm cofa o 3 W PRZÓD: 14 + 3 = 17 → pole 1, czyli tam, skąd przyszedł
+assert.equal(sztormWstecz.stan().pionek, 1, 'cofnięty w stronę, z której przyszedł');
+
+// ⚠️ przeskok i zawrót NIE WRACAJĄ z wyspy — tarcza czeka na sztorm, a Port jest na każdym pierścieniu
+const wracajace = zPortem({ skokDoPortu: 1, wyborKierunku: 1, bezCofania: 1 }).tarcze();
+assert.equal(wracajace.bezCofania, 1);
+assert.ok(!('skokDoPortu' in wracajace), 'przeskok nie wraca na następną wyspę');
+assert.ok(!('wyborKierunku' in wracajace));
 
 console.log('plansza: wszystkie sprawdzenia przeszły');

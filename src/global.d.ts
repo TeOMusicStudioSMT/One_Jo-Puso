@@ -30,6 +30,10 @@ declare global {
       swiatlo: number;
       /** ⚡ Ile kart na pokładzie połamał sztorm. */
       uszkodzone: number;
+    /** 🗺️ Ile fragmentów mapy Jo-Puso gracz już ma. */
+    mapa: number;
+    /** 🌀 Ile przejść Kwantowym Tunelem zostało. */
+    tunele: number;
     };
   }
   // Vite podstawia te stałe przy budowaniu; bez deklaracji tsc ich nie zna (projekt ma `types: []`).

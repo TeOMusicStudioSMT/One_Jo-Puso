@@ -73,17 +73,18 @@ jeszcze śpi, i gra mówi to w konsoli przy starcie, zamiast udawać.
 `any_element` ✅ · `strip_element_bonus` ✅ · `strip_special_effect` ✅ · `hand_plus_1` ✅ ·
 `next_card_plus_1` ✅ · `draw_resource_on_win` ✅ · `dublony_20_on_silence` ✅ · `see_3_and_swap` ✅ ·
 `refresh_discarded_1` ✅ · `equalize_hand` ✅ · `pure_power_and_draw` ✅ · `extra_card_on_peace` ✅ ·
-`peaceful_trade_and_map_piece`
+`peaceful_trade_and_map_piece` ✅
 
 **Wyspa:** `dice_bonus_1` ✅ · `extra_move` ✅ · `double_market_gain` ✅ · `dice_bonus_1_and_fog_2` ✅ ·
 `repair_and_extra_move` ✅ · `negative_to_bonus_2` ✅ · `no_backtrack_1_turn` ✅ ·
-`ignore_negative_fields` ✅ · `free_mooring` · `jump_to_port` · `choose_board_direction`
+`ignore_negative_fields` ✅ · `free_mooring` ✅ · `jump_to_port` ✅ · `choose_board_direction` ✅
 
-**Morze:** `reveal_fog_1` ✅ · `reveal_fog_2_on_win` ✅ · `reveal_island_secret` ✅ · `quantum_tunnel`
+**Morze:** `reveal_fog_1` ✅ · `reveal_fog_2_on_win` ✅ · `reveal_island_secret` ✅ · `quantum_tunnel` ✅
 
-✅ = gra naprawdę to wykonuje (**27 z 32**, stan 2026-11-27, fala 3). Pięć śpiących czeka na
-mechaniki, których wciąż nie ma: mapę Jo-Puso, opłatę za cumowanie, skok po pierścieniu,
-wybór kierunku i tunel między wyspami.
+✅ = gra naprawdę to wykonuje — **32 z 32**, stan 2026-11-27, fala 4. Rejestr nie ma już ani
+jednego śpiącego kodu, więc gra nie wypisuje nic przy starcie. **Mechanizm zostaje**: jutrzejsza
+paczka stada znowu przyniesie kod, którego gra nie wykonuje — wtedy `dziala: false` i konsola
+znowu to powie. To nie jest przełącznik do wyłączenia, tylko sposób, żeby nigdy nie udawać.
 
 ### Co znaczy „działa" przy każdym z nich
 
@@ -119,6 +120,36 @@ przy innym. Bez tego „równoważy zasoby" nie miałoby czego wyrównywać.
 - `see_3_and_swap` — trzy karty przeciwnika i **jedna** wymiana; oddana idzie na **spód** Składnicy.
 - `extra_card_on_peace` — płaci za **pokój**, czyli za stół zakończony ciszą, a nie za zagranie.
 - `draw_resource_on_win` — odkąd Składnica istnieje, **dobiera naprawdę**; pusty stos płaci 25 dublonami.
+
+## 🗺️⚓🧭🌀 Mapa, cumowanie, pierścień i tunel (fala 4)
+
+**⚓ Cumowanie kosztuje.** Każda wyspa bierze **8–24 dublony** za przybicie — z własnego ziarna, więc
+ta sama wyspa bierze zawsze tyle samo i da się policzyć, czy warto tam wracać. Pusta sakiewka **nie
+zamyka wyspy**: cumujesz na dziko, wyspa bierze, co masz, i masz **o jeden rzut mniej**. Gra, która
+nie wpuszcza spłukanego gracza na brzeg, zatrzymuje się na dobre.
+
+**🧭 Pierścień ma dwie strony.** Pionek domyślnie idzie zgodnie z numerami pól; Kompas Shaumbry
+pozwala **zawrócić**. Wtedy sztorm też zdmuchuje w drugą stronę — przeciw Twojemu kursowi, a nie
+„w dół numerów". Inaczej zawrócenie byłoby sposobem na to, żeby sztorm podwoził w stronę portu.
+
+**🗺️ Mapa Jo-Puso ma cztery fragmenty.** Liczba wzięta z tego, co w grze da się zrobić: obcych
+załóg jest **sześć**, a z jedną gra się raz — siedem fragmentów byłoby obietnicą bez pokrycia.
+Fragment odsłania wyspę **NAJDALSZĄ** od statku (tym różni się od sekretu wyspy, który odsłania
+najbliższą). Pełna mapa stawia na miejscach **wszystkie pozostałe wyspy**; otwarte morze zostaje
+zamglone, bo odkrywanie morza jest nagrodą za żeglowanie, nie za mapę.
+
+- `free_mooring` — jedno przybicie bez opłaty. Zużywa się na najbliższej wyspie, jak premia do kości.
+- `jump_to_port` — pionek staje na **wybranym** Porcie i **rzut Ci zostaje**. Gdyby zużywał rzut,
+  byłby zwykłym rzutem z wybranym celem. Niewykorzystany **nie wraca** na następną wyspę: Port jest
+  na każdym pierścieniu, więc to decyzja gracza, a nie pech — inaczej niż tarcza, która czeka na sztorm.
+- `choose_board_direction` — jedno zawrócenie na wizytę; kierunek widać w pasku zawsze, nie tylko po zmianie.
+- `peaceful_trade_and_map_piece` — **rozbraja całe spotkanie**: stół kończy się w tej chwili i kończy
+  się POKOJEM, choćbyś prowadził 2:0. To jest cena — **stawki nie bierze nikt**. Załoga gaśnie na
+  morzu tak samo jak po Owocu, więc Światło i paczka za pokój idą tą samą, sprawdzoną drogą.
+  Do tego otwarty handel (Targ bez oddawania karty) i fragment mapy.
+- `quantum_tunnel` — prowadzi **między dwiema odkrytymi wyspami**: trzeba stać przy jednej i wybrać
+  drugą. „Bez zużycia tury" na morzu, gdzie tur nie ma, znaczy: bez żeglugi — i **bez mgły odkrytej
+  po drodze**. To jest cena skrótu i okno mówi o niej, zanim gracz kliknie.
 
 ## 🌪️ Sztorm i ⚪ Światło (fala 2)
 

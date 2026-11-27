@@ -138,7 +138,8 @@ assert.equal(luneta.stan().podejrzana, null, 'podgląd gaśnie po zagraniu');
 const czysty = utworzStol([k('g1', 3, 'woda'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
 czysty.zagraj('g1'); czysty.zagraj('g2'); czysty.zagraj('g3');
 assert.deepEqual(czysty.premie(), { dublony: 0, rzutKostka: 0, mgla: 0, sekretWyspy: 0, dodatkowyRuch: 0, podwojnyTarg: 0,
-  swiatlo: 0, uciszenieSztormu: 0, bezCofania: 0, ignorujUjemne: 0, ujemneNaPremie: 0, naprawa: 0, dodatkowaKarta: 0 });
+  swiatlo: 0, uciszenieSztormu: 0, bezCofania: 0, ignorujUjemne: 0, ujemneNaPremie: 0, naprawa: 0, dodatkowaKarta: 0,
+  rozbrojenie: 0, fragmentMapy: 0, darmoweCumowanie: 0, skokDoPortu: 0, wyborKierunku: 0, tunel: 0 });
 
 
 // 🌪️⚪ FALA 2 — SZTORM I ŚWIATŁO
@@ -284,5 +285,47 @@ for (const id of ['obca-1', 'obca-2', 'obca-3', 'obca-4', 'obca-5', 'obca-6']) {
   assert.equal(ileKartObcych(id), ile, 'ta sama załoga, ta sama ręka');
 }
 assert.ok(new Set(['obca-1', 'obca-2', 'obca-3', 'obca-4', 'obca-5', 'obca-6'].map(ileKartObcych)).size > 1, 'nie wszystkie załogi siadają tak samo');
+
+
+// 🗺️⚓🧭🌀 FALA 4 — MAPA, CUMOWANIE, PIERŚCIEŃ I TUNEL
+
+// te cztery tylko wynoszą ładunek poza stół — i robią to przez zagranie, nie przez wygraną
+const ladunek = [
+  ['free_mooring', 'darmoweCumowanie'],
+  ['jump_to_port', 'skokDoPortu'],
+  ['choose_board_direction', 'wyborKierunku'],
+  ['quantum_tunnel', 'tunel'],
+];
+for (const [efekt, pole] of ladunek) {
+  const s = utworzStol([ke('x', 3, 'woda', efekt), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+  s.zagraj('x');
+  assert.equal(s.premie()[pole], 1, `${efekt} → ${pole}`);
+}
+
+// 🕊️ Aksamitne Wspomnienie · 0.00G: rozbraja CAŁE spotkanie — stół kończy się w tej chwili i POKOJEM
+const rozbrojenie = utworzStol(
+  [k('g1', 9, 'woda'), k('g2', 9, 'woda'), ke('aksamit', 0, 'cisza', 'peaceful_trade_and_map_piece')],
+  [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+rozbrojenie.zagraj('g1');
+rozbrojenie.zagraj('g2');
+assert.equal(rozbrojenie.punkty().gracz, 2, 'prowadzisz 2:0...');
+assert.equal(rozbrojenie.stan().koniec, false);
+rozbrojenie.zagraj('aksamit');
+assert.equal(rozbrojenie.stan().koniec, true, 'rozbrojenie kończy stół NATYCHMIAST');
+// ⚠️ ...i kończy go POKOJEM, choćbyś prowadził. To jest cena: stawki nie bierze nikt.
+assert.equal(rozbrojenie.stan().zwyciezca, 'cisza');
+assert.equal(rozbrojenie.stawka(), null);
+assert.equal(rozbrojenie.punkty().gracz, 2, 'wygrane rundy zostają w zapisie — nie przepisujemy historii');
+const poRozbrojeniu = rozbrojenie.premie();
+assert.equal(poRozbrojeniu.rozbrojenie, 1);
+assert.equal(poRozbrojeniu.fragmentMapy, 1, 'fragment mapy Jo-Puso');
+assert.equal(poRozbrojeniu.podwojnyTarg, 1, 'otwarty handel = Targ bez oddawania karty');
+
+// ⚠️ i w drugą stronę: bez ciszy nie ma rozbrojenia. Karta płaci za POKÓJ, nie za zagranie.
+const bezPokoju = utworzStol([ke('aksamit', 7, 'woda', 'peaceful_trade_and_map_piece'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+bezPokoju.zagraj('aksamit');
+assert.equal(bezPokoju.stan().koniec, false, 'wygrana runda nie rozbraja nikogo');
+assert.equal(bezPokoju.premie().rozbrojenie, 0);
+assert.equal(bezPokoju.premie().fragmentMapy, 0);
 
 console.log('stol: wszystkie sprawdzenia przeszły');
