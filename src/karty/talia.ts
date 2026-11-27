@@ -61,6 +61,16 @@ export function utworzTalie(start: Karta[], miejscZalogiBazowo = 1): Talia {
       // ⚓ Miejsce dla ZAŁOGI jest ograniczone; rzeczy (ekwipunek, mapy, skarby) nie zajmują koi.
       if (k.rodzaj === 'postac' && zaloga().length >= stan.miejscZalogi + bonusy().miejsceZalogi) return false;
       stan.plecak.splice(i, 1);
+      // ⚠️ JEDEN KADŁUB NARAZ. Zmierzone na ekranie: z dwiema kartami statku gra płynęła pierwszą
+      // z brzegu (małą łodzią), licząc bonusy obu — nowy statek wyglądał na zepsutą kartę.
+      // Stary kadłub wraca do plecaka, zamiast znikać: to wymiana, nie utrata.
+      if (k.rodzaj === 'statek') {
+        for (let j = stan.pokład.length - 1; j >= 0; j--) {
+          if (stan.pokład[j].rodzaj !== 'statek') continue;
+          stan.plecak.push(stan.pokład[j]);
+          stan.pokład.splice(j, 1);
+        }
+      }
       stan.pokład.push(k);
       return true;
     },

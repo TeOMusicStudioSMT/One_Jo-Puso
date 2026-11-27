@@ -29,6 +29,17 @@ export interface PrzyStole {
   zywiol?: 'woda' | 'ogien' | 'powietrze' | 'ziemia' | 'cisza';
 }
 
+/**
+ * Kadłub, który karta `statek` stawia na wodzie. `plik` wskazuje bryłę z `public/assety/`
+ * — NAZWA PLIKU, nigdy ścieżka: pakiety pisze model, a model potrafi napisać `../../`.
+ */
+export interface BrylaStatku {
+  plik?: string | null;
+  /** Długość kadłuba w jednostkach świata. Mała łódź ~1,8; Statek Latarni 3. */
+  dlugosc?: number;
+  latarnia?: boolean;
+}
+
 export interface Karta {
   id: string;
   rodzaj: Rodzaj;
@@ -38,6 +49,8 @@ export interface Karta {
   obraz?: string | null;
   naMorzu?: NaMorzu;
   przyStole?: PrzyStole;
+  /** Tylko dla `rodzaj: 'statek'` — czym gracz płynie, gdy ta karta jest na pokładzie. */
+  bryla?: BrylaStatku;
   /** Dzień pakietu stada (RRRR-MM-DD) albo 'start' dla talii początkowej. */
   pakiet: string;
 }
@@ -52,6 +65,7 @@ export const WIDELKI = {
   miejsceZalogi: [0, 3],
   zasiegOwocu: [0, 10],
   sila: [1, 5],
+  dlugoscKadluba: [1, 8],
   dlugoscNazwy: [2, 48],
   dlugoscOpisu: [0, 240],
 } as const;
@@ -84,6 +98,19 @@ export function sprawdzKarte(k: unknown): string[] {
   const s = karta.przyStole ?? {};
   if (s.sila !== undefined && !wZakresie(s.sila, WIDELKI.sila)) powody.push(`przyStole.sila: ${WIDELKI.sila[0]} do ${WIDELKI.sila[1]}`);
   if (s.zywiol !== undefined && !['woda', 'ogien', 'powietrze', 'ziemia', 'cisza'].includes(s.zywiol)) powody.push('przyStole.zywiol: woda, ogien, powietrze, ziemia, cisza');
+
+  const b = karta.bryla;
+  if (b !== undefined) {
+    if (typeof b !== 'object' || b === null) powody.push('bryla: obiekt albo nic');
+    else {
+      // ⚠️ NAZWA PLIKU, nie ścieżka. Pakiet dnia pisze model językowy, a `assety/../../.env` też jest
+      // napisem. Kropka, ukośnik i wielka litera odpadają tutaj, zanim ktokolwiek to wczyta.
+      if (b.plik !== undefined && b.plik !== null && !/^[a-z0-9][a-z0-9-]{0,63}\.glb$/.test(String(b.plik))) powody.push('bryla.plik: sama nazwa pliku .glb (małe litery, bez ukośników)');
+      if (b.dlugosc !== undefined && !wZakresie(b.dlugosc, WIDELKI.dlugoscKadluba)) powody.push(`bryla.dlugosc: ${WIDELKI.dlugoscKadluba[0]} do ${WIDELKI.dlugoscKadluba[1]}`);
+      if (b.latarnia !== undefined && typeof b.latarnia !== 'boolean') powody.push('bryla.latarnia: prawda albo fałsz');
+    }
+  }
+  if (b !== undefined && karta.rodzaj !== 'statek') powody.push('bryla: tylko karta rodzaju statek stawia kadłub na wodzie');
 
   // karta, która nie robi NIC po żadnej stronie, jest ozdobą — a ozdób do talii nie wkładamy
   if (!Object.keys(m).length && !Object.keys(s).length) powody.push('karta nic nie robi: daj jej naMorzu albo przyStole');

@@ -1,0 +1,99 @@
+/**
+ * 🎒 Panel talii — pokład i plecak, czyli co działa i co tylko leży.
+ *
+ * ⚠️ TO JEST JEDYNE MIEJSCE, GDZIE GRACZ WIDZI RÓŻNICĘ między kartą zdobytą a kartą używaną.
+ * Bez tego panelu „zdobyłem kartę" nie znaczy nic: wszystko działałoby samo i wybór by zniknął.
+ *
+ * Panel niczego nie liczy. Klika się w nim `zaladuj`/`zdejmij` na talii, a skutki (promień
+ * odkrycia, prędkość, kadłub) wychodzą z `main.ts` przez `naZmiane`. Jedna prawda, jedno miejsce.
+ */
+import { type Karta } from './model.ts';
+import { type Talia } from './talia.ts';
+
+const IKONY: Record<string, string> = {
+  postac: '🧭', ekwipunek: '🧰', statek: '⛵', budynek: '🏛️', skarb: '💰', mapa: '🗺️', owoc: '🍑',
+};
+
+/** Krótka linijka „co ta karta robi" — z pól karty, nie z opisu literackiego. */
+export function czymDziala(k: Karta): string {
+  const czesci: string[] = [];
+  const m = k.naMorzu ?? {};
+  if (m.promienOdkrycia) czesci.push(`${m.promienOdkrycia > 0 ? '+' : ''}${m.promienOdkrycia} widoku`);
+  if (m.predkosc) czesci.push(`${m.predkosc > 0 ? '+' : ''}${m.predkosc} prędkości`);
+  if (m.miejsceZalogi) czesci.push(`${m.miejsceZalogi > 0 ? '+' : ''}${m.miejsceZalogi} koi`);
+  if (m.zasiegOwocu) czesci.push(`${m.zasiegOwocu > 0 ? '+' : ''}${m.zasiegOwocu} zasięgu Owocu`);
+  if (k.rodzaj === 'postac') czesci.push('zajmuje koję');
+  const s = k.przyStole ?? {};
+  if (s.sila) czesci.push(`siła ${s.sila} przy stole`);
+  // karta bez liczb na morzu mówi to wprost, zamiast udawać, że coś robi po cichu
+  return czesci.length ? czesci.join(' · ') : 'na morzu nic — tylko przy stole';
+}
+
+export interface PanelTalii {
+  element: HTMLDivElement;
+  odswiez(): void;
+}
+
+export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii {
+  const element = document.createElement('div');
+  element.id = 'talia';
+  document.body.appendChild(element);
+
+  let powod = '';
+
+  function rzad(k: Karta, gdzie: 'pokład' | 'plecak'): HTMLButtonElement {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rzad';
+    b.title = `${k.opis}\n${czymDziala(k)}`;
+    b.innerHTML = '<span class="ikona"></span><span class="tresc"><b></b><i></i></span><span class="ruch"></span>';
+    (b.querySelector('.ikona') as HTMLElement).textContent = IKONY[k.rodzaj] ?? '🃏';
+    (b.querySelector('b') as HTMLElement).textContent = k.nazwa;
+    (b.querySelector('i') as HTMLElement).textContent = czymDziala(k);
+    (b.querySelector('.ruch') as HTMLElement).textContent = gdzie === 'pokład' ? '↓' : '↑';
+    b.addEventListener('click', () => {
+      if (gdzie === 'pokład') { talia.zdejmij(k.id); powod = ''; }
+      // ⚠️ Odmowa MA POWÓD. Karta, która nie wchodzi w ciszy, wygląda jak zepsuty przycisk.
+      else if (!talia.zaladuj(k.id)) powod = k.rodzaj === 'postac' ? 'Koja zajęta — najpierw zejdź z kimś na ląd.' : 'Ta karta nie wchodzi na pokład.';
+      else powod = '';
+      odswiez();
+      naZmiane();
+    });
+    return b;
+  }
+
+  function sekcja(tytul: string, karty: Karta[], gdzie: 'pokład' | 'plecak', pusto: string) {
+    const s = document.createElement('div');
+    s.className = 'sekcja';
+    const h = document.createElement('h3');
+    h.textContent = `${tytul} (${karty.length})`;
+    s.appendChild(h);
+    if (!karty.length) {
+      const p = document.createElement('p');
+      p.className = 'pusto';
+      p.textContent = pusto;
+      s.appendChild(p);
+    }
+    for (const k of karty) s.appendChild(rzad(k, gdzie));
+    element.appendChild(s);
+  }
+
+  function odswiez() {
+    element.replaceChildren();
+    const b = talia.bonusy();
+    const naglowek = document.createElement('h2');
+    naglowek.textContent = `🎒 Talia · ${talia.zaloga().length}/${talia.stan.miejscZalogi + b.miejsceZalogi} koi`;
+    element.appendChild(naglowek);
+    sekcja('⚓ Pokład', talia.stan.pokład, 'pokład', 'Pusty pokład.');
+    sekcja('🎒 Plecak', talia.stan.plecak, 'plecak', 'Plecak pusty — wszystko jest w robocie.');
+    if (powod) {
+      const p = document.createElement('p');
+      p.className = 'powod';
+      p.textContent = powod;
+      element.appendChild(p);
+    }
+  }
+
+  odswiez();
+  return { element, odswiez };
+}

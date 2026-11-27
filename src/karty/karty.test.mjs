@@ -33,4 +33,23 @@ assert.equal(t.zaladuj('bella-proba'), false, 'na małej łodzi jest JEDNA koja'
 assert.ok(t.zdejmij('arkadiusz'));
 assert.ok(t.zaladuj('bella-proba'), 'po zejściu Kapitana koja jest wolna');
 
+// kadłub: pakiet pisze model, więc ścieżka w nazwie pliku musi odpaść tutaj
+const statek = pakiet.karty.find((k) => k.rodzaj === 'statek');
+assert.ok(statek.bryla, 'start ma kadłub');
+assert.equal(sprawdzKarte({ ...statek, bryla: { plik: '../../.env' } }).length, 1);
+assert.ok(sprawdzKarte({ ...statek, bryla: { plik: 'assety/statek.glb' } })[0].includes('bryla.plik'));
+assert.ok(sprawdzKarte({ ...statek, bryla: { dlugosc: 99 } })[0].includes('bryla.dlugosc'));
+assert.ok(sprawdzKarte({ ...statek, bryla: { plik: 'statek-latarni.glb', dlugosc: 3, latarnia: true } }).length === 0, 'prawdziwy kadłub przechodzi');
+// kadłub na karcie, która nie jest statkiem, to błąd — luneta nie stawia kadłuba na wodzie
+assert.ok(sprawdzKarte({ ...pakiet.karty[1], bryla: { dlugosc: 3 } })[0].includes('tylko karta rodzaju statek'));
+
+// jeden kadłub naraz: nowy statek wchodzi, stary wraca do plecaka
+const t2 = utworzTalie(karty, 1);
+assert.ok(t2.zaladuj('lodz-pierwszego-poranka'));
+t2.dodaj({ id: 'statek-latarni', rodzaj: 'statek', nazwa: 'Statek Latarni', opis: '', rzadkosc: 'legendarna', pakiet: 'start', naMorzu: { predkosc: 2, miejsceZalogi: 2 } });
+assert.ok(t2.zaladuj('statek-latarni'));
+assert.deepEqual(t2.stan.pokład.filter((k) => k.rodzaj === 'statek').map((k) => k.id), ['statek-latarni'], 'na wodzie stoi JEDEN kadłub');
+assert.ok(t2.stan.plecak.some((k) => k.id === 'lodz-pierwszego-poranka'), 'stara łódź wraca do plecaka, nie znika');
+assert.equal(t2.bonusy().predkosc, 2, 'liczy się tylko kadłub, którym płyniemy');
+
 console.log('karty: wszystkie sprawdzenia przeszły');

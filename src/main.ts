@@ -8,8 +8,10 @@ import { utworzPasek, type DaneZalogi } from './zaloga/karty.ts';
 import daneZalogi from './dane/zaloga.json';
 import { utworzOwoc } from './zaloga/owoc.ts';
 import { utworzObceZalogi } from './swiat/obceZalogi.ts';
-import { przyjmijKarty } from './karty/model.ts';
+import { przyjmijKarty, type Karta } from './karty/model.ts';
 import { utworzTalie } from './karty/talia.ts';
+import { utworzPanelTalii } from './karty/pasekTalii.ts';
+import { type OpcjeStatku } from './statek/statek.ts';
 import pakietStartowy from './dane/karty-start.json';
 
 const kontener = document.getElementById('gra')!;
@@ -38,43 +40,70 @@ const siatka = utworzSiatke(scena, BOK_SIATKI);
 // 🏝️ 24 wyspy na archipelag; ziarno 7 = ten sam świat po odświeżeniu
 const wyspy = utworzWyspy(scena, BOK_SIATKI, 24, 7);
 
-// 🃏 Załoga: dane z pliku, logika tutaj. Zdolności działają NAPRAWDĘ — żadna karta nie jest ozdobą.
-const zaloga = utworzPasek(daneZalogi as DaneZalogi, (k) => {
-  if (k.id === 'bella') siatka.odkryj(statek.pozycja().x, statek.pozycja().z, 4);          // Dalekie Spojrzenie
-  if (k.id === 'flash-bob') przyspieszenieDo = window.__gra.czas + 6;                      // Iskra w Kotle
-  if (k.id === 'wiesio') { const w = wyspy.najblizsza(statek.pozycja().x, statek.pozycja().z); if (w) cel = new THREE.Vector3(w.x, 0, w.z); }
-  if (k.id === 'isted') { const w = wyspy.lista.find((x) => !x.odkryta); if (w) cel = new THREE.Vector3(w.x, 0, w.z); }  // Linia Prawdy
-  if (k.id === 'arkadiusz') kursSercaDo = window.__gra.czas + 8;                           // Kurs Serca
-  if (k.id === 'adamus') zlotaPauzaDo = window.__gra.czas + 5;                             // Złota Pauza
-  // ⚠️ Oddi i Jadziunia czekają na systemy, których jeszcze nie ma (obce załogi, zapis gry).
-  // Ich karty NIC nie robią i mówią to wprost w podpowiedzi — zamiast udawać, że działają.
-  hud.dataset.zdolnosc = k.zdolnosc;
-});
-let przyspieszenieDo = 0;
-
-// 🏴 Obce zalogi i Owoc — rdzen tej gry: starcie, ktore przestaje byc starciem.
-const obce = utworzObceZalogi(scena, BOK_SIATKI, 6, 11);
-const owoc = utworzOwoc(scena, daneZalogi.owoc?.odnowienie_s ?? 45);
-
-// 🎒 Talia gracza. Zaczynamy SAMI: mała łódź, luneta, mapa i jedno miejsce na koi.
+// 🎒 Talia gracza. Zaczynamy SAMI: mała łódź, luneta, mapa i JEDNA koja — Rada 7 jest do zebrania.
 // Karty odrzucone przez widełki mówią o tym w konsoli — cicho nic nie wypada z gry.
 const { karty: startowe, odrzucone } = przyjmijKarty(pakietStartowy.karty);
 if (odrzucone.length) console.warn('🃏 karty odrzucone przy starcie:', odrzucone);
 const talia = utworzTalie(startowe, 1);
 talia.zaladuj('luneta-mglistego-poranka');
 talia.zaladuj('lodz-pierwszego-poranka');
+
+/**
+ * ⛵ Kadłub z karty `statek` leżącej na pokładzie. Bez takiej karty gracz dryfuje na tratwie —
+ * i dokładnie tak to wygląda, zamiast dawać mu po cichu poprzedni statek.
+ */
+function kadlubZTalii(): OpcjeStatku {
+  const k = talia.stan.pokład.find((x) => x.rodzaj === 'statek');
+  return { dlugosc: k?.bryla?.dlugosc ?? 1.4, bryla: k?.bryla?.plik ?? null, latarnia: k?.bryla?.latarnia ?? false };
+}
+
+// 🃏 Pasek załogi pokazuje POKŁAD, nie katalog. Zdolności opisuje `zaloga.json` (po id karty),
+// więc postać z pakietu stada wejdzie na pokład nawet wtedy, gdy nikt jej jeszcze nie napisał zdolności.
+const ksiegaZdolnosci = new Map((daneZalogi as DaneZalogi).karty.map((k) => [k.id, k]));
+const zaloga = utworzPasek((k) => {
+  if (k.id === 'bella') siatka.odkryj(statek.pozycja().x, statek.pozycja().z, 4);          // Dalekie Spojrzenie
+  if (k.id === 'flash-bob') przyspieszenieDo = window.__gra.czas + 6;                      // Iskra w Kotle
+  if (k.id === 'wiesio') { const w = wyspy.najblizsza(statek.pozycja().x, statek.pozycja().z); if (w) cel = new THREE.Vector3(w.x, 0, w.z); }
+  if (k.id === 'isted') { const w = wyspy.lista.find((x) => !x.odkryta); if (w) cel = new THREE.Vector3(w.x, 0, w.z); }  // Linia Prawdy
+  if (k.id === 'arkadiusz') kursSercaDo = window.__gra.czas + 8;                           // Kurs Serca
+  if (k.id === 'adamus') zlotaPauzaDo = window.__gra.czas + 5;                             // Złota Pauza
+  // ⚠️ Oddi i Jadziunia czekają na systemy, których jeszcze nie ma (zapis gry, stół karciany).
+  // Ich karty NIC nie robią i mówią to wprost w podpowiedzi — zamiast udawać, że działają.
+  hud.dataset.zdolnosc = k.zdolnosc ?? '';
+});
+let przyspieszenieDo = 0;
+
+/** Kto stoi na pokładzie i ile koi jest wolnych. Jedno miejsce, z którego pasek bierze prawdę. */
+function odswiezZaloge() {
+  const na = talia.zaloga().map((k: Karta) => {
+    const z = ksiegaZdolnosci.get(k.id);
+    return { id: k.id, imie: k.nazwa, rola: z?.rola ?? 'Załoga', opis: k.opis, zdolnosc: z?.zdolnosc, odnowienie_s: z?.odnowienie_s };
+  });
+  zaloga.odswiez(na, talia.stan.miejscZalogi + talia.bonusy().miejsceZalogi);
+}
+
+// 🏴 Obce zalogi i Owoc — rdzen tej gry: starcie, ktore przestaje byc starciem.
+const obce = utworzObceZalogi(scena, BOK_SIATKI, 6, 11);
+const owoc = utworzOwoc(scena, daneZalogi.owoc?.odnowienie_s ?? 45);
 addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() !== (daneZalogi.owoc?.klawisz ?? 'f').toLowerCase()) return;
   // ⚠️ Gotowość sprawdzamy PRZED użyciem. Po `uzyj` owoc ZAWSZE odpoczywa, więc pytanie o nią potem
   // kazało grze mówić „owoc odpoczywa" nawet wtedy, gdy właśnie zadziałał i nikogo nie było w zasięgu.
   const bylGotowy = owoc.gotowy();
-  const ile = owoc.uzyj(statek.pozycja(), obce.lista);
+  const ile = owoc.uzyj(statek.pozycja(), obce.lista, owoc.zasiegBazowy() + talia.bonusy().zasiegOwocu);
   window.__gra.rozbrojone = obce.ileRozbrojonych();
   hud.dataset.owoc = !bylGotowy ? 'owoc odpoczywa' : ile ? 'zywa cisza x' + ile : 'nikogo w zasiegu';
 });
 let kursSercaDo = 0;
 let zlotaPauzaDo = 0;
-const statek = utworzStatek(scena);
+const statek = utworzStatek(scena, kadlubZTalii(), () => talia.bonusy().predkosc);
+
+// 🎒 Panel talii: pokład i plecak. Każda zmiana od razu przekłada się na kadłub i koje —
+// karta, która zmienia liczby dopiero po restarcie, nie jest kartą, tylko ustawieniem.
+const panelTalii = utworzPanelTalii(talia, () => { statek.przebuduj(kadlubZTalii()); odswiezZaloge(); });
+/** Jedna droga po każdej zmianie talii: kadłub, koje i panel. */
+function poZmianieTalii() { statek.przebuduj(kadlubZTalii()); odswiezZaloge(); panelTalii.odswiez(); }
+odswiezZaloge();
 
 // 🎥 Kamera 2.5D: wisi nad statkiem i podąża MIĘKKO. Twarde przypięcie do statku
 // zamieniłoby kołysanie żaglowca w kołysanie całego świata.
@@ -112,7 +141,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (trafienia.length) cel = trafienia[0].point.clone();
 });
 
-window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0 };
+window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0 };
 
 // 🧪 Tylko w trybie dewelopera: ustaw kurs z konsoli albo z testu (puppeteer nie ma jak kliknąć w morze).
 // W zbudowanej grze tego nie ma — `import.meta.env.DEV` wycina blok przy budowaniu.
@@ -121,6 +150,18 @@ if (import.meta.env.DEV) {
   (window as unknown as { __wyspa: () => { x: number; z: number } | null }).__wyspa = () => {
     const w = wyspy.najblizsza(statek.pozycja().x, statek.pozycja().z);
     return w ? { x: w.x, z: w.z } : null;
+  };
+  // 🧪 Talia z konsoli: te same drogi, którymi klika gracz w panelu — żaden skrót na boku.
+  (window as unknown as { __talia: Record<string, unknown> }).__talia = {
+    zaladuj: (id: string) => { const ok = talia.zaladuj(id); poZmianieTalii(); return ok; },
+    zdejmij: (id: string) => { const ok = talia.zdejmij(id); poZmianieTalii(); return ok; },
+    dodaj: (k: Karta) => { talia.dodaj(k); poZmianieTalii(); },
+    stan: () => ({
+      pokład: talia.stan.pokład.map((k) => k.id),
+      plecak: talia.stan.plecak.map((k) => k.id),
+      bonusy: talia.bonusy(),
+      kadłub: kadlubZTalii(),
+    }),
   };
 }
 
@@ -196,7 +237,9 @@ function petla(teraz: number) {
   window.__gra.wPlecaku = talia.stan.plecak.length;
   window.__gra.zaloga = talia.zaloga().length;
   window.__gra.promien = promien;
-  hud.textContent = `Prędkość: ${v.toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6` + (cel ? '  ·  🎯 kurs' : '');
+  window.__gra.maksPredkosc = statek.maks();
+  window.__gra.koi = talia.stan.miejscZalogi + talia.bonusy().miejsceZalogi;
+  hud.textContent = `Prędkość: ${v.toFixed(1)}/${statek.maks().toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6` + (cel ? '  ·  🎯 kurs' : '');
 
   renderer.render(scena, kamera);
   requestAnimationFrame(petla);

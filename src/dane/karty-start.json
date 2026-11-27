@@ -9,9 +9,20 @@
       "opis": "Jeden żagiel, żadnej latarni. Tyle, żeby wypłynąć i wrócić.",
       "rzadkosc": "zwykla",
       "obraz": null,
-      "naMorzu": { "predkosc": 0, "miejsceZalogi": 0 },
-      "przyStole": { "sila": 1, "zywiol": "woda" },
-      "pakiet": "start"
+      "naMorzu": {
+        "predkosc": 0,
+        "miejsceZalogi": 0
+      },
+      "przyStole": {
+        "sila": 1,
+        "zywiol": "woda"
+      },
+      "pakiet": "start",
+      "bryla": {
+        "plik": null,
+        "dlugosc": 1.8,
+        "latarnia": false
+      }
     },
     {
       "id": "luneta-mglistego-poranka",
@@ -20,8 +31,13 @@
       "opis": "Mosiądz zmatowiały od soli. Widać przez nią dalej, niż powinno być widać.",
       "rzadkosc": "zwykla",
       "obraz": null,
-      "naMorzu": { "promienOdkrycia": 1 },
-      "przyStole": { "sila": 2, "zywiol": "powietrze" },
+      "naMorzu": {
+        "promienOdkrycia": 1
+      },
+      "przyStole": {
+        "sila": 2,
+        "zywiol": "powietrze"
+      },
       "pakiet": "start"
     },
     {
@@ -31,8 +47,13 @@
       "opis": "Narysowana ręką kogoś, kto stąd odpłynął i nie wrócił. Widać na niej tylko początek.",
       "rzadkosc": "zwykla",
       "obraz": null,
-      "naMorzu": { "promienOdkrycia": 1 },
-      "przyStole": { "sila": 1, "zywiol": "ziemia" },
+      "naMorzu": {
+        "promienOdkrycia": 1
+      },
+      "przyStole": {
+        "sila": 1,
+        "zywiol": "ziemia"
+      },
       "pakiet": "start"
     },
     {
@@ -42,8 +63,13 @@
       "opis": "Pewny siebie. Prowadzi obecnością, nie rozkazem.",
       "rzadkosc": "legendarna",
       "obraz": null,
-      "naMorzu": { "predkosc": 1 },
-      "przyStole": { "sila": 4, "zywiol": "cisza" },
+      "naMorzu": {
+        "predkosc": 1
+      },
+      "przyStole": {
+        "sila": 4,
+        "zywiol": "cisza"
+      },
       "pakiet": "start"
     }
   ]
