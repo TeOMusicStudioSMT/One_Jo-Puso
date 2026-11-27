@@ -12,7 +12,7 @@ import type { Karta } from '../karty/model.ts';
 import type { Plansza, Pole, Rzut } from './plansza.ts';
 
 const ZNAKI: Record<string, string> = {
-  start: '⚓', cisza: '🤫', wrak: '💰', port: '🏛️', targ: '🎪', spotkanie: '🤝',
+  start: '⚓', cisza: '🤫', wrak: '💰', port: '🏛️', targ: '🎪', spotkanie: '🤝', sztorm: '🌪️',
 };
 const KOSTKI = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
@@ -31,6 +31,13 @@ export interface SwiatPlanszy {
   stoi(id: string): boolean;
   /** Ta karta zeszła z wyspy — nie ma jej tu drugi raz. */
   zabierz(id: string): void;
+  /** ⚪ Ile Światła ma gracz i jak je wydać — to jedyna waluta, która ucisza sztorm. */
+  swiatlo(): number;
+  dodajSwiatlo(n: number): void;
+  /** 🌪️ Sztorm łamie jedną kartę na pokładzie. Zwraca połamaną albo null. */
+  uszkodz(): Karta | null;
+  /** Premia, którą wyspa odnosi do stołu (kara ze sztormu zamieniona w siłę). */
+  doStolu(silaNastepnej: number): void;
 }
 
 export interface OknoPlanszy {
@@ -162,7 +169,7 @@ export function utworzOknoPlanszy(): OknoPlanszy {
 
     const pasek = document.createElement('p');
     pasek.className = 'pasek';
-    pasek.textContent = `💰 ${swiat.dublony()} dublonów · 🎲 rzuty: ${stan.zostalo}`;
+    pasek.textContent = `💰 ${swiat.dublony()} dublonów · ⚪ ${swiat.swiatlo()} Światła · 🎲 rzuty: ${stan.zostalo}`;
     element.appendChild(pasek);
 
     element.appendChild(pierscien(stan.pola, stan.pionek));
@@ -183,6 +190,62 @@ export function utworzOknoPlanszy(): OknoPlanszy {
       m.className = 'wiadomosc';
       m.textContent = wiadomosc;
       element.appendChild(m);
+    }
+
+    // 🌪️ Sztorm czeka na decyzję i zasłania wszystko inne — nie ma rzutu nad głową człowieka,
+    // który stoi w burzy. Dwie drogi: przyjmij albo ucisz Światłem.
+    if (stan.sztorm) {
+      const lista = document.createElement('div');
+      lista.className = 'wybory';
+      const odswiez = () => rysuj(tytul, swiat);
+
+      const przyjmij = document.createElement('button');
+      przyjmij.type = 'button';
+      przyjmij.className = 'wybor sztorm';
+      przyjmij.textContent = '🌪️ Przyjmij sztorm';
+      przyjmij.addEventListener('click', () => {
+        const w = plansza.przyjmijSztorm();
+        if ('odmowa' in w) { wiadomosc = w.odmowa; odswiez(); return; }
+        const s = w.sztorm;
+        const kawalki = [...s.powody];
+        if (s.dublony) { swiat.dodajDublony(s.dublony); kawalki.push(`${s.dublony} dublonów`); }
+        if (s.cofniecie) kawalki.push(`cofnięty o ${s.cofniecie} pola`);
+        if (s.uszkodzenie) {
+          const zlamana = swiat.uszkodz();
+          kawalki.push(zlamana ? `⚡ ${zlamana.nazwa} połamana — jej liczby nie działają, póki jej nie naprawisz` : 'na pokładzie nie było czego złamać');
+        }
+        if (s.silaNastepnej) { swiat.doStolu(s.silaNastepnej); kawalki.push(`+${s.silaNastepnej} do siły następnej karty przy stole`); }
+        wiadomosc = kawalki.join(' · ');
+        odswiez();
+      });
+      lista.appendChild(przyjmij);
+
+      const maSwiatlo = swiat.swiatlo() > 0;
+      if (stan.uciszenia > 0 || maSwiatlo) {
+        const ucisz = document.createElement('button');
+        ucisz.type = 'button';
+        ucisz.className = 'wybor ucisz';
+        ucisz.textContent = stan.uciszenia > 0 ? '⚪ Ucisz sztorm (z karty)' : '⚪ Ucisz sztorm (1 Światło)';
+        ucisz.addEventListener('click', () => {
+          const w = plansza.uciszSztorm(swiat.swiatlo() > 0);
+          if ('odmowa' in w) { wiadomosc = w.odmowa; odswiez(); return; }
+          // ⚠️ Światło wydaje się TYLKO wtedy, gdy nie było darmowego uciszenia z karty.
+          if (!w.zaKarte) swiat.dodajSwiatlo(-1);
+          wiadomosc = w.zaKarte
+            ? 'Aksamitne Wspomnienie ucisza sztorm — Światła nie wydajesz.'
+            : 'Jeden punkt Światła i sztorm milknie. Tu już cicho do końca wizyty.';
+          odswiez();
+        });
+        lista.appendChild(ucisz);
+      } else {
+        // ⚠️ Mówimy, CZEGO brakuje, zamiast pokazywać przycisk, który odmówi po kliknięciu.
+        const brak = document.createElement('p');
+        brak.className = 'wiadomosc';
+        brak.textContent = 'Sztorm ucisza tylko Światło — a Światło rodzi się z ciszy przy stole.';
+        element.appendChild(brak);
+      }
+      element.appendChild(lista);
+      return;
     }
 
     if (!stan.koniec) {

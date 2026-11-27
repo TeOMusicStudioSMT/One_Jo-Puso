@@ -69,19 +69,21 @@ Kod zna **kod efektu**, nie zdanie o nim. Dopisujesz efekt? Najpierw do `EFEKTY`
 kodu, który go wykonuje — w tej kolejności. `dziala: false` znaczy: karta wchodzi do gry, ale efekt
 jeszcze śpi, i gra mówi to w konsoli przy starcie, zamiast udawać.
 
-**Stół:** `cancel_round` ✅ · `peek_enemy_card` ✅ · `any_element` ✅ · `strip_element_bonus` ✅ ·
-`strip_special_effect` ✅ · `hand_plus_1` ✅ · `next_card_plus_1` ✅ · `draw_resource_on_win` ✅ ·
-`dublony_20_on_silence` ✅ · `cancel_round_light_1` · `clear_anal_shiza` · `peaceful_trade_and_map_piece` ·
-`see_3_and_swap` · `refresh_discarded_1` · `equalize_hand` · `pure_power_and_draw` · `extra_card_on_peace`
+**Stół:** `cancel_round` ✅ · `cancel_round_light_1` ✅ · `clear_anal_shiza` ✅ · `peek_enemy_card` ✅ ·
+`any_element` ✅ · `strip_element_bonus` ✅ · `strip_special_effect` ✅ · `hand_plus_1` ✅ ·
+`next_card_plus_1` ✅ · `draw_resource_on_win` ✅ · `dublony_20_on_silence` ✅ ·
+`peaceful_trade_and_map_piece` · `see_3_and_swap` · `refresh_discarded_1` · `equalize_hand` ·
+`pure_power_and_draw` · `extra_card_on_peace`
 
 **Wyspa:** `dice_bonus_1` ✅ · `extra_move` ✅ · `double_market_gain` ✅ · `dice_bonus_1_and_fog_2` ✅ ·
-`repair_and_extra_move` · `free_mooring` · `jump_to_port` · `negative_to_bonus_2` · `no_backtrack_1_turn` ·
-`ignore_negative_fields` · `choose_board_direction`
+`repair_and_extra_move` ✅ · `negative_to_bonus_2` ✅ · `no_backtrack_1_turn` ✅ ·
+`ignore_negative_fields` ✅ · `free_mooring` · `jump_to_port` · `choose_board_direction`
 
 **Morze:** `reveal_fog_1` ✅ · `reveal_fog_2_on_win` ✅ · `reveal_island_secret` ✅ · `quantum_tunnel`
 
-✅ = gra naprawdę to wykonuje (**16 z 32**, stan 2026-11-27). Reszta czeka na mechaniki, których
-jeszcze nie ma: Światło, Sztorm, cofanie się po pierścieniu, dobieranie z talii, opłata za cumowanie.
+✅ = gra naprawdę to wykonuje (**22 z 32**, stan 2026-11-27, fala 2). Dziesięć śpiących czeka na
+mechaniki, których wciąż nie ma: dobieranie z talii i stos odrzuconych, opłata za cumowanie,
+skok po pierścieniu, wybór kierunku, mapa Jo-Puso i tunel między wyspami.
 
 ### Co znaczy „działa" przy każdym z nich
 
@@ -93,6 +95,28 @@ jeszcze nie ma: Światło, Sztorm, cofanie się po pierścieniu, dobieranie z ta
 - Premie wychodzące poza stół (kości, mgła, Targ) wykonują się **przy zamknięciu stołu** i zużywają
   się **raz**, na najbliższej wizycie na wyspie. Karta ma działać raz, nie być stałą premią.
 - `reveal_fog_*` odkrywa **dalej, niż sięga wzrok** — inaczej karta nie odkrywałaby ani jednego kafelka.
+- `cancel_round_light_1` i `clear_anal_shiza` robią ciszę **z efektu**, nie z żywiołu — i dlatego
+  `strip_special_effect` potrafi je zdjąć. Ciszy z ŻYWIOŁU karty nie zdejmuje nic.
+- Tarcze na sztorm (`no_backtrack_1_turn`, `ignore_negative_fields`, `negative_to_bonus_2`,
+  `clear_anal_shiza`) **nie zużywają się na spokojnej wyspie** — czekają na sztorm, a nie na wizytę.
+  Premia do kości i podwójny Targ dalej zużywają się na najbliższej wizycie.
+
+## 🌪️ Sztorm i ⚪ Światło (fala 2)
+
+Na pierścieniu każdej wyspy stoją **dwa pola Sztormu**. Sztorm **nie wykonuje się sam** — staje nad
+polem i czeka, bo pole, które samo zabiera, nie jest polem, tylko podatkiem. Póki czeka, nie ma
+następnego rzutu, a wizyta się nie kończy.
+
+Przyjęty sztorm robi trzy rzeczy naraz: **zabiera 5–20 dublonów**, **cofa pionek o 2–4 pola**
+(pole, na które Cię zdmuchnął, nic nie daje — sztorm nie wręcza prezentów) i **łamie jedną kartę na
+pokładzie** — tę najbardziej wystawioną, czyli dającą najwięcej na morzu. Połamana karta leży dalej
+na pokładzie, ale **nie liczy się ani jedną liczbą**: prędkość spada, widać mniej. Naprawia ją
+`repair_and_extra_move`. Liczby sztormu idą z ziarna wyspy, więc ta sama wyspa ma ten sam sztorm.
+
+**Światło** to jedyna waluta, której nie zdobywa się wygrywaniem: rodzi się tam, gdzie starcie
+przestało być starciem — z Owocu na morzu (`żywa cisza`) i z karty `cancel_round_light_1`.
+Jeden punkt **ucisza sztorm**: pole milknie do końca wizyty, nic nie tracisz i nie cofasz się.
+Wyspa tego nie pamięta — przy następnym przybiciu sztorm wraca.
 
 ## Jak paczka trafia do gracza
 

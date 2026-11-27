@@ -80,4 +80,34 @@ const znalezieni = new Set();
 for (let i = 0; i < 24; i++) { const k = ktoNaWyspie(i, rada); if (k) znalezieni.add(k.id); }
 assert.equal(znalezieni.size, rada.length, 'każdy z Rady ma swoją wyspę');
 
+
+// 🌪️⚡ SZTORM ŁAMIE POKŁAD — i połamana karta przestaje liczyć się JAKĄKOLWIEK liczbą
+const zagiel = (id, nazwa, predkosc) => ({ id, rodzaj: 'ekwipunek', nazwa, opis: '', rzadkosc: 'zwykla', pakiet: 'start', naMorzu: { predkosc } });
+const t3 = utworzTalie([zagiel('maly-zagiel', 'Mały Żagiel', 1), zagiel('wielki-zagiel', 'Wielki Żagiel', 3)], 1);
+t3.zaladuj('maly-zagiel');
+t3.zaladuj('wielki-zagiel');
+assert.equal(t3.bonusy().predkosc, 4);
+// sztorm bierze to, co NAJBARDZIEJ WYSTAWIONE, a nie pierwsze z brzegu — to da się przewidzieć
+assert.equal(t3.uszkodz().id, 'wielki-zagiel');
+assert.equal(t3.uszkodzona('wielki-zagiel'), true);
+assert.equal(t3.bonusy().predkosc, 1, 'połamany żagiel nie pcha statku');
+assert.equal(t3.uszkodz().id, 'maly-zagiel', 'drugi sztorm bierze to, co zostało');
+assert.equal(t3.uszkodz(), null, 'sztorm nie łamie tej samej karty dwa razy');
+assert.equal(t3.bonusy().predkosc, 0);
+
+// uszkodzenie zostaje przy KARCIE, nie przy koi: plecak nie jest warsztatem
+t3.zdejmij('wielki-zagiel');
+assert.equal(t3.uszkodzona('wielki-zagiel'), true);
+t3.zaladuj('wielki-zagiel');
+assert.equal(t3.bonusy().predkosc, 0, 'ponowne załadowanie nic nie naprawia');
+assert.equal(t3.napraw('wielki-zagiel').id, 'wielki-zagiel');
+assert.equal(t3.bonusy().predkosc, 3, 'naprawiona karta znowu liczy');
+assert.equal(t3.napraw('wielki-zagiel'), null, 'nie ma czego naprawiać drugi raz');
+assert.equal(t3.napraw().id, 'maly-zagiel', 'naprawa bez wskazania bierze pierwszą połamaną');
+
+// karta, która na morzu nic nie daje, nie jest dla sztormu celem — nie ma w niej czego zepsuć
+const t4 = utworzTalie([{ id: 'sama-sila', rodzaj: 'ekwipunek', nazwa: 'Sama Siła', opis: '', rzadkosc: 'zwykla', pakiet: 'start', przyStole: { sila: 3 } }], 1);
+t4.zaladuj('sama-sila');
+assert.equal(t4.uszkodz(), null);
+
 console.log('karty: wszystkie sprawdzenia przeszły');

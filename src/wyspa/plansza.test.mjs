@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { przyjmijKarty } from '../karty/model.ts';
-import { ulozPierscien, utworzPlansze, cenaBudynku, POL_W_PIERSCIENIU, RZUTY_NA_WIZYTE, KOSCI, SCIAN } from './plansza.ts';
+import { ulozPierscien, utworzPlansze, cenaBudynku, POL_W_PIERSCIENIU, RZUTY_NA_WIZYTE, KOSCI, SCIAN, SZTORM } from './plansza.ts';
 import budynki from '../dane/karty-budynki.json' with { type: 'json' };
 import obce from '../dane/karty-obce.json' with { type: 'json' };
 
@@ -116,5 +116,112 @@ const t1 = zTargiem.rzuc().rzut.skutek;
 assert.equal(t1.bezOddania, true);
 assert.ok(t1.opis.includes('nic nie oddajesz'));
 assert.ok(!zTargiem.rzuc().rzut.skutek.bezOddania, 'drugi Targ już normalny');
+
+
+// 🌪️ SZTORM: dwa na pierścień, każdy z liczbami z ziarna
+const sztormy = p1.filter((p) => p.rodzaj === 'sztorm');
+assert.equal(sztormy.length, 2);
+for (const s of sztormy) {
+  assert.ok(s.koszt >= SZTORM.koszt[0] && s.koszt <= SZTORM.koszt[1], `koszt poza widełkami: ${s.koszt}`);
+  assert.ok(s.cofnij >= SZTORM.cofnij[0] && s.cofnij <= SZTORM.cofnij[1], `cofnięcie poza widełkami: ${s.cofnij}`);
+}
+
+/** Pierścień, w którym pole nr 2 to sztorm — przy los()=0 pionek staje dokładnie na nim. */
+const zeSztormem = (zeStolu = {}, rzutow = 3) => {
+  const pola = Array.from({ length: POL_W_PIERSCIENIU }, (_, nr) => ({ nr, rodzaj: 'cisza' }));
+  pola[0] = { nr: 0, rodzaj: 'start' };
+  pola[2] = { nr: 2, rodzaj: 'sztorm', koszt: 12, cofnij: 3 };
+  return utworzPlansze(pola, zasoby(), () => 0, rzutow, zeStolu);
+};
+
+// ⚠️ Sztorm NIE WYKONUJE SIĘ SAM: czeka na decyzję i blokuje następny rzut
+const burza = zeSztormem();
+const rs = burza.rzuc().rzut;
+assert.equal(rs.pole.rodzaj, 'sztorm');
+assert.deepEqual(rs.skutek.sztorm, { koszt: 12, cofnij: 3 });
+assert.equal(burza.stan().sztorm.nr, 2);
+assert.ok('odmowa' in burza.rzuc(), 'w burzy nie rzuca się kośćmi');
+
+// przyjęty sztorm: zabiera dublony, łamie kartę i cofa pionek DOOKOŁA pierścienia
+const w = burza.przyjmijSztorm();
+assert.deepEqual(w.sztorm.dublony, -12);
+assert.equal(w.sztorm.cofniecie, 3);
+assert.equal(w.sztorm.uszkodzenie, true);
+assert.equal(w.sztorm.silaNastepnej, 0);
+assert.equal(burza.stan().pionek, POL_W_PIERSCIENIU - 1, 'cofnięcie o 3 z pola 2 wychodzi na 15, nie na -1');
+assert.equal(burza.stan().sztorm, null);
+assert.ok('rzut' in burza.rzuc(), 'po decyzji kości znowu idą');
+assert.ok('odmowa' in burza.przyjmijSztorm(), 'nie ma drugiego sztormu do przyjęcia');
+
+// wizyta NIE KOŃCZY SIĘ, póki sztorm czeka — inaczej gra wypchnęłaby gracza na morze w burzy
+const jedenRzut = zeSztormem({}, 1);
+jedenRzut.rzuc();
+assert.equal(jedenRzut.stan().zostalo, 0);
+assert.equal(jedenRzut.stan().koniec, false, 'sztorm trzyma wizytę otwartą');
+jedenRzut.przyjmijSztorm();
+assert.equal(jedenRzut.stan().koniec, true);
+
+// ⚓ Kotwica Obecności · Aether: dublony idą, ale pionek STOI
+const bezCofania = zeSztormem({ bezCofania: 1 });
+bezCofania.rzuc();
+const bc = bezCofania.przyjmijSztorm().sztorm;
+assert.equal(bc.cofniecie, 0);
+assert.equal(bc.dublony, -12, 'kotwica trzyma pionek, nie sakiewkę');
+assert.ok(bc.powody.some((p) => p.includes('stoisz')));
+
+// ⚓ Kotwica Obecności · HArCNe: żadnych ujemnych liczb i żadnej połamanej karty
+const tarcza = zeSztormem({ ignorujUjemne: 1 });
+tarcza.rzuc();
+const tz = tarcza.przyjmijSztorm().sztorm;
+assert.equal(tz.dublony, 0);
+assert.equal(tz.uszkodzenie, false);
+assert.equal(tz.cofniecie, 3, 'tarcza zasłania liczby, nie wiatr');
+
+// 🍲 Kociołek Jadziuni · HArCNe: całe zdarzenie zamienia się w premię do siły
+const kociolek = zeSztormem({ ujemneNaPremie: 1 });
+kociolek.rzuc();
+const kc = kociolek.przyjmijSztorm().sztorm;
+assert.deepEqual([kc.dublony, kc.cofniecie, kc.uszkodzenie, kc.silaNastepnej], [0, 0, false, 2]);
+
+// tarcza zużywa się RAZ: drugi sztorm uderza już w gołe ręce
+const razJeden = zeSztormem({ ignorujUjemne: 1 });
+razJeden.rzuc();
+razJeden.przyjmijSztorm();
+razJeden.stan().pionek = 0;
+razJeden.rzuc();
+assert.equal(razJeden.przyjmijSztorm().sztorm.dublony, -12, 'druga burza nie ma już czym zasłonić');
+
+// 🛡️ Tarcza, której sztorm nie wypróbował, WRACA z wyspy — czeka na sztorm, nie na wizytę.
+// Zmierzone na ekranie: Kotwica Obecności ginęła na spokojnej wyspie i karta nie robiła nic.
+const spokojna = utworzPlansze(p1, zasoby(), () => 0.5, 1, { ignorujUjemne: 1, bezCofania: 1, uciszenieSztormu: 1, ujemneNaPremie: 1 });
+spokojna.rzuc();
+assert.deepEqual(spokojna.tarcze(), { ignorujUjemne: 1, bezCofania: 1, uciszenieSztormu: 1, ujemneNaPremie: 1 });
+const zuzyta = zeSztormem({ ignorujUjemne: 1 });
+zuzyta.rzuc();
+zuzyta.przyjmijSztorm();
+assert.equal(zuzyta.tarcze().ignorujUjemne, 0, 'tarcza użyta przez sztorm już nie wraca');
+
+// ⚪ ŚWIATŁO ucisza sztorm — i nic innego tego nie potrafi
+const bezSwiatla = zeSztormem();
+bezSwiatla.rzuc();
+const odmowa = bezSwiatla.uciszSztorm(false);
+assert.ok('odmowa' in odmowa && odmowa.odmowa.includes('Światło'));
+assert.ok(bezSwiatla.stan().sztorm, 'odmowa nie rozwiązuje burzy po cichu');
+assert.deepEqual(bezSwiatla.uciszSztorm(true), { zaKarte: false }, 'punkt Światła ucisza');
+assert.equal(bezSwiatla.stan().sztorm, null);
+
+// pole uciszone MILCZY do końca wizyty — ale wyspa tego nie pamięta (pierścień układa się od nowa)
+bezSwiatla.stan().pionek = 0;
+const znowu = bezSwiatla.rzuc().rzut;
+assert.equal(znowu.pole.rodzaj, 'sztorm');
+assert.equal(znowu.skutek.sztorm, null);
+assert.ok(znowu.skutek.opis.includes('cicho'));
+assert.equal(bezSwiatla.stan().sztorm, null, 'uciszone pole nie zatrzymuje już nikogo');
+
+// 🤫 Aksamitne Wspomnienie płaci za uciszenie ZA GRACZA — Światła nie ubywa
+const zKarty = zeSztormem({ uciszenieSztormu: 1 });
+zKarty.rzuc();
+assert.deepEqual(zKarty.uciszSztorm(false), { zaKarte: true });
+assert.equal(zKarty.stan().uciszenia, 0, 'uciszenie z karty zużywa się raz');
 
 console.log('plansza: wszystkie sprawdzenia przeszły');

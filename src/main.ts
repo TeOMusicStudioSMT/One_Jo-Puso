@@ -185,7 +185,10 @@ const oknoStolu = utworzOknoStolu();
 const ograne = new Set<string>();
 // 🎴→🏝️ Co stół wyniósł poza stół i czeka na najbliższą wyspę. Zużywa się przy wizycie,
 // nie leży w nieskończoność — karta ma działać raz, a nie być stałą premią.
-const zeStolu = { rzutKostka: 0, podwojnyTarg: 0, dodatkowyRuch: 0 };
+const zeStolu = { rzutKostka: 0, podwojnyTarg: 0, dodatkowyRuch: 0, uciszenieSztormu: 0, bezCofania: 0, ignorujUjemne: 0, ujemneNaPremie: 0 };
+// 🏝️→🎴 ...i w drugą stronę: co wyspa odnosi do stołu. Dziś jedno — kara ze sztormu zamieniona
+// przez Kociołek Jadziuni w siłę następnej karty.
+const naStol = { silaNastepnej: 0 };
 
 /** Najbliższa załoga, z którą da się usiąść do kart: nierozbrojona, nieograna i w zasięgu. */
 function zalogaDoStolu(zasieg = 12) {
@@ -207,8 +210,11 @@ function otworzStol(): string {
   const moja = [...talia.stan.pokład, ...talia.stan.plecak].filter(doStolu);
   if (!moja.length) return 'nie masz czym grać';
   const nazwa = `załoga ${z.id}`;
-  const stol = utworzStol(moja, rekaObcych(pulaObcych, z.id));
+  // ⚪ Premia przyniesiona z wyspy wchodzi do stołu i tu się zużywa — nie wraca na następny.
+  const stol = utworzStol(moja, rekaObcych(pulaObcych, z.id), Math.random, { silaNastepnej: naStol.silaNastepnej });
+  // ⚠️ Zużywamy ją dopiero wtedy, gdy stół NAPRAWDĘ staje. Stół, którego nie ma, nie bierze premii.
   if (!stol.stan().rekaPrzeciwnika.length) return 'oni nie mają czym grać';
+  naStol.silaNastepnej = 0;
   ograne.add(z.id);
   oknoStolu.otworz(stol, nazwa, ({ zwyciezca, stawka }) => {
     if (stawka?.od === 'przeciwnik') talia.dodaj(stawka.karta);
@@ -223,16 +229,36 @@ function otworzStol(): string {
       const w = wyspy.lista.find((x) => !x.odkryta);
       if (w) siatka.odkryj(w.x, w.z, Math.ceil(w.promien) + 1);
     }
+    // ⚪ Światło dochodzi od razu — nie czeka na wyspę, bo nie jest premią do kości, tylko walutą.
+    if (p.swiatlo) window.__gra.swiatlo += p.swiatlo;
+    // ⚡ Naprawa też dzieje się teraz: połamany żagiel ma znowu liczyć, zanim gracz wypłynie.
+    const naprawione: string[] = [];
+    for (let i = 0; i < p.naprawa; i++) {
+      const k = talia.napraw();
+      if (k) naprawione.push(k.nazwa);
+    }
     zeStolu.rzutKostka += p.rzutKostka;
     zeStolu.podwojnyTarg += p.podwojnyTarg;
     zeStolu.dodatkowyRuch += p.dodatkowyRuch;
+    zeStolu.uciszenieSztormu += p.uciszenieSztormu;
+    zeStolu.bezCofania += p.bezCofania;
+    zeStolu.ignorujUjemne += p.ignorujUjemne;
+    zeStolu.ujemneNaPremie += p.ujemneNaPremie;
     const wyniesione = [
       p.dublony ? `+${p.dublony} dublonów` : '',
+      p.swiatlo ? `+${p.swiatlo} Światła` : '',
       p.mgla ? `mgła −${p.mgla}` : '',
       p.sekretWyspy ? 'sekret wyspy' : '',
       p.rzutKostka ? `+${p.rzutKostka} do kości` : '',
       p.podwojnyTarg ? 'podwójny Targ' : '',
       p.dodatkowyRuch ? `+${p.dodatkowyRuch} rzut` : '',
+      p.uciszenieSztormu ? `uciszenie sztormu x${p.uciszenieSztormu}` : '',
+      p.bezCofania ? 'sztorm Cię nie cofnie' : '',
+      p.ignorujUjemne ? 'sztorm nic nie zabierze' : '',
+      p.ujemneNaPremie ? 'kara ze sztormu → +2 siły' : '',
+      naprawione.length ? `naprawione: ${naprawione.join(', ')}` : '',
+      // ⚠️ Naprawa, która nie miała czego naprawić, mówi to wprost — zamiast milczeć jak sukces.
+      p.naprawa && !naprawione.length ? 'nic nie było połamane' : '',
     ].filter(Boolean).join(' · ');
     poZmianieTalii();
     hud.dataset.stol = `${nazwa}: ${zwyciezca ?? 'cisza'}${wyniesione ? ` — ${wyniesione}` : ''}`;
@@ -268,6 +294,11 @@ const swiatPlanszy: SwiatPlanszy = {
   postaw: (k) => { postawione.get(biezacaWyspa)?.add(k.id); },
   stoi: (id) => !!postawione.get(biezacaWyspa)?.has(id),
   zabierz: (id) => { zabrane.add(id); },
+  swiatlo: () => window.__gra.swiatlo,
+  dodajSwiatlo: (n) => { window.__gra.swiatlo = Math.max(0, window.__gra.swiatlo + n); },
+  // 🌪️ Sztorm łamie kartę NA POKŁADZIE — i od razu widać to na prędkości i na tym, ile widać.
+  uszkodz: () => { const k = talia.uszkodz(); poZmianieTalii(); return k; },
+  doStolu: (sila) => { naStol.silaNastepnej += sila; },
 };
 
 function otworzPlansze(nr: number) {
@@ -290,11 +321,22 @@ function otworzPlansze(nr: number) {
 
   const kto = ktoNaWyspie(nr, pulaRady);
   // premie ze stołu zużywają się na TEJ wizycie — bierzemy je i zerujemy, żeby nie działały w kółko
-  const premieWizyty = { rzutKostka: zeStolu.rzutKostka, podwojnyTarg: zeStolu.podwojnyTarg };
+  const premieWizyty = {
+    rzutKostka: zeStolu.rzutKostka,
+    podwojnyTarg: zeStolu.podwojnyTarg,
+    uciszenieSztormu: zeStolu.uciszenieSztormu,
+    bezCofania: zeStolu.bezCofania,
+    ignorujUjemne: zeStolu.ignorujUjemne,
+    ujemneNaPremie: zeStolu.ujemneNaPremie,
+  };
   const rzutyZeStolu = zeStolu.dodatkowyRuch;
   zeStolu.rzutKostka = 0;
   zeStolu.podwojnyTarg = 0;
   zeStolu.dodatkowyRuch = 0;
+  zeStolu.uciszenieSztormu = 0;
+  zeStolu.bezCofania = 0;
+  zeStolu.ignorujUjemne = 0;
+  zeStolu.ujemneNaPremie = 0;
 
   const plansza = utworzPlansze(
     ulozPierscien(w.ziarno, !!kto && !zabrane.has(kto.id)),
@@ -310,6 +352,13 @@ function otworzPlansze(nr: number) {
     premieWizyty,
   );
   oknoPlanszy.otworz(plansza, `Wyspa ${nr + 1}${dziala.length ? ` · ${dziala.join(', ')}` : ''}`, swiatPlanszy, () => {
+    // 🛡️ Tarcze, których sztorm nie wypróbował, WRACAJĄ. Zmierzone na ekranie: Kotwica Obecności
+    // ginęła na spokojnej wyspie i karta nie robiła nic — a tarcza czeka na sztorm, nie na wizytę.
+    const t = plansza.tarcze();
+    zeStolu.uciszenieSztormu += t.uciszenieSztormu;
+    zeStolu.bezCofania += t.bezCofania;
+    zeStolu.ignorujUjemne += t.ignorujUjemne;
+    zeStolu.ujemneNaPremie += t.ujemneNaPremie;
     poZmianieTalii();
     hud.dataset.wyspa = `wizyta na wyspie ${nr + 1} skończona`;
   });
@@ -351,7 +400,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (trafienia.length) cel = trafienia[0].point.clone();
 });
 
-window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0, doStolu: false, spotkani: 0, dublony: 0, paczki: 0 };
+window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0, doStolu: false, spotkani: 0, dublony: 0, paczki: 0, swiatlo: 0, uszkodzone: 0 };
 
 // 🧪 Tylko w trybie dewelopera: ustaw kurs z konsoli albo z testu (puppeteer nie ma jak kliknąć w morze).
 // W zbudowanej grze tego nie ma — `import.meta.env.DEV` wycina blok przy budowaniu.
@@ -380,8 +429,30 @@ if (import.meta.env.DEV) {
     stol: () => otworzStol(),
     wyspa: (nr: number) => { naLadzie.add(nr); otworzPlansze(nr); },
     paczka: () => dajPaczke('Próba przy stole Klaudiusza.'),
+    // 🧪 Konkretne odbicie z paczki dnia — tą samą drogą, którą karta wchodzi z paczki (`doKarty`),
+    // żeby dało się sprawdzić JEDEN efekt bez losowania paczek do rana.
+    zPaczki: (id: string, rzadkosc: string) => {
+      if (!pakietDnia) return 'paczka dnia odrzucona';
+      const k = pakietDnia.cards.find((c) => c.id === id);
+      if (!k) return `nie ma karty ${id}`;
+      const karta = doKarty(k, rzadkosc as Karta['rzadkosc'], pakietDnia.dzien);
+      if (!karta) return `nie ma odbicia ${rzadkosc}`;
+      talia.dodaj(karta);
+      poZmianieTalii();
+      return karta.nazwa;
+    },
     stosDubli: () => Object.fromEntries(stosDubli),
-    zeStolu: () => ({ ...zeStolu }),
+    zeStolu: () => ({ ...zeStolu, naStol: { ...naStol } }),
+    uszkodzone: () => [...talia.stan.uszkodzone],
+    napraw: () => talia.napraw()?.nazwa ?? null,
+    // 🧪 Układ pierścienia wyspy BEZ wchodzenia na nią — ziarno jest stałe, więc to tylko podejrzenie
+    // tego, co i tak tam jest. Kości dalej są losowe: niczego tu nie ustawiamy pod wynik.
+    pierscien: (nr: number) => {
+      const w = wyspy.lista[nr];
+      if (!w) return null;
+      const kto = ktoNaWyspie(nr, pulaRady);
+      return ulozPierscien(w.ziarno, !!kto && !zabrane.has(kto.id)).map((p) => `${p.nr}:${p.rodzaj}`);
+    },
     stan: () => ({
       pokład: talia.stan.pokład.map((k) => k.id),
       plecak: talia.stan.plecak.map((k) => k.id),
@@ -463,7 +534,13 @@ function petla(teraz: number) {
   const wysp = wyspy.ileOdslonietych();
   if (wysp > odslonietychBylo) { odslonietychBylo = wysp; dajPaczke('Za odkrycie nowej wyspy.'); }
   const cichych = obce.ileRozbrojonych();
-  if (cichych > rozbrojonychBylo) { rozbrojonychBylo = cichych; dajPaczke('Za spotkanie rozwiązane bez walki.'); }
+  if (cichych > rozbrojonychBylo) {
+    // ⚪ Żywa cisza daje ŚWIATŁO. To jedyna waluta w tej grze, której nie zdobywa się wygrywaniem —
+    // rodzi się tam, gdzie starcie przestało być starciem. Potem ucisza sztorm na wyspie.
+    window.__gra.swiatlo += cichych - rozbrojonychBylo;
+    rozbrojonychBylo = cichych;
+    dajPaczke('Za spotkanie rozwiązane bez walki.');
+  }
 
   if (cel && statek.pozycja().distanceTo(cel) < 1) cel = null;
 
@@ -490,10 +567,13 @@ function petla(teraz: number) {
   window.__gra.promien = promien;
   window.__gra.maksPredkosc = statek.maks();
   window.__gra.koi = talia.stan.miejscZalogi + talia.bonusy().miejsceZalogi;
+  window.__gra.uszkodzone = talia.stan.uszkodzone.size;
   const doKart = zalogaDoStolu();
   hud.textContent = `Prędkość: ${v.toFixed(1)}/${statek.maks().toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6`
     + (cel ? '  ·  🎯 kurs' : '')
     + `  ·  💰 ${window.__gra.dublony}`
+    + `  ·  ⚪ ${window.__gra.swiatlo}`
+    + (window.__gra.uszkodzone ? `  ·  ⚡ ${window.__gra.uszkodzone} połamane` : '')
     + (doKart && !oknoStolu.otwarty() ? '  ·  🎴 T — stół karciany' : '');
   window.__gra.doStolu = !!doKart;
 

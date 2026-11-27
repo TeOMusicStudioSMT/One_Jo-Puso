@@ -15,6 +15,11 @@ export interface StanTalii {
   /** Co jest na pokładzie i działa. */
   pokład: Karta[];
   miejscZalogi: number;
+  /**
+   * 🌪️ Karty POŁAMANE PRZEZ SZTORM. Leżą dalej na pokładzie, ale ich `naMorzu` się nie liczy —
+   * dziura w żaglu nie znika, bo płótno zostało na miejscu. Naprawa przywraca liczby.
+   */
+  uszkodzone: Set<string>;
 }
 
 export interface Talia {
@@ -24,19 +29,36 @@ export interface Talia {
   zdejmij(id: string): boolean;
   /** Karta odchodzi z talii na dobre (przegrana stawka przy stole). Zwraca tę, która odeszła. */
   usun(id: string): Karta | null;
-  /** Suma wszystkich `naMorzu` z pokładu. */
+  /** Suma wszystkich `naMorzu` z pokładu. Karty uszkodzone NIE liczą się. */
   bonusy(): Required<NaMorzu>;
   zaloga(): Karta[];
+  /**
+   * 🌪️ Sztorm łamie JEDNĄ kartę na pokładzie — tę najbardziej wystawioną, czyli dającą najwięcej
+   * na morzu. Zwraca połamaną kartę albo null, gdy na pokładzie nie ma czego zepsuć.
+   */
+  uszkodz(): Karta | null;
+  /** Naprawia kartę (bez `id` — pierwszą połamaną). Zwraca naprawioną albo null. */
+  napraw(id?: string): Karta | null;
+  uszkodzona(id: string): boolean;
 }
 
 const ZERO: Required<NaMorzu> = { promienOdkrycia: 0, predkosc: 0, miejsceZalogi: 0, zasiegOwocu: 0 };
 
 export function utworzTalie(start: Karta[], miejscZalogiBazowo = 1): Talia {
-  const stan: StanTalii = { plecak: [...start], pokład: [], miejscZalogi: miejscZalogiBazowo };
+  const stan: StanTalii = { plecak: [...start], pokład: [], miejscZalogi: miejscZalogiBazowo, uszkodzone: new Set() };
+
+  /** Ile ta karta daje na morzu w ogóle — po tym sztorm poznaje, co jest najbardziej wystawione. */
+  const waga = (k: Karta): number => {
+    const m = k.naMorzu ?? {};
+    return Math.abs(m.promienOdkrycia ?? 0) + Math.abs(m.predkosc ?? 0) + Math.abs(m.miejsceZalogi ?? 0) + Math.abs(m.zasiegOwocu ?? 0);
+  };
 
   const bonusy = (): Required<NaMorzu> => {
     const b = { ...ZERO };
     for (const k of stan.pokład) {
+      // ⚠️ Karta uszkodzona leży na pokładzie, ale nie liczy się ani jedną liczbą. Inaczej sztorm
+      // byłby tylko napisem: gracz nie czułby go na prędkości i na tym, ile widzi.
+      if (stan.uszkodzone.has(k.id)) continue;
       const m = k.naMorzu ?? {};
       b.promienOdkrycia += m.promienOdkrycia ?? 0;
       b.predkosc += m.predkosc ?? 0;
@@ -88,9 +110,26 @@ export function utworzTalie(start: Karta[], miejscZalogiBazowo = 1): Talia {
       // po cichu do plecaka, nie jest stawką i nikt nigdy niczym nie ryzykuje.
       for (const gdzie of [stan.pokład, stan.plecak]) {
         const i = gdzie.findIndex((x) => x.id === id);
-        if (i >= 0) return gdzie.splice(i, 1)[0];
+        if (i >= 0) { stan.uszkodzone.delete(id); return gdzie.splice(i, 1)[0]; }
       }
       return null;
+    },
+    uszkodzona: (id) => stan.uszkodzone.has(id),
+    uszkodz() {
+      // 🌪️ Sztorm nie wybiera po cichu: bierze kartę, która daje NAJWIĘCEJ na morzu. Dzięki temu
+      // da się przewidzieć, co się stanie, i da się to sprawdzić testem.
+      const sprawne = stan.pokład.filter((k) => !stan.uszkodzone.has(k.id) && waga(k) > 0);
+      if (!sprawne.length) return null;
+      const ofiara = sprawne.reduce((a, b) => (waga(b) > waga(a) ? b : a));
+      stan.uszkodzone.add(ofiara.id);
+      return ofiara;
+    },
+    napraw(id) {
+      // ⚠️ Uszkodzenie zostaje przy KARCIE, nie przy koi: zdjęcie jej do plecaka nic nie naprawia.
+      const cel = id ?? [...stan.pokład, ...stan.plecak].find((k) => stan.uszkodzone.has(k.id))?.id;
+      if (!cel || !stan.uszkodzone.has(cel)) return null;
+      stan.uszkodzone.delete(cel);
+      return [...stan.pokład, ...stan.plecak].find((k) => k.id === cel) ?? null;
     },
   };
 }

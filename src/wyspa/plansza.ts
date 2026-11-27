@@ -13,10 +13,14 @@
  *
  * Wizyta to `RZUTY_NA_WIZYTE` rzutów. Potem wraca się na morze. Budynki ZOSTAJĄ na wyspie —
  * to jest cały powód, żeby tu jeszcze kiedyś przypłynąć.
+ *
+ * 🌪️ SZTORM NIE WYKONUJE SIĘ SAM. Staje nad polem i czeka na decyzję: przyjmij albo ucisz Światłem.
+ * Póki czeka, nie ma rzutu i nie ma końca wizyty — gra nie wypycha na morze człowieka, który stoi
+ * w burzy. To JEDYNE pole z wyborem bez przycisku „weź": obie drogi coś kosztują.
  */
 import type { Karta, Rzadkosc } from '../karty/model.ts';
 
-export const RODZAJE_POL = ['start', 'cisza', 'wrak', 'port', 'targ', 'spotkanie'] as const;
+export const RODZAJE_POL = ['start', 'cisza', 'wrak', 'port', 'targ', 'spotkanie', 'sztorm'] as const;
 export type RodzajPola = (typeof RODZAJE_POL)[number];
 
 export const POL_W_PIERSCIENIU = 16;
@@ -26,11 +30,16 @@ export const SCIAN = 6;
 
 /** Ile czego w pierścieniu. `start` i `spotkanie` dokładamy osobno. */
 const SKLAD: { rodzaj: RodzajPola; ile: number }[] = [
-  { rodzaj: 'cisza', ile: 4 },
-  { rodzaj: 'wrak', ile: 4 },
+  { rodzaj: 'cisza', ile: 3 },
+  { rodzaj: 'wrak', ile: 3 },
   { rodzaj: 'port', ile: 3 },
   { rodzaj: 'targ', ile: 3 },
+  // 🌪️ Dwa sztormy na pierścień. Wyspa bez żadnego ryzyka jest tylko automatem do dublonów.
+  { rodzaj: 'sztorm', ile: 2 },
 ];
+
+/** Widełki sztormu — ile kosztuje i o ile cofa. Z ziarna wyspy, więc za każdym razem tyle samo. */
+export const SZTORM = { koszt: [5, 20], cofnij: [2, 4] } as const;
 
 /**
  * Ile kosztuje postawienie budynku. Cena idzie z RZADKOŚCI, nie z pliku karty: dzięki temu pakiet
@@ -44,6 +53,11 @@ export interface Pole {
   rodzaj: RodzajPola;
   /** Ile dublonów daje wrak TEGO pola — z ziarna, więc za każdym razem tyle samo. */
   dublony?: number;
+  /** 🌪️ Sztorm: ile dublonów zabiera i o ile pól cofa pionek. */
+  koszt?: number;
+  cofnij?: number;
+  /** ⚪ Uciszone Światłem — do końca TEJ wizyty. Wyspa tego nie pamięta: sztorm wraca. */
+  uciszony?: boolean;
 }
 
 export interface Skutek {
@@ -59,6 +73,39 @@ export interface Skutek {
   wymiana?: { za: Karta } | null;
   /** Fala Pływu podwaja zysk z Targu: towar bierzesz, a swojej karty NIE oddajesz. */
   bezOddania?: boolean;
+  /**
+   * 🌪️ Sztorm CZEKA NA DECYZJĘ. Pole nie zabiera samo — gracz przyjmuje sztorm albo ucisza go
+   * Światłem. Pole, które samo zabiera, nie jest polem, tylko podatkiem.
+   */
+  sztorm?: { koszt: number; cofnij: number } | null;
+}
+
+/** Co sztorm NAPRAWDĘ zrobił, gdy gracz go przyjął. Wykonuje to gra — plansza tylko liczy. */
+export interface SkutekSztormu {
+  /** Dublony do odjęcia (liczba ujemna albo 0, gdy karta zasłoniła). */
+  dublony: number;
+  /** O ile pól cofnięto pionek (0 = ani o jedno). */
+  cofniecie: number;
+  /** Czy sztorm łamie jedną kartę na pokładzie. */
+  uszkodzenie: boolean;
+  /** Premia do siły następnej karty przy stole (Kociołek Jadziuni zamienia karę w siłę). */
+  silaNastepnej: number;
+  /** Co zadziałało — dokładnie to, co gracz ma prawo przeczytać. */
+  powody: string[];
+}
+
+/** Co gracz przyniósł do wizyty ze stołu. Każda z tych rzeczy zużywa się RAZ. */
+export interface PremieWizyty {
+  rzutKostka?: number;
+  podwojnyTarg?: number;
+  /** Ile razy można uciszyć sztorm bez Światła. */
+  uciszenieSztormu?: number;
+  /** Ile razy sztorm nie cofnie pionka. */
+  bezCofania?: number;
+  /** Ile razy sztorm nie zabierze dublonów i nie złamie karty. */
+  ignorujUjemne?: number;
+  /** Ile razy kara ze sztormu zamieni się w premię do siły. */
+  ujemneNaPremie?: number;
 }
 
 export interface Rzut {
@@ -79,12 +126,29 @@ export interface StanPlanszy {
   /** Ile rzutów zostało w tej wizycie. */
   zostalo: number;
   koniec: boolean;
+  /** 🌪️ Sztorm, który czeka na decyzję. Póki czeka, nie ma następnego rzutu. */
+  sztorm: Pole | null;
+  /** Ile darmowych uciszeń ze stołu jeszcze zostało. */
+  uciszenia: number;
 }
 
 export interface Plansza {
   stan(): StanPlanszy;
   /** Rzut kośćmi. Zwraca rzut albo powód odmowy. */
   rzuc(): { rzut: Rzut } | { odmowa: string };
+  /** 🌪️ Przyjmij sztorm: policz, co zabiera, i cofnij pionek. Wykonanie należy do gry. */
+  przyjmijSztorm(): { sztorm: SkutekSztormu } | { odmowa: string };
+  /**
+   * ⚪ Ucisz sztorm. Najpierw idzie darmowe uciszenie z karty, potem Światło gracza —
+   * `mamSwiatlo` mówi tylko, CZY je ma; sakiewki plansza nie trzyma.
+   */
+  uciszSztorm(mamSwiatlo: boolean): { zaKarte: boolean } | { odmowa: string };
+  /**
+   * Tarcze na sztorm, które PRZETRWAŁY tę wizytę. Premia do kości zużywa się na wizycie, bo dotyczy
+   * wizyty — tarcza dotyczy SZTORMU, więc wyspa bez sztormu nie ma prawa jej zabrać. Zmierzone na
+   * ekranie: Kotwica Obecności znikała na spokojnej wyspie i karta nie robiła nic.
+   */
+  tarcze(): Required<Omit<PremieWizyty, 'rzutKostka' | 'podwojnyTarg'>>;
 }
 
 /** FNV-1a — z napisu robi liczbę. */
@@ -131,6 +195,10 @@ export function ulozPierscien(ziarno: number | string, zeSpotkaniem: boolean): P
   for (const [i, rodzaj] of rodzaje.entries()) {
     const p: Pole = { nr: i + 1, rodzaj };
     if (rodzaj === 'wrak') p.dublony = 10 + Math.floor(los() * 21);   // 10–30
+    if (rodzaj === 'sztorm') {
+      p.koszt = SZTORM.koszt[0] + Math.floor(los() * (SZTORM.koszt[1] - SZTORM.koszt[0] + 1));
+      p.cofnij = SZTORM.cofnij[0] + Math.floor(los() * (SZTORM.cofnij[1] - SZTORM.cofnij[0] + 1));
+    }
     pola.push(p);
   }
   return pola;
@@ -155,12 +223,23 @@ export function utworzPlansze(
   los: () => number = Math.random,
   /** Ile rzutów ma ta wizyta — Warsztat Kotwiczny na wyspie dokłada swoje. */
   rzuty: number = RZUTY_NA_WIZYTE,
-  /** Co gracz przyniósł ze stołu: premie do kości i podwójny Targ. Każda zużywa się raz. */
-  zeStolu: { rzutKostka?: number; podwojnyTarg?: number } = {},
+  /** Co gracz przyniósł ze stołu: premie do kości, podwójny Targ i tarcze na sztorm. Każda raz. */
+  zeStolu: PremieWizyty = {},
 ): Plansza {
-  const stan: StanPlanszy = { pola, pionek: 0, rzuty: [], zostalo: Math.max(1, rzuty), koniec: false };
+  const stan: StanPlanszy = {
+    pola, pionek: 0, rzuty: [], zostalo: Math.max(1, rzuty), koniec: false,
+    sztorm: null, uciszenia: Math.max(0, zeStolu.uciszenieSztormu ?? 0),
+  };
   let premiaRzutu = Math.max(0, zeStolu.rzutKostka ?? 0);
   let podwojnyTarg = Math.max(0, zeStolu.podwojnyTarg ?? 0);
+  let bezCofania = Math.max(0, zeStolu.bezCofania ?? 0);
+  let ignorujUjemne = Math.max(0, zeStolu.ignorujUjemne ?? 0);
+  let ujemneNaPremie = Math.max(0, zeStolu.ujemneNaPremie ?? 0);
+
+  /** Wizyta kończy się, gdy nie ma już rzutów ANI sztormu czekającego na decyzję. */
+  function domknij() {
+    stan.koniec = stan.zostalo <= 0 && !stan.sztorm;
+  }
 
   function skutekPola(pole: Pole): Skutek {
     switch (pole.rodzaj) {
@@ -191,6 +270,17 @@ export function utworzPlansze(
         }
         return { rodzaj: 'targ', opis: `Targ: ${towar.nazwa} za kartę z plecaka.`, wymiana: { za: towar } };
       }
+      case 'sztorm': {
+        // ⚪ Pole uciszone Światłem przestaje być sztormem na resztę wizyty — i mówi to wprost.
+        if (pole.uciszony) return { rodzaj: 'sztorm', opis: 'Tu już cicho. Sztorm uciszony — nic się nie dzieje.', sztorm: null };
+        const koszt = pole.koszt ?? SZTORM.koszt[0];
+        const cofnij = pole.cofnij ?? SZTORM.cofnij[0];
+        return {
+          rodzaj: 'sztorm',
+          opis: `Sztorm: −${koszt} dublonów, cofa o ${cofnij} pola i łamie kartę na pokładzie.`,
+          sztorm: { koszt, cofnij },
+        };
+      }
       case 'start':
         return { rodzaj: 'start', opis: 'Pomost. Stąd się wychodzi i tu się wraca.' };
       default:
@@ -202,6 +292,8 @@ export function utworzPlansze(
     stan: () => stan,
     rzuc() {
       if (stan.koniec) return { odmowa: 'Wizyta skończona — czas na morze.' };
+      // ⚠️ Sztorm najpierw. Rzut ponad głową gracza, który stoi w burzy, zamiatałby sztorm pod dywan.
+      if (stan.sztorm) return { odmowa: 'Najpierw sztorm: przyjmij go albo ucisz.' };
       const kosci = Array.from({ length: KOSCI }, () => 1 + Math.floor(los() * SCIAN));
       // 🎲 Premia ze stołu dolicza się do SUMY, nie do oczek: kości mają pokazywać prawdę.
       const dodatek = premiaRzutu > 0 ? 1 : 0;
@@ -214,8 +306,61 @@ export function utworzPlansze(
       const rzut: Rzut = { kosci, suma, z, na, pole, skutek: skutekPola(pole), dodatek };
       stan.rzuty.push(rzut);
       stan.zostalo -= 1;
-      if (stan.zostalo <= 0) stan.koniec = true;
+      // 🌪️ Sztorm nie wykonuje się sam: staje nad polem i czeka, póki gracz nie zdecyduje.
+      if (rzut.skutek.sztorm) stan.sztorm = pole;
+      domknij();
       return { rzut };
+    },
+    przyjmijSztorm() {
+      const pole = stan.sztorm;
+      if (!pole) return { odmowa: 'Żaden sztorm nie czeka.' };
+      const koszt = pole.koszt ?? SZTORM.koszt[0];
+      const cofnij = pole.cofnij ?? SZTORM.cofnij[0];
+      const s: SkutekSztormu = { dublony: -koszt, cofniecie: cofnij, uszkodzenie: true, silaNastepnej: 0, powody: [] };
+
+      // ⚠️ Kociołek idzie PRZED Kotwicą: zamiana kary w premię jest dla gracza lepsza niż samo
+      // zasłonięcie, a przy obu kartach naraz gracz ma prawo dostać to, co lepsze.
+      if (ujemneNaPremie > 0) {
+        ujemneNaPremie -= 1;
+        s.dublony = 0;
+        s.uszkodzenie = false;
+        s.cofniecie = 0;
+        s.silaNastepnej = 2;
+        s.powody.push('Kociołek Jadziuni: całe zdarzenie zamienia się w premię.');
+      } else if (ignorujUjemne > 0) {
+        ignorujUjemne -= 1;
+        s.dublony = 0;
+        s.uszkodzenie = false;
+        s.powody.push('Kotwica Obecności: sztorm nie zabiera dublonów i nie łamie kart.');
+      }
+
+      if (s.cofniecie > 0 && bezCofania > 0) {
+        bezCofania -= 1;
+        s.cofniecie = 0;
+        s.powody.push('Kotwica Obecności: stoisz, gdzie stałeś — sztorm Cię nie cofa.');
+      }
+      if (s.cofniecie > 0) {
+        // 🌪️ Cofnięcie to SAMO cofnięcie: pole, na które sztorm Cię zdmuchnął, nic nie daje.
+        // Sztorm nie wręcza prezentów za to, że Cię przewrócił.
+        stan.pionek = ((stan.pionek - s.cofniecie) % pola.length + pola.length) % pola.length;
+      }
+      if (!s.powody.length) s.powody.push('Sztorm przeszedł przez pokład.');
+      stan.sztorm = null;
+      domknij();
+      return { sztorm: s };
+    },
+    tarcze: () => ({ uciszenieSztormu: stan.uciszenia, bezCofania, ignorujUjemne, ujemneNaPremie }),
+    uciszSztorm(mamSwiatlo) {
+      const pole = stan.sztorm;
+      if (!pole) return { odmowa: 'Żaden sztorm nie czeka.' };
+      const zaKarte = stan.uciszenia > 0;
+      if (!zaKarte && !mamSwiatlo) return { odmowa: 'Sztorm ucisza tylko Światło — a nie masz ani punktu.' };
+      if (zaKarte) stan.uciszenia -= 1;
+      // ⚪ Pole milczy do końca TEJ wizyty. Wyspa tego nie pamięta: następnym razem sztorm wraca.
+      pole.uciszony = true;
+      stan.sztorm = null;
+      domknij();
+      return { zaKarte };
     },
   };
 }

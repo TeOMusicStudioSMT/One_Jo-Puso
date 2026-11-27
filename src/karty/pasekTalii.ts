@@ -58,8 +58,12 @@ export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii
       img.addEventListener('error', () => { img.replaceWith(document.createTextNode(IKONY[k.rodzaj] ?? '🃏')); });
       ikona.appendChild(img);
     } else ikona.textContent = IKONY[k.rodzaj] ?? '🃏';
-    (b.querySelector('b') as HTMLElement).textContent = k.nazwa;
-    (b.querySelector('i') as HTMLElement).textContent = czymDziala(k);
+    // ⚡ Karta połamana przez sztorm leży dalej na pokładzie, ale nie liczy się ani jedną liczbą —
+    // i musi to być widać TUTAJ, bo inaczej gracz szuka w grze błędu, którego nie ma.
+    const zlamana = talia.uszkodzona(k.id);
+    if (zlamana) b.classList.add('uszkodzona');
+    (b.querySelector('b') as HTMLElement).textContent = `${zlamana ? '⚡ ' : ''}${k.nazwa}`;
+    (b.querySelector('i') as HTMLElement).textContent = zlamana ? `połamana sztormem — ${czymDziala(k)} nie działa` : czymDziala(k);
     (b.querySelector('.ruch') as HTMLElement).textContent = gdzie === 'pokład' ? '↓' : '↑';
     b.addEventListener('click', () => {
       if (gdzie === 'pokład') { talia.zdejmij(k.id); powod = ''; }

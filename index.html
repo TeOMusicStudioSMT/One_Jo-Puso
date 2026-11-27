@@ -38,6 +38,9 @@
         border-radius: 8px; text-align: left; cursor: pointer; font: inherit; color: #e6ecff;
         background: rgba(16,30,48,.72); border: 1px solid rgba(255,255,255,.08); }
       #talia .rzad:hover { border-color: rgba(255,194,77,.75); background: rgba(22,40,62,.92); }
+      /* ⚡ Karta połamana sztormem: leży na pokładzie, ale nie liczy się — i widać to od razu. */
+      #talia .rzad.uszkodzona { border-color: rgba(126,200,255,.5); border-style: dashed; opacity: .72; }
+      #talia .rzad.uszkodzona .tresc i { color: #7ec8ff; opacity: .9; }
       #talia .rzad .ikona { font-size: 14px; line-height: 1.2; flex: 0 0 auto; }
       #talia .rzad .ikona img { display: block; width: 34px; height: 34px; object-fit: cover; object-position: top center;
         border-radius: 6px; background: #0d1826; border: 1px solid rgba(255,255,255,.08); }
@@ -89,6 +92,11 @@
       #plansza .rzut.wrak { border-left: 3px solid #ffc24d; }
       #plansza .rzut.spotkanie { border-left: 3px solid #7ee08a; }
       #plansza .rzut.cisza { border-left: 3px solid #a89cff; }
+      /* 🌪️ Sztorm ma wyglądać na kłopot, a nie na kolejne pole. */
+      #plansza .pole.sztorm { border-color: rgba(126,200,255,.5); background: rgba(126,200,255,.08); }
+      #plansza .rzut.sztorm { border-left: 3px solid #7ec8ff; background: rgba(126,200,255,.1); }
+      #plansza .wybor.sztorm { color: #cfe8ff; background: rgba(20,38,60,.95); border-color: rgba(126,200,255,.55); }
+      #plansza .wybor.ucisz { color: #f2f6ff; background: rgba(40,40,70,.95); border-color: rgba(230,236,255,.6); }
       #plansza .wybory { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
       #plansza .wybor { padding: 7px 10px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 11.5px;
         color: #e6ecff; background: rgba(16,36,26,.9); border: 1px solid rgba(126,224,138,.35); }

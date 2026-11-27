@@ -29,6 +29,14 @@ export const PREMIA_PRZEWAGI = 2;
 /** Ile kart każda strona kładzie na stół w jednym starciu. */
 export const RUND = 3;
 
+/**
+ * 🤫 Efekty, przez które runda PRZESTAJE ISTNIEĆ — niezależnie od żywiołu karty.
+ * Rejestr efektów mieszka w `pakiet.ts`, ale WYKONUJE się tutaj: to jedno miejsce, w którym
+ * „Złota Pauza" przestaje być napisem. Taką ciszę `strip_special_effect` potrafi zdjąć —
+ * w odróżnieniu od ciszy z ŻYWIOŁU karty, której nie zdejmuje nic.
+ */
+export const ANULUJA_RUNDE = new Set(['cancel_round', 'cancel_round_light_1', 'clear_anal_shiza']);
+
 export type Strona = 'gracz' | 'przeciwnik';
 export type WynikRundy = Strona | 'cisza';
 
@@ -47,9 +55,18 @@ export interface Runda {
   powod: string;
 }
 
-/** Karta bez `przyStole` nie ma czym grać przy stole — i tak to mówi, zamiast wchodzić z siłą 0. */
+/**
+ * Czy tą kartą da się w ogóle zagrać przy stole.
+ *
+ * ⚠️ SIŁA 0 TO NIE „NIC". Zmierzone na ekranie: Aksamitne Wspomnienie — karta, przez którą runda
+ * przestaje istnieć — ma siłę 0 w KAŻDYM odbiciu i stary warunek (`sila > 0`) wyrzucał ją z ręki.
+ * Serce tej gry było nie do zagrania. Karta z siłą 0 wchodzi do ręki, jeśli jest ciszą albo nosi
+ * efekt: wtedy nie bije, ale ROBI coś. Pusta zera dalej nie ma po co siadać do stołu.
+ */
 export function doStolu(k: Karta): boolean {
-  return typeof k.przyStole?.sila === 'number' && k.przyStole.sila > 0;
+  const sila = k.przyStole?.sila;
+  if (typeof sila !== 'number') return false;
+  return sila > 0 || k.przyStole?.zywiol === 'cisza' || !!k.efekt;
 }
 
 const zywiol = (k: Karta): Zywiol | null => (k.przyStole?.zywiol as Zywiol | undefined) ?? null;
@@ -90,6 +107,10 @@ export function starcie(a: Karta, b: Karta, premiaA = 0, premiaB = 0): { wynik: 
   if (za === 'cisza' || zb === 'cisza') {
     return { wynik: 'cisza', gracz, przeciwnik, powod: 'cisza — to starcie przestało istnieć' };
   }
+  // ⏸️ Złota Pauza z EFEKTU: karta nie musi być ciszą, żeby ciszę zrobić. Tę da się zdjąć.
+  if ((mojA && ANULUJA_RUNDE.has(mojA)) || (mojB && ANULUJA_RUNDE.has(mojB))) {
+    return { wynik: 'cisza', gracz, przeciwnik, powod: 'Złota Pauza — runda przestała istnieć' };
+  }
   if (sa === sb) return { wynik: 'cisza', gracz, przeciwnik, powod: `równo (${sa}) — nikt nie bierze` };
   const wynik: Strona = sa > sb ? 'gracz' : 'przeciwnik';
   const premia = (wynik === 'gracz' ? przewagaA : przewagaB) ? ` (przewaga żywiołu +${PREMIA_PRZEWAGI})` : '';
@@ -112,6 +133,21 @@ export interface Premie {
   dodatkowyRuch: number;
   /** Czy najbliższy Targ ma dać podwójny zysk (bierzesz towar i zostawiasz sobie kartę). */
   podwojnyTarg: number;
+  /**
+   * ⚪ ŚWIATŁO — to, co zostaje po rundzie, która przestała istnieć. Nie bije i nie kupuje:
+   * ucisza sztorm na wyspie. Jedyna waluta w tej grze, której nie zdobywa się wygrywaniem.
+   */
+  swiatlo: number;
+  /** Ile razy można uciszyć sztorm BEZ Światła (Aksamitne Wspomnienie · HArCNe). */
+  uciszenieSztormu: number;
+  /** Przez ile tur na planszy sztorm nie cofa pionka (Kotwica Obecności · Aether). */
+  bezCofania: number;
+  /** Ile razy sztorm nie zabiera dublonów i nie łamie kart (Kotwica Obecności · HArCNe). */
+  ignorujUjemne: number;
+  /** Ile razy kara ze sztormu zamienia się w premię do siły (Kociołek Jadziuni · HArCNe). */
+  ujemneNaPremie: number;
+  /** Ile połamanych kart naprawić od razu (Iskra Flash Boba · 0.00G). */
+  naprawa: number;
 }
 
 export interface StanStolu {
@@ -160,7 +196,12 @@ export function wybierzBot(reka: Karta[], widzianeGracza: Karta[], los: () => nu
   return rowne[Math.min(rowne.length - 1, Math.floor(los() * rowne.length))];
 }
 
-export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: () => number = Math.random): Stol {
+/**
+ * `zWyspy` to premia, którą gracz przyniósł Z WYSPY do stołu — dziś jedna: kara ze sztormu
+ * zamieniona w siłę (`negative_to_bonus_2`). Droga działa w dwie strony: stół wynosi premie na
+ * wyspę, wyspa odnosi je do stołu.
+ */
+export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: () => number = Math.random, zWyspy: { silaNastepnej?: number } = {}): Stol {
   const stan: StanStolu = {
     rundy: [],
     rekaGracza: rekaGracza.filter(doStolu),
@@ -170,11 +211,14 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
     koniec: false,
     zwyciezca: null,
     premiaReki: 0,
-    premiaNastepnej: 0,
+    premiaNastepnej: Math.max(0, zWyspy.silaNastepnej ?? 0),
     podejrzana: null,
   };
 
-  const premie: Premie = { dublony: 0, rzutKostka: 0, mgla: 0, sekretWyspy: 0, dodatkowyRuch: 0, podwojnyTarg: 0 };
+  const premie: Premie = {
+    dublony: 0, rzutKostka: 0, mgla: 0, sekretWyspy: 0, dodatkowyRuch: 0, podwojnyTarg: 0,
+    swiatlo: 0, uciszenieSztormu: 0, bezCofania: 0, ignorujUjemne: 0, ujemneNaPremie: 0, naprawa: 0,
+  };
 
   /**
    * Co karta gracza zmienia POZA samym porównaniem sił. Czytamy kod efektu, nigdy nazwę karty —
@@ -195,6 +239,16 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
       case 'dublony_20_on_silence': if (wynik === 'cisza') premie.dublony += 20; break;
       case 'draw_resource_on_win': if (wynik === 'gracz') premie.dublony += 25; break;
       case 'reveal_fog_2_on_win': if (wynik === 'gracz') premie.mgla = Math.max(premie.mgla, 2); break;
+      // 🌪️⚪ FALA 2 — Sztorm i Światło.
+      // ⚠️ Światło rodzi się tylko z CISZY. Punkt za rundę, którą się wygrało, byłby nagrodą za
+      // przemoc — a Światło jest dokładnie tym, co zostaje, kiedy starcie przestaje być starciem.
+      // Obce załogi też dostają swój punkt (tak mówi Rada), ale nie mają go jeszcze gdzie liczyć.
+      case 'cancel_round_light_1': if (wynik === 'cisza') premie.swiatlo += 1; break;
+      case 'clear_anal_shiza': if (wynik === 'cisza') premie.uciszenieSztormu += 1; break;
+      case 'no_backtrack_1_turn': if (wynik === 'gracz') premie.bezCofania += 1; break;
+      case 'ignore_negative_fields': premie.ignorujUjemne += 1; break;
+      case 'negative_to_bonus_2': premie.ujemneNaPremie += 1; break;
+      case 'repair_and_extra_move': premie.naprawa += 1; premie.dodatkowyRuch += 1; break;
       default: break;
     }
   }

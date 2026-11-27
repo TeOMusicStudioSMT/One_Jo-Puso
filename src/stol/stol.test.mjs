@@ -136,6 +136,58 @@ assert.equal(luneta.stan().podejrzana, null, 'podgląd gaśnie po zagraniu');
 // stół bez żadnych efektów nie wynosi niczego — żadnych cichych premii
 const czysty = utworzStol([k('g1', 3, 'woda'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
 czysty.zagraj('g1'); czysty.zagraj('g2'); czysty.zagraj('g3');
-assert.deepEqual(czysty.premie(), { dublony: 0, rzutKostka: 0, mgla: 0, sekretWyspy: 0, dodatkowyRuch: 0, podwojnyTarg: 0 });
+assert.deepEqual(czysty.premie(), { dublony: 0, rzutKostka: 0, mgla: 0, sekretWyspy: 0, dodatkowyRuch: 0, podwojnyTarg: 0,
+  swiatlo: 0, uciszenieSztormu: 0, bezCofania: 0, ignorujUjemne: 0, ujemneNaPremie: 0, naprawa: 0 });
+
+
+// 🌪️⚪ FALA 2 — SZTORM I ŚWIATŁO
+
+// ⚠️ SIŁA 0 TO NIE „nic”: karta, która jest ciszą albo nosi efekt, WCHODZI do ręki.
+// Zmierzone na ekranie: Aksamitne Wspomnienie ma siłę 0 w każdym odbiciu i stary warunek
+// (sila > 0) wyrzucał je z ręki — serce tej gry było nie do zagrania.
+assert.equal(doStolu(k('owoc', 0, 'cisza')), true);
+assert.equal(doStolu(ke('pauza', 0, 'woda', 'cancel_round')), true);
+assert.equal(doStolu(k('zero', 0, 'woda')), false, 'samo zero nie ma po co siadać do stołu');
+
+// ⏸️ Złota Pauza z EFEKTU: karta nie musi BYĆ ciszą, żeby ciszę zrobić
+const pauza = utworzStol([ke('pauza', 3, 'woda', 'cancel_round_light_1'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 9, 'woda'), k('p2', 9, 'woda'), k('p3', 9, 'woda')], () => 0);
+assert.equal(pauza.zagraj('pauza').runda.wynik, 'cisza', 'efekt anuluje rundę, choć żywioł to woda');
+assert.equal(pauza.premie().swiatlo, 1, 'z ciszy zostaje Światło');
+
+// ...ale TĘ ciszę da się zdjąć — w odróżnieniu od ciszy z żywiołu karty
+const zdjetaPauza = starcie(ke('pauza', 2, 'woda', 'cancel_round'), ke('oddi', 4, 'woda', 'strip_special_effect'));
+assert.equal(zdjetaPauza.wynik, 'przeciwnik', 'pauza z efektu ustępuje, cisza z żywiołu nigdy');
+
+// ⚪ Światło NIE rodzi się z wygranej — tylko z rundy, która przestała istnieć
+const zWygranej = utworzStol([k('g1', 9, 'woda'), k('g2', 9, 'woda'), k('g3', 9, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+zWygranej.zagraj('g1');
+assert.equal(zWygranej.premie().swiatlo, 0);
+
+// 🌪️ Aksamitne Wspomnienie · HArCNe: cisza + uciszenie sztormu na wyspie
+const ucisza = utworzStol([ke('wspomnienie', 3, 'woda', 'clear_anal_shiza'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 9, 'woda'), k('p2', 9, 'woda'), k('p3', 9, 'woda')], () => 0);
+ucisza.zagraj('wspomnienie');
+assert.equal(ucisza.premie().uciszenieSztormu, 1);
+
+// ⚓ Kotwica Obecności · Aether płaci za WYGRANĄ rundę: tylko wtedy sztorm nie cofa
+const kotwica = utworzStol([ke('kotwica', 9, 'ziemia', 'no_backtrack_1_turn'), k('g2', 1, 'ziemia'), k('g3', 1, 'ziemia')], [k('p1', 1, 'ziemia'), k('p2', 1, 'ziemia'), k('p3', 1, 'ziemia')], () => 0);
+kotwica.zagraj('kotwica');
+assert.equal(kotwica.premie().bezCofania, 1);
+const kotwicaPrzegrana = utworzStol([ke('kotwica', 1, 'ziemia', 'no_backtrack_1_turn'), k('g2', 1, 'ziemia'), k('g3', 1, 'ziemia')], [k('p1', 9, 'ziemia'), k('p2', 9, 'ziemia'), k('p3', 9, 'ziemia')], () => 0);
+kotwicaPrzegrana.zagraj('kotwica');
+assert.equal(kotwicaPrzegrana.premie().bezCofania, 0, 'przegrana runda nie stawia kotwicy');
+
+// 🛡️ tarcza na liczby, kara zamieniona w siłę i naprawa pokładu
+const tarcze = utworzStol([ke('kotwica', 3, 'ziemia', 'ignore_negative_fields'), ke('kociolek', 3, 'ziemia', 'negative_to_bonus_2'), ke('iskra', 3, 'ogien', 'repair_and_extra_move')], [k('p1', 1, 'ziemia'), k('p2', 1, 'ziemia'), k('p3', 1, 'ziemia')], () => 0);
+tarcze.zagraj('kotwica'); tarcze.zagraj('kociolek'); tarcze.zagraj('iskra');
+const pt = tarcze.premie();
+assert.equal(pt.ignorujUjemne, 1);
+assert.equal(pt.ujemneNaPremie, 1);
+assert.equal(pt.naprawa, 1);
+assert.equal(pt.dodatkowyRuch, 1, 'Iskra naprawia I daje ruch');
+
+// 🏝️→🎴 premia przyniesiona Z WYSPY wchodzi w pierwszą kartę i tylko w nią
+const zWyspy = utworzStol([k('g1', 3, 'woda'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 9, 'woda'), k('p2', 9, 'woda'), k('p3', 9, 'woda')], () => 0, { silaNastepnej: 2 });
+assert.equal(zWyspy.zagraj('g1').runda.gracz.sila, 5, 'kara ze sztormu wróciła jako siła');
+assert.equal(zWyspy.zagraj('g2').runda.gracz.sila, 3, 'i zużyła się na jednej karcie');
 
 console.log('stol: wszystkie sprawdzenia przeszły');
