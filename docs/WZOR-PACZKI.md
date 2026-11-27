@@ -71,12 +71,14 @@ jeszcze śpi, i gra mówi to w konsoli przy starcie, zamiast udawać.
 
 **Stół:** `cancel_round` ✅ · `cancel_round_light_1` · `clear_anal_shiza` · `peaceful_trade_and_map_piece` ·
 `peek_enemy_card` · `see_3_and_swap` · `any_element` · `strip_element_bonus` · `strip_special_effect` ·
-`refresh_discarded_1` · `hand_plus_1` · `draw_resource_on_win`
+`refresh_discarded_1` · `hand_plus_1` · `draw_resource_on_win` · `equalize_hand` · `pure_power_and_draw` ·
+`dublony_20_on_silence` · `next_card_plus_1` · `extra_card_on_peace`
 
 **Wyspa:** `dice_bonus_1` · `extra_move` · `repair_and_extra_move` · `free_mooring` · `jump_to_port` ·
-`negative_to_bonus_2`
+`negative_to_bonus_2` · `no_backtrack_1_turn` · `ignore_negative_fields` · `double_market_gain` ·
+`choose_board_direction` · `dice_bonus_1_and_fog_2`
 
-**Morze:** `reveal_fog_2_on_win` · `reveal_island_secret` · `quantum_tunnel`
+**Morze:** `reveal_fog_2_on_win` · `reveal_fog_1` · `reveal_island_secret` · `quantum_tunnel`
 
 ✅ = gra naprawdę to wykonuje. Reszta czeka na kod.
 
@@ -86,12 +88,21 @@ Paczka należy się **za to, co gracz zrobił** — nigdy „za nic". Dziś dzia
 które podała Rada: **odkrycie nowej wyspy** i **spotkanie rozwiązane bez walki** (Owoc). Trzeci —
 zbudowanie Księgozbioru — czeka.
 
-W paczce są **3 karty**. Dubel (ta sama karta w tym samym odbiciu) nie znika po cichu: wraca jako
-dublony — 10 / 25 / 60 / 150. *To jest nasza reguła, dopóki Rada nie poda swojej — jej zdanie urwało
-się w nagraniu na „jeśli trafi się duplikat tej samej karty i rzadkości — 3…".*
+W paczce są **3 karty**.
+
+### ⚗️ Alchemia Adamusa — co z dublami
+
+Dubel nie jest śmieciem, jest rudą. **Trzy duble tej samej karty w tej samej rzadkości przetapiają
+się w jedną sztukę odbicie wyżej**: 3 Materiały → 1 Aether, 3 Aethery → 1 HArCNe, 3 HArCNe → 1 0.00G.
+Dubel czeka na stosie, aż uzbiera się trzeci — gra pokazuje `na stos do przetopu: 2/3`.
+
+**0.00G nie ma dokąd iść w górę**, więc jego dubel idzie od razu w złoto: **+150 dublonów**.
+Każdy inny dubel ma przycisk „weź złoto" — **15 / 35 / 80** — dla tych, którzy wolą mieć teraz
+niż mieć lepiej. To WYBÓR gracza, nie domyślna droga.
 
 ## Droga paczki do gry
 
+0. Paczka 01 „Przebudzenie Latarni" jest **zamknięta**: 10 kart (8 Rady + Kompas Shaumbry i Promień Sojuszu).
 1. Stado pisze plik → `src/dane/pakiet-NN-nazwa.json`.
 2. `npm test` mówi, co odpadło i dlaczego. Paczka z błędem **nie wchodzi** — gra wypisuje powody w konsoli i gra dalej bez niej.
 3. Suweren przyjmuje (Izba zgód — **jeszcze niepodłączona**).

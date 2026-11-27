@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sprawdzKarte, RZADKOSCI } from './model.ts';
-import { sprawdzPakiet, spioceEfekty, doKarty, wylosujOdbicie, otworzPaczke, ODBICIA, EFEKTY, KART_W_PACZCE, DUBEL_NA_DUBLONY } from './pakiet.ts';
+import { sprawdzPakiet, spioceEfekty, doKarty, wylosujOdbicie, otworzPaczke, przetop, zIdOdbicia, daSiePrzetopic, ODBICIA, EFEKTY, KART_W_PACZCE, DUBEL_NA_DUBLONY, DO_PRZETOPU, ODBICIE_WYZEJ } from './pakiet.ts';
 import pierwsza from '../dane/pakiet-01-przebudzenie-latarni.json' with { type: 'json' };
 
 // szanse Rady sumują się do stu — inaczej losowanie obiecuje coś, czego nie rozdaje
@@ -8,7 +8,7 @@ assert.equal(RZADKOSCI.reduce((a, r) => a + ODBICIA[r].szansa, 0), 100);
 
 // pierwsza paczka Rady przechodzi widełki w całości
 assert.deepEqual(sprawdzPakiet(pierwsza), [], 'paczka 01 odrzucona');
-assert.equal(pierwsza.cards.length, 8);
+assert.equal(pierwsza.cards.length, 10, 'paczka 01 domknięta: 8 kart Rady + 2 z Shaumbry');
 
 // ...a każda jej wersja daje KARTĘ, którą przyjmuje reszta gry
 for (const k of pierwsza.cards) {
@@ -72,5 +72,33 @@ const zDublami = otworzPaczke(pierwsza, new Set([znana.id]), () => 0.1);
 assert.ok(zDublami.duble.length >= 1, 'ten sam los ma dać tę samą kartę');
 assert.equal(zDublami.dublony, zDublami.duble.reduce((s, d) => s + d.dublony, 0));
 assert.equal(zDublami.duble[0].dublony, DUBEL_NA_DUBLONY[zDublami.duble[0].karta.rzadkosc]);
+
+// ⚗️ Alchemia Adamusa: trzy duble = jedna sztuka odbicie wyżej
+assert.deepEqual(przetop(3, 'zwykla'), { sztuk: 1, reszta: 0, na: 'szlachetna' });
+assert.deepEqual(przetop(7, 'szlachetna'), { sztuk: 2, reszta: 1, na: 'neonowa' });
+assert.deepEqual(przetop(2, 'zwykla'), { sztuk: 0, reszta: 2, na: 'szlachetna' });
+// suwerennego nie ma w co przetopić — wyżej już nic nie ma
+assert.deepEqual(przetop(9, 'suwerenna'), { sztuk: 0, reszta: 9, na: null });
+assert.equal(daSiePrzetopic('suwerenna'), false);
+assert.equal(daSiePrzetopic('neonowa'), true);
+assert.equal(ODBICIE_WYZEJ.neonowa, 'suwerenna');
+assert.equal(DO_PRZETOPU, 3);
+
+// liczby złota od Rady
+assert.deepEqual(DUBEL_NA_DUBLONY, { zwykla: 15, szlachetna: 35, neonowa: 80, suwerenna: 150 });
+
+// id z odbiciem rozkłada się z powrotem na kartę paczki — bez tego nie ma czego przetapiać
+const rozlozone = zIdOdbicia(pierwsza, 'luneta_belli#neonowa');
+assert.equal(rozlozone.karta.id, 'luneta_belli');
+assert.equal(rozlozone.rzadkosc, 'neonowa');
+assert.equal(zIdOdbicia(pierwsza, 'nie_ma_takiej#neonowa'), null);
+assert.equal(zIdOdbicia(pierwsza, 'luneta_belli#zlota'), null);
+
+// karty z Shaumbry są w puli i przechodzą jak każda inna
+for (const id of ['kompas_shaumbry', 'promien_sojuszu']) {
+  const k = pierwsza.cards.find((c) => c.id === id);
+  assert.ok(k, `brak karty ${id}`);
+  assert.equal(k.versions.suwerenna.power, 6);
+}
 
 console.log('pakiet: wszystkie sprawdzenia przeszły');

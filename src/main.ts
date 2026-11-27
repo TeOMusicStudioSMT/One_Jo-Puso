@@ -20,8 +20,8 @@ import { ktoNaWyspie } from './wyspa/spotkania.ts';
 import { ulozPierscien, utworzPlansze, cenaBudynku, RZUTY_NA_WIZYTE } from './wyspa/plansza.ts';
 import { utworzOknoPlanszy, type SwiatPlanszy } from './wyspa/planszaUi.ts';
 import pakietBudynkow from './dane/karty-budynki.json';
-import { otworzPaczke, spioceEfekty, sprawdzPakiet, type Pakiet } from './karty/pakiet.ts';
-import { utworzOknoPaczki } from './karty/paczkaUi.ts';
+import { otworzPaczke, spioceEfekty, sprawdzPakiet, przetop, zIdOdbicia, doKarty, daSiePrzetopic, DO_PRZETOPU, DUBEL_NA_DUBLONY, type Pakiet } from './karty/pakiet.ts';
+import { utworzOknoPaczki, type WierszDubla } from './karty/paczkaUi.ts';
 import paczkaDnia from './dane/pakiet-01-przebudzenie-latarni.json';
 import { type OpcjeStatku } from './statek/statek.ts';
 import pakietStartowy from './dane/karty-start.json';
@@ -128,15 +128,51 @@ else {
 }
 const oknoPaczki = utworzOknoPaczki();
 
+// ⚗️ Alchemia Adamusa: duble leżą na stosie, a trzy z nich przetapiają się w jedną sztukę
+// odbicie wyżej. Dubel nie jest śmieciem — jest rudą. Suwerenny nie ma dokąd iść, więc idzie w złoto.
+const stosDubli = new Map<string, number>();
+
+function obslugaDubla(karta: Karta): WierszDubla {
+  const r = karta.rzadkosc;
+  if (!daSiePrzetopic(r) || !pakietDnia) {
+    window.__gra.dublony += DUBEL_NA_DUBLONY[r];
+    return { karta, tekst: `wyżej już nic nie ma → +${DUBEL_NA_DUBLONY[r]} dublonów` };
+  }
+  const stos = (stosDubli.get(karta.id) ?? 0) + 1;
+  const { sztuk, reszta, na } = przetop(stos, r);
+  const rozlozone = zIdOdbicia(pakietDnia, karta.id);
+  const wyzej = sztuk && na && rozlozone ? doKarty(rozlozone.karta, na, pakietDnia.dzien) : null;
+  if (wyzej) {
+    stosDubli.set(karta.id, reszta);
+    talia.dodaj(wyzej);
+    return { karta, tekst: `⚗️ trzy duble przetopione w: ${wyzej.nazwa}` };
+  }
+  stosDubli.set(karta.id, stos);
+  // ⚠️ Złoto to WYBÓR, nie domyślna droga: kto woli mieć teraz niż mieć lepiej, klika sam.
+  return {
+    karta,
+    tekst: `na stos do przetopu: ${stos}/${DO_PRZETOPU}`,
+    zloto: {
+      dublony: DUBEL_NA_DUBLONY[r],
+      wez: () => {
+        const teraz = stosDubli.get(karta.id) ?? 0;
+        if (teraz <= 0) return;
+        stosDubli.set(karta.id, teraz - 1);
+        window.__gra.dublony += DUBEL_NA_DUBLONY[r];
+      },
+    },
+  };
+}
+
 /** Paczka za konkretną rzecz, którą gracz zrobił — nigdy „za nic" i nigdy sama z siebie. */
 function dajPaczke(powod: string) {
   if (!pakietDnia) return;
   const mam = new Set([...talia.stan.plecak, ...talia.stan.pokład].map((k) => k.id));
   const paczka = otworzPaczke(pakietDnia, mam);
   for (const k of paczka.karty) talia.dodaj(k);
-  if (paczka.dublony) window.__gra.dublony += paczka.dublony;
+  const duble = paczka.duble.map((d) => obslugaDubla(d.karta));
   poZmianieTalii();
-  oknoPaczki.pokaz(paczka, powod);
+  oknoPaczki.pokaz(paczka.karty, duble, powod);
   window.__gra.paczki += 1;
 }
 
@@ -312,6 +348,7 @@ if (import.meta.env.DEV) {
     stol: () => otworzStol(),
     wyspa: (nr: number) => { naLadzie.add(nr); otworzPlansze(nr); },
     paczka: () => dajPaczke('Próba przy stole Klaudiusza.'),
+    stosDubli: () => Object.fromEntries(stosDubli),
     stan: () => ({
       pokład: talia.stan.pokład.map((k) => k.id),
       plecak: talia.stan.plecak.map((k) => k.id),

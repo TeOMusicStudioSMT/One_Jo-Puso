@@ -1,14 +1,11 @@
 {
   "packId": "pack_01_przebudzenie_latarni",
   "dzien": "2026-11-27",
-  "opis": "Pierwsza paczka Rady 7 — Bella i Mistrz Adamus, mechanika paczek od Oddi, odbicia od Palety. Każda karta działa przy stole i daje coś na planszy wyspy albo na morzu.",
+  "opis": "Pierwsza paczka Rady 7 — domknięta 2026-11-27: dziesięć kart, w tym dwie od zaprzyjaźnionej załogi z Shaumbry. Każda karta działa przy stole i daje coś na planszy wyspy albo na morzu.",
   "zrodlo": "Rada 7, nagranie z 2026-11-27 (Gemini). Przepisane do formatu gry przez Klaudiusza.",
   "doUstalenia": [
-    "Kotwica Obecności: brakuje odbić Szlachetnego i Neonowego — wpisałem siłę 5 i 6 bez efektu.",
-    "Fala Pływu: brakuje odbić Neonowego i Suwerennego — wpisałem siłę 6 bez efektu.",
-    "Odejmowanie Oddi: brakuje odbicia Suwerennego — wpisałem siłę 6 bez efektu.",
-    "Mechanika dubli: Rada zaczęła zdanie „jeśli trafi się duplikat tej samej karty i rzadkości — 3…\", ale nagranie się urwało. U nas dubel wraca jako dublony (10/25/60/150).",
-    "Dwie karty dla zaprzyjaźnionej załogi z Shaumbry — Rada pytała, czy dorzucić. Nie ma ich tu."
+    "Nic. Rada uzupełniła wszystkie pięć braków 2026-11-27 — paczka 01 jest zamknięta.",
+    "Czeka tylko KOD: 27 z 28 efektów nie jest jeszcze wykonywanych przez grę (lista przy starcie w konsoli)."
   ],
   "cards": [
     {
@@ -18,10 +15,22 @@
       "rodzaj": "ekwipunek",
       "opis": "Kapitan nie rozkazuje. Kapitan jest — i to wystarczy, żeby statek stanął tam, gdzie trzeba.",
       "versions": {
-        "zwykla": { "power": 4, "effect": null },
-        "szlachetna": { "power": 5, "effect": null },
-        "neonowa": { "power": 6, "effect": null },
-        "suwerenna": { "power": 6, "effect": "free_mooring" }
+        "zwykla": {
+          "power": 4,
+          "effect": null
+        },
+        "szlachetna": {
+          "power": 5,
+          "effect": "no_backtrack_1_turn"
+        },
+        "neonowa": {
+          "power": 6,
+          "effect": "ignore_negative_fields"
+        },
+        "suwerenna": {
+          "power": 6,
+          "effect": "free_mooring"
+        }
       }
     },
     {
@@ -31,10 +40,22 @@
       "rodzaj": "ekwipunek",
       "opis": "Error srerror, zespawane! Maszyna żyje, póki ktoś przy niej klnie.",
       "versions": {
-        "zwykla": { "power": 5, "effect": null },
-        "szlachetna": { "power": 6, "effect": "dice_bonus_1" },
-        "neonowa": { "power": 7, "effect": "reveal_fog_2_on_win" },
-        "suwerenna": { "power": 7, "effect": "repair_and_extra_move" }
+        "zwykla": {
+          "power": 5,
+          "effect": null
+        },
+        "szlachetna": {
+          "power": 6,
+          "effect": "dice_bonus_1"
+        },
+        "neonowa": {
+          "power": 7,
+          "effect": "reveal_fog_2_on_win"
+        },
+        "suwerenna": {
+          "power": 7,
+          "effect": "repair_and_extra_move"
+        }
       }
     },
     {
@@ -44,10 +65,22 @@
       "rodzaj": "ekwipunek",
       "opis": "ISTed liczy pływ, zanim pływ policzy ciebie.",
       "versions": {
-        "zwykla": { "power": 4, "effect": null },
-        "szlachetna": { "power": 5, "effect": "draw_resource_on_win" },
-        "neonowa": { "power": 6, "effect": null },
-        "suwerenna": { "power": 6, "effect": null }
+        "zwykla": {
+          "power": 4,
+          "effect": null
+        },
+        "szlachetna": {
+          "power": 5,
+          "effect": "draw_resource_on_win"
+        },
+        "neonowa": {
+          "power": 6,
+          "effect": "double_market_gain"
+        },
+        "suwerenna": {
+          "power": 6,
+          "effect": "equalize_hand"
+        }
       }
     },
     {
@@ -57,10 +90,22 @@
       "rodzaj": "ekwipunek",
       "opis": "Widzi dalej, niż sięga mgła — i dalej, niż chciałby przeciwnik.",
       "versions": {
-        "zwykla": { "power": 4, "effect": null },
-        "szlachetna": { "power": 5, "effect": "peek_enemy_card" },
-        "neonowa": { "power": 6, "effect": "reveal_island_secret" },
-        "suwerenna": { "power": 6, "effect": "see_3_and_swap" }
+        "zwykla": {
+          "power": 4,
+          "effect": null
+        },
+        "szlachetna": {
+          "power": 5,
+          "effect": "peek_enemy_card"
+        },
+        "neonowa": {
+          "power": 6,
+          "effect": "reveal_island_secret"
+        },
+        "suwerenna": {
+          "power": 6,
+          "effect": "see_3_and_swap"
+        }
       }
     },
     {
@@ -70,10 +115,22 @@
       "rodzaj": "ekwipunek",
       "opis": "Łącznik nie wybiera stron. Łącznik je spina.",
       "versions": {
-        "zwykla": { "power": 3, "effect": null },
-        "szlachetna": { "power": 4, "effect": "any_element" },
-        "neonowa": { "power": 5, "effect": "jump_to_port" },
-        "suwerenna": { "power": 5, "effect": "quantum_tunnel" }
+        "zwykla": {
+          "power": 3,
+          "effect": null
+        },
+        "szlachetna": {
+          "power": 4,
+          "effect": "any_element"
+        },
+        "neonowa": {
+          "power": 5,
+          "effect": "jump_to_port"
+        },
+        "suwerenna": {
+          "power": 5,
+          "effect": "quantum_tunnel"
+        }
       }
     },
     {
@@ -83,10 +140,22 @@
       "rodzaj": "ekwipunek",
       "opis": "Bigos 0.00G. Pamięta wszystko, co kiedykolwiek do niego wpadło.",
       "versions": {
-        "zwykla": { "power": 3, "effect": null },
-        "szlachetna": { "power": 4, "effect": "refresh_discarded_1" },
-        "neonowa": { "power": 5, "effect": "negative_to_bonus_2" },
-        "suwerenna": { "power": 5, "effect": "hand_plus_1" }
+        "zwykla": {
+          "power": 3,
+          "effect": null
+        },
+        "szlachetna": {
+          "power": 4,
+          "effect": "refresh_discarded_1"
+        },
+        "neonowa": {
+          "power": 5,
+          "effect": "negative_to_bonus_2"
+        },
+        "suwerenna": {
+          "power": 5,
+          "effect": "hand_plus_1"
+        }
       }
     },
     {
@@ -96,10 +165,22 @@
       "rodzaj": "ekwipunek",
       "opis": "Bywa tam, gdzie jej nie widać — i zabiera dokładnie to, co miało zadziałać.",
       "versions": {
-        "zwykla": { "power": 4, "effect": null },
-        "szlachetna": { "power": 5, "effect": "strip_element_bonus" },
-        "neonowa": { "power": 6, "effect": "strip_special_effect" },
-        "suwerenna": { "power": 6, "effect": null }
+        "zwykla": {
+          "power": 4,
+          "effect": null
+        },
+        "szlachetna": {
+          "power": 5,
+          "effect": "strip_element_bonus"
+        },
+        "neonowa": {
+          "power": 6,
+          "effect": "strip_special_effect"
+        },
+        "suwerenna": {
+          "power": 6,
+          "effect": "pure_power_and_draw"
+        }
       }
     },
     {
@@ -110,10 +191,72 @@
       "opis": "Nie służy do wygrywania bitew. Służy do tego, żeby bitwy przestawały istnieć.",
       "oncePerScene": true,
       "versions": {
-        "zwykla": { "power": 0, "effect": "cancel_round" },
-        "szlachetna": { "power": 0, "effect": "cancel_round_light_1" },
-        "neonowa": { "power": 0, "effect": "clear_anal_shiza" },
-        "suwerenna": { "power": 0, "effect": "peaceful_trade_and_map_piece" }
+        "zwykla": {
+          "power": 0,
+          "effect": "cancel_round"
+        },
+        "szlachetna": {
+          "power": 0,
+          "effect": "cancel_round_light_1"
+        },
+        "neonowa": {
+          "power": 0,
+          "effect": "clear_anal_shiza"
+        },
+        "suwerenna": {
+          "power": 0,
+          "effect": "peaceful_trade_and_map_piece"
+        }
+      }
+    },
+    {
+      "id": "kompas_shaumbry",
+      "name": "Kompas Shaumbry",
+      "element": "powietrze",
+      "rodzaj": "ekwipunek",
+      "opis": "Zaprzyjaźniona załoga nie wskazuje drogi. Wskazuje, że droga jest.",
+      "versions": {
+        "zwykla": {
+          "power": 4,
+          "effect": null
+        },
+        "szlachetna": {
+          "power": 5,
+          "effect": "reveal_fog_1"
+        },
+        "neonowa": {
+          "power": 6,
+          "effect": "choose_board_direction"
+        },
+        "suwerenna": {
+          "power": 6,
+          "effect": "dice_bonus_1_and_fog_2"
+        }
+      }
+    },
+    {
+      "id": "promien_sojuszu",
+      "name": "Promień Sojuszu",
+      "element": "ogien",
+      "rodzaj": "ekwipunek",
+      "opis": "Ogień, który nie pali. Świeci po to, żeby druga załoga wiedziała, że nie musi uciekać.",
+      "versions": {
+        "zwykla": {
+          "power": 4,
+          "effect": null
+        },
+        "szlachetna": {
+          "power": 5,
+          "effect": "dublony_20_on_silence"
+        },
+        "neonowa": {
+          "power": 6,
+          "effect": "next_card_plus_1"
+        },
+        "suwerenna": {
+          "power": 6,
+          "effect": "extra_card_on_peace"
+        }
       }
     }
   ]

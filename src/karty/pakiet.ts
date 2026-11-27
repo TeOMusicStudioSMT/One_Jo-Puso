@@ -52,6 +52,11 @@ export const EFEKTY: Record<string, Efekt> = {
   refresh_discarded_1: { opis: 'Wraca 1 zużytą kartę z odrzuconych na rękę.', gdzie: 'stol', dziala: false },
   hand_plus_1: { opis: 'Cała ręka dostaje +1 do siły do końca spotkania.', gdzie: 'stol', dziala: false },
   draw_resource_on_win: { opis: 'Po wygranej rundzie dobierasz 1 zasób ze Składnicy.', gdzie: 'stol', dziala: false },
+  equalize_hand: { opis: 'Równoważy zasoby: masz mniej kart niż przeciwnik — dobierasz do równego poziomu.', gdzie: 'stol', dziala: false },
+  pure_power_and_draw: { opis: 'Odziera z iluzji: obie karty porównują samą Siłę bazową (bez żywiołów i efektów), Ty dobierasz 1 kartę.', gdzie: 'stol', dziala: false },
+  dublony_20_on_silence: { opis: 'Runda kończy się Ciszą — dostajesz +20 dublonów.', gdzie: 'stol', dziala: false },
+  next_card_plus_1: { opis: 'Kolejna Twoja karta w tym spotkaniu dostaje +1 do Siły.', gdzie: 'stol', dziala: false },
+  extra_card_on_peace: { opis: 'Pokojowe spotkanie z inną załogą daje dodatkową kartę z puli.', gdzie: 'stol', dziala: false },
   // 🏝️ wyspa
   dice_bonus_1: { opis: '+1 do rzutu kością na planszy wyspy w następnej turze.', gdzie: 'wyspa', dziala: false },
   extra_move: { opis: 'Dodatkowy ruch na planszy wyspy.', gdzie: 'wyspa', dziala: false },
@@ -59,8 +64,14 @@ export const EFEKTY: Record<string, Efekt> = {
   free_mooring: { opis: 'Bezpieczne zacumowanie w dowolnym Porcie bez opłaty.', gdzie: 'wyspa', dziala: false },
   jump_to_port: { opis: 'Przeskok na dowolne odkryte pole „Port" na planszy wyspy.', gdzie: 'wyspa', dziala: false },
   negative_to_bonus_2: { opis: 'Zamienia negatywne zdarzenie na wyspie w premię +2 do siły.', gdzie: 'wyspa', dziala: false },
+  no_backtrack_1_turn: { opis: 'Po wygranej rundzie nie cofasz się na planszy wyspy przez 1 turę.', gdzie: 'wyspa', dziala: false },
+  ignore_negative_fields: { opis: 'Ignoruje ujemne modyfikatory pól „Wrak" i „Sztorm".', gdzie: 'wyspa', dziala: false },
+  double_market_gain: { opis: 'Podwaja zysk z pola „Targ" na planszy wyspy.', gdzie: 'wyspa', dziala: false },
+  choose_board_direction: { opis: 'Wybierasz kierunek ruchu po pierścieniu — zgodnie albo przeciwnie do wskazówek zegara.', gdzie: 'wyspa', dziala: false },
+  dice_bonus_1_and_fog_2: { opis: '+1 do rzutu kością i odkrycie 2 kafelków mgły.', gdzie: 'wyspa', dziala: false },
   // 🌊 morze
   reveal_fog_2_on_win: { opis: 'Po wygranej odsłania 2 sąsiednie kafelki mgły.', gdzie: 'morze', dziala: false },
+  reveal_fog_1: { opis: 'Odsłania 1 sąsiedni kafelek mgły na morzu.', gdzie: 'morze', dziala: false },
   reveal_island_secret: { opis: 'Odsłania ukryty skarb albo członka załogi na najbliższej nieodkrytej wyspie.', gdzie: 'morze', dziala: false },
   quantum_tunnel: { opis: 'Kwantowy Tunel: podróż między dwiema odkrytymi wyspami bez zużycia tury.', gdzie: 'morze', dziala: false },
 };
@@ -192,8 +203,43 @@ export function wylosujOdbicie(los: () => number = Math.random): Rzadkosc {
 }
 
 export const KART_W_PACZCE = 3;
-/** Ile dublonów daje dubel. Rada mówiła o zamianie dubla na coś — u nas to dublony, dopóki nie powie inaczej. */
-export const DUBEL_NA_DUBLONY: Record<Rzadkosc, number> = { zwykla: 10, szlachetna: 25, neonowa: 60, suwerenna: 150 };
+
+/**
+ * ⚗️ ALCHEMIA ADAMUSA (Rada 7, 2026-11-27). Trzy duble tej samej karty w tej samej rzadkości
+ * przetapiają się w JEDNĄ sztukę tej karty o odbicie wyżej. Dubel nie jest śmieciem — jest rudą.
+ *
+ * Suwerennego odbicia nie ma w co przetopić (wyżej już nic nie ma), więc idzie w złoto od razu.
+ * Złoto jest też wyjściem dla każdego, kto woli mieć teraz niż mieć lepiej.
+ */
+export const DO_PRZETOPU = 3;
+export const ODBICIE_WYZEJ: Partial<Record<Rzadkosc, Rzadkosc>> = {
+  zwykla: 'szlachetna',
+  szlachetna: 'neonowa',
+  neonowa: 'suwerenna',
+};
+/** Ile dublonów daje dubel oddany od razu w złoto (liczby Rady). */
+export const DUBEL_NA_DUBLONY: Record<Rzadkosc, number> = { zwykla: 15, szlachetna: 35, neonowa: 80, suwerenna: 150 };
+
+/** Czy ten dubel ma dokąd iść w górę, czy jedyną drogą jest złoto. */
+export const daSiePrzetopic = (r: Rzadkosc): boolean => !!ODBICIE_WYZEJ[r];
+
+/**
+ * Liczy, ile sztuk wychodzi ze stosu dubli i co zostaje. Czysta arytmetyka — bez niej nikt nie
+ * sprawdzi, czy 7 dubli to naprawdę 2 sztuki wyżej i 1 w zapasie.
+ */
+export function przetop(stos: number, r: Rzadkosc): { sztuk: number; reszta: number; na: Rzadkosc | null } {
+  const na = ODBICIE_WYZEJ[r] ?? null;
+  if (!na || stos < DO_PRZETOPU) return { sztuk: 0, reszta: Math.max(0, stos), na };
+  return { sztuk: Math.floor(stos / DO_PRZETOPU), reszta: stos % DO_PRZETOPU, na };
+}
+
+/** Rozkłada id z odbiciem (`luneta_belli#neonowa`) na kartę paczki i rzadkość. */
+export function zIdOdbicia(p: Pakiet, id: string): { karta: KartaPakietu; rzadkosc: Rzadkosc } | null {
+  const [baza, odbicie] = id.split('#');
+  const karta = p.cards.find((k) => k.id === baza);
+  if (!karta || !RZADKOSCI.includes(odbicie as Rzadkosc)) return null;
+  return { karta, rzadkosc: odbicie as Rzadkosc };
+}
 
 export interface Paczka {
   karty: Karta[];
