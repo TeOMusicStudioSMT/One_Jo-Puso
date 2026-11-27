@@ -45,18 +45,18 @@ export const EFEKTY: Record<string, Efekt> = {
   peaceful_trade_and_map_piece: { opis: 'Rozbraja całe spotkanie, otwiera handel i odkrywa fragment mapy Jo-Puso.', gdzie: 'stol', dziala: false },
   // 🃏 stół
   peek_enemy_card: { opis: 'Podejrzyj 1 zakrytą kartę przeciwnika przed zagraniem.', gdzie: 'stol', dziala: true },
-  see_3_and_swap: { opis: 'Widzisz 3 kolejne karty przeciwnika i wymieniasz jedną swoją.', gdzie: 'stol', dziala: false },
+  see_3_and_swap: { opis: 'Widzisz 3 kolejne karty przeciwnika i wymieniasz jedną swoją.', gdzie: 'stol', dziala: true },
   any_element: { opis: 'W tej rundzie karta liczy się jako dowolny żywioł.', gdzie: 'stol', dziala: true },
   strip_element_bonus: { opis: 'Zdejmuje przewagę żywiołu z karty przeciwnika w tej rundzie.', gdzie: 'stol', dziala: true },
   strip_special_effect: { opis: 'Zdejmuje efekt specjalny karty przeciwnika, zostawia samą siłę.', gdzie: 'stol', dziala: true },
-  refresh_discarded_1: { opis: 'Wraca 1 zużytą kartę z odrzuconych na rękę.', gdzie: 'stol', dziala: false },
+  refresh_discarded_1: { opis: 'Wraca 1 zużytą kartę z odrzuconych na rękę.', gdzie: 'stol', dziala: true },
   hand_plus_1: { opis: 'Cała ręka dostaje +1 do siły do końca spotkania.', gdzie: 'stol', dziala: true },
   draw_resource_on_win: { opis: 'Po wygranej rundzie dobierasz 1 zasób ze Składnicy.', gdzie: 'stol', dziala: true },
-  equalize_hand: { opis: 'Równoważy zasoby: masz mniej kart niż przeciwnik — dobierasz do równego poziomu.', gdzie: 'stol', dziala: false },
-  pure_power_and_draw: { opis: 'Odziera z iluzji: obie karty porównują samą Siłę bazową (bez żywiołów i efektów), Ty dobierasz 1 kartę.', gdzie: 'stol', dziala: false },
+  equalize_hand: { opis: 'Równoważy zasoby: masz mniej kart niż przeciwnik — dobierasz do równego poziomu.', gdzie: 'stol', dziala: true },
+  pure_power_and_draw: { opis: 'Odziera z iluzji: obie karty porównują samą Siłę bazową (bez żywiołów i efektów), Ty dobierasz 1 kartę.', gdzie: 'stol', dziala: true },
   dublony_20_on_silence: { opis: 'Runda kończy się Ciszą — dostajesz +20 dublonów.', gdzie: 'stol', dziala: true },
   next_card_plus_1: { opis: 'Kolejna Twoja karta w tym spotkaniu dostaje +1 do Siły.', gdzie: 'stol', dziala: true },
-  extra_card_on_peace: { opis: 'Pokojowe spotkanie z inną załogą daje dodatkową kartę z puli.', gdzie: 'stol', dziala: false },
+  extra_card_on_peace: { opis: 'Pokojowe spotkanie z inną załogą daje dodatkową kartę z puli.', gdzie: 'stol', dziala: true },
   // 🏝️ wyspa
   dice_bonus_1: { opis: '+1 do rzutu kością na planszy wyspy w następnej turze.', gdzie: 'wyspa', dziala: true },
   extra_move: { opis: 'Dodatkowy ruch na planszy wyspy.', gdzie: 'wyspa', dziala: true },
@@ -253,10 +253,10 @@ export interface Paczka {
  * Otwiera paczkę: `KART_W_PACZCE` losowań (karta + odbicie). `mam` to id kart, które gracz już ma
  * (z odbiciem!). Dubel nie znika po cichu — wraca jako dublony i paczka o tym mówi.
  */
-export function otworzPaczke(p: Pakiet, mam: Set<string>, los: () => number = Math.random): Paczka {
+export function otworzPaczke(p: Pakiet, mam: Set<string>, los: () => number = Math.random, ile = KART_W_PACZCE): Paczka {
   const paczka: Paczka = { karty: [], duble: [], dublony: 0 };
   const juz = new Set(mam);
-  for (let i = 0; i < KART_W_PACZCE; i++) {
+  for (let i = 0; i < Math.max(1, ile); i++) {
     const k = p.cards[Math.floor(los() * p.cards.length)];
     if (!k) continue;
     const r = wylosujOdbicie(los);

@@ -12,7 +12,7 @@ import { przyjmijKarty, type Karta } from './karty/model.ts';
 import { utworzTalie } from './karty/talia.ts';
 import { utworzPanelTalii } from './karty/pasekTalii.ts';
 import { utworzStol, doStolu } from './stol/stol.ts';
-import { rekaObcych } from './stol/taliaObcych.ts';
+import { rekaObcych, ileKartObcych } from './stol/taliaObcych.ts';
 import { utworzOknoStolu } from './stol/stolUi.ts';
 import pakietObcych from './dane/karty-obce.json';
 import pakietRady from './dane/karty-rada7.json';
@@ -20,7 +20,7 @@ import { ktoNaWyspie } from './wyspa/spotkania.ts';
 import { ulozPierscien, utworzPlansze, cenaBudynku, RZUTY_NA_WIZYTE } from './wyspa/plansza.ts';
 import { utworzOknoPlanszy, type SwiatPlanszy } from './wyspa/planszaUi.ts';
 import pakietBudynkow from './dane/karty-budynki.json';
-import { otworzPaczke, spioceEfekty, sprawdzPakiet, przetop, zIdOdbicia, doKarty, daSiePrzetopic, DO_PRZETOPU, DUBEL_NA_DUBLONY, type Pakiet } from './karty/pakiet.ts';
+import { otworzPaczke, spioceEfekty, sprawdzPakiet, przetop, zIdOdbicia, doKarty, daSiePrzetopic, DO_PRZETOPU, DUBEL_NA_DUBLONY, KART_W_PACZCE, type Pakiet } from './karty/pakiet.ts';
 import { utworzOknoPaczki, type WierszDubla } from './karty/paczkaUi.ts';
 import paczkaDnia from './dane/pakiet-01-przebudzenie-latarni.json';
 import { type OpcjeStatku } from './statek/statek.ts';
@@ -165,10 +165,10 @@ function obslugaDubla(karta: Karta): WierszDubla {
 }
 
 /** Paczka za konkretną rzecz, którą gracz zrobił — nigdy „za nic" i nigdy sama z siebie. */
-function dajPaczke(powod: string) {
+function dajPaczke(powod: string, ile = KART_W_PACZCE) {
   if (!pakietDnia) return;
   const mam = new Set([...talia.stan.plecak, ...talia.stan.pokład].map((k) => k.id));
-  const paczka = otworzPaczke(pakietDnia, mam);
+  const paczka = otworzPaczke(pakietDnia, mam, Math.random, ile);
   for (const k of paczka.karty) talia.dodaj(k);
   const duble = paczka.duble.map((d) => obslugaDubla(d.karta));
   poZmianieTalii();
@@ -211,7 +211,9 @@ function otworzStol(): string {
   if (!moja.length) return 'nie masz czym grać';
   const nazwa = `załoga ${z.id}`;
   // ⚪ Premia przyniesiona z wyspy wchodzi do stołu i tu się zużywa — nie wraca na następny.
-  const stol = utworzStol(moja, rekaObcych(pulaObcych, z.id), Math.random, { silaNastepnej: naStol.silaNastepnej });
+  // 🂠 Ręka obcej załogi ma SWÓJ rozmiar (3–5 z jej ziarna) — przy jednych stołach jest ciaśniej
+  // niż przy innych, a karty od równoważenia zasobów mają co wyrównywać.
+  const stol = utworzStol(moja, rekaObcych(pulaObcych, z.id, ileKartObcych(z.id)), Math.random, { silaNastepnej: naStol.silaNastepnej });
   // ⚠️ Zużywamy ją dopiero wtedy, gdy stół NAPRAWDĘ staje. Stół, którego nie ma, nie bierze premii.
   if (!stol.stan().rekaPrzeciwnika.length) return 'oni nie mają czym grać';
   naStol.silaNastepnej = 0;
@@ -257,11 +259,15 @@ function otworzStol(): string {
       p.ignorujUjemne ? 'sztorm nic nie zabierze' : '',
       p.ujemneNaPremie ? 'kara ze sztormu → +2 siły' : '',
       naprawione.length ? `naprawione: ${naprawione.join(', ')}` : '',
+      p.dodatkowaKarta ? `+${p.dodatkowaKarta} karta z puli za pokój` : '',
       // ⚠️ Naprawa, która nie miała czego naprawić, mówi to wprost — zamiast milczeć jak sukces.
       p.naprawa && !naprawione.length ? 'nic nie było połamane' : '',
     ].filter(Boolean).join(' · ');
     poZmianieTalii();
     hud.dataset.stol = `${nazwa}: ${zwyciezca ?? 'cisza'}${wyniesione ? ` — ${wyniesione}` : ''}`;
+    // ✨ Promień Sojuszu · 0.00G: za spotkanie, które skończyło się pokojem, idzie karta Z PULI DNIA —
+    // tą samą drogą co paczka, więc dubel trafia na stos do przetopu, a nie znika po cichu.
+    if (p.dodatkowaKarta) dajPaczke('Za spotkanie, które skończyło się pokojem.', p.dodatkowaKarta);
   });
   return `stół z ${nazwa}`;
 }

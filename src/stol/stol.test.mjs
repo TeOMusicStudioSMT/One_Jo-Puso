@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { starcie, utworzStol, wybierzBot, doStolu, PREMIA_PRZEWAGI } from './stol.ts';
+import { starcie, utworzStol, wybierzBot, doStolu, PREMIA_PRZEWAGI, RECE } from './stol.ts';
+import { ileKartObcych } from './taliaObcych.ts';
 
 const k = (id, sila, zywiol, rzadkosc = 'zwykla') => ({
   id, rodzaj: 'ekwipunek', nazwa: id, opis: '', rzadkosc, pakiet: 'start',
@@ -137,7 +138,7 @@ assert.equal(luneta.stan().podejrzana, null, 'podgląd gaśnie po zagraniu');
 const czysty = utworzStol([k('g1', 3, 'woda'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
 czysty.zagraj('g1'); czysty.zagraj('g2'); czysty.zagraj('g3');
 assert.deepEqual(czysty.premie(), { dublony: 0, rzutKostka: 0, mgla: 0, sekretWyspy: 0, dodatkowyRuch: 0, podwojnyTarg: 0,
-  swiatlo: 0, uciszenieSztormu: 0, bezCofania: 0, ignorujUjemne: 0, ujemneNaPremie: 0, naprawa: 0 });
+  swiatlo: 0, uciszenieSztormu: 0, bezCofania: 0, ignorujUjemne: 0, ujemneNaPremie: 0, naprawa: 0, dodatkowaKarta: 0 });
 
 
 // 🌪️⚪ FALA 2 — SZTORM I ŚWIATŁO
@@ -189,5 +190,99 @@ assert.equal(pt.dodatkowyRuch, 1, 'Iskra naprawia I daje ruch');
 const zWyspy = utworzStol([k('g1', 3, 'woda'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 9, 'woda'), k('p2', 9, 'woda'), k('p3', 9, 'woda')], () => 0, { silaNastepnej: 2 });
 assert.equal(zWyspy.zagraj('g1').runda.gracz.sila, 5, 'kara ze sztormu wróciła jako siła');
 assert.equal(zWyspy.zagraj('g2').runda.gracz.sila, 3, 'i zużyła się na jednej karcie');
+
+
+// 🂠 FALA 3 — RĘKA, SKŁADNICA I DOBIERANIE
+
+// do ręki wchodzi RECE kart W PODANEJ KOLEJNOŚCI (pokład, potem plecak), reszta na Składnicę
+const szeroka = utworzStol(
+  [k('g1', 3, 'woda'), k('g2', 3, 'woda'), k('g3', 3, 'woda'), k('g4', 3, 'woda'), k('g5', 3, 'woda'), k('g6', 3, 'woda')],
+  [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+assert.equal(szeroka.stan().rekaGracza.length, RECE, 'ręka ma rozmiar, inaczej dobieranie nic nie znaczy');
+assert.deepEqual(szeroka.stan().rekaGracza.map((x) => x.id), ['g1', 'g2', 'g3', 'g4']);
+assert.deepEqual(szeroka.stan().stos.map((x) => x.id), ['g5', 'g6'], 'reszta czeka na Składnicy');
+
+// 🍲 Kociołek Jadziuni · Aether: wraca ostatnia INNA zagrana karta — karta nie wskrzesza sama siebie
+const odrzucone = utworzStol([k('g1', 3, 'woda'), ke('kociolek', 3, 'ziemia', 'refresh_discarded_1'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+odrzucone.zagraj('g1');
+odrzucone.zagraj('kociolek');
+assert.ok(odrzucone.stan().rekaGracza.some((x) => x.id === 'g1'), 'zużyta karta wraca na rękę');
+assert.ok(!odrzucone.stan().zagraneGracza.some((x) => x.id === 'g1'), 'i znika z odrzuconych');
+assert.ok(odrzucone.stan().dobrane.join(' ').includes('g1'));
+
+const sama = utworzStol([ke('kociolek', 3, 'ziemia', 'refresh_discarded_1'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+sama.zagraj('kociolek');
+assert.ok(!sama.stan().rekaGracza.some((x) => x.id === 'kociolek'), 'nie wskrzesza samej siebie');
+assert.ok(sama.stan().dobrane.join(' ').includes('nie ma co wracać'));
+
+// 🌊 Fala Pływu · 0.00G: dociąga do ręki przeciwnika...
+const rownowaga = utworzStol(
+  [ke('fala', 3, 'woda', 'equalize_hand'), k('g2', 3, 'woda'), k('g3', 3, 'woda'), k('g4', 3, 'woda'), k('g5', 3, 'woda')],
+  [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda'), k('p4', 1, 'woda'), k('p5', 1, 'woda')], () => 0);
+assert.equal(rownowaga.stan().stos.length, 1);
+rownowaga.zagraj('fala');
+assert.equal(rownowaga.stan().rekaGracza.length, rownowaga.stan().rekaPrzeciwnika.length, 'ręce wyrównane');
+assert.equal(rownowaga.stan().stos.length, 0);
+
+// ...ale przy równych rękach NIE udaje, że coś dała
+const bezPotrzeby = utworzStol([ke('fala', 3, 'woda', 'equalize_hand'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+bezPotrzeby.zagraj('fala');
+assert.ok(bezPotrzeby.stan().dobrane.join(' ').includes('tyle samo'));
+
+// pusta Składnica mówi o tym wprost, zamiast milczeć
+const pustaSkladnica = utworzStol([ke('oddi', 5, 'woda', 'pure_power_and_draw'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+pustaSkladnica.zagraj('oddi');
+assert.ok(pustaSkladnica.stan().dobrane.join(' ').includes('Składnica pusta'));
+
+// 🌊 Odejmowanie Oddi · 0.00G: zostaje SAMA SIŁA BAZOWA — bez żywiołów, premii i efektów
+const golaSila = starcie(ke('oddi', 5, 'woda', 'pure_power_and_draw'), k('ziemia', 4, 'ziemia'), 3);
+assert.equal(golaSila.wynik, 'gracz', 'ziemia bije wodę, ale nie wtedy, gdy nie ma żywiołów');
+assert.equal(golaSila.gracz.sila, 5, 'premia z ręki też jest iluzją');
+assert.equal(golaSila.przeciwnik.przewaga, false);
+assert.ok(golaSila.powod.includes('sama siła'));
+// cisza z ŻYWIOŁU jest silniejsza niż odarcie z iluzji — cisza to nie iluzja, tylko to, CZYM karta jest
+assert.equal(starcie(k('owoc', 0, 'cisza'), ke('oddi', 5, 'woda', 'pure_power_and_draw')).wynik, 'cisza');
+// ...a zdjęty efekt oddaje żywiołom ich przewagę
+assert.equal(starcie(ke('oddi', 5, 'woda', 'pure_power_and_draw'), ke('x', 4, 'ziemia', 'strip_special_effect')).wynik, 'przeciwnik');
+
+// 🔭 Luneta Belli · 0.00G: trzy karty przeciwnika i JEDNA wymiana na wierzch Składnicy
+const luneta3 = utworzStol(
+  [ke('luneta', 3, 'powietrze', 'see_3_and_swap'), k('g2', 3, 'woda'), k('g3', 3, 'woda'), k('g4', 3, 'woda'), k('g5', 9, 'woda')],
+  [k('p1', 1, 'woda'), k('p2', 2, 'woda'), k('p3', 3, 'woda'), k('p4', 1, 'woda')], () => 0);
+luneta3.zagraj('luneta');
+assert.equal(luneta3.stan().podejrzane3.length, 3, 'widać trzy karty, nie całą rękę');
+assert.equal(luneta3.stan().doWymiany, 1);
+const rekaPrzed = luneta3.stan().rekaGracza.length;
+const w = luneta3.wymien('g2');
+assert.equal(w.wzieta.id, 'g5', 'bierzesz wierzch Składnicy');
+assert.equal(luneta3.stan().rekaGracza.length, rekaPrzed, 'wymiana nie zmienia liczby kart');
+assert.equal(luneta3.stan().stos[luneta3.stan().stos.length - 1].id, 'g2', 'oddana idzie na SPÓD');
+assert.ok('odmowa' in luneta3.wymien('g3'), 'jedna karta, jedna wymiana');
+
+// ✨ Promień Sojuszu · 0.00G płaci za POKÓJ, a nie za zagranie
+const pokoj = utworzStol([ke('promien', 3, 'cisza', 'extra_card_on_peace'), k('g2', 1, 'woda'), k('g3', 1, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+pokoj.zagraj('promien'); pokoj.zagraj('g2'); pokoj.zagraj('g3');
+assert.equal(pokoj.stan().zwyciezca, 'cisza');
+assert.equal(pokoj.premie().dodatkowaKarta, 1);
+const wojna = utworzStol([ke('promien', 9, 'woda', 'extra_card_on_peace'), k('g2', 9, 'woda'), k('g3', 9, 'woda')], [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+wojna.zagraj('promien'); wojna.zagraj('g2'); wojna.zagraj('g3');
+assert.equal(wojna.stan().zwyciezca, 'gracz');
+assert.equal(wojna.premie().dodatkowaKarta, 0, 'wygrany stół to nie pokój');
+
+// 🌊 „dobierasz 1 zasób ze Składnicy" dobiera NAPRAWDĘ, a pusty stos płaci złotem
+const zeSkladnicy = utworzStol(
+  [ke('fala', 5, 'woda', 'draw_resource_on_win'), k('g2', 1, 'woda'), k('g3', 1, 'woda'), k('g4', 1, 'woda'), k('g5', 7, 'woda')],
+  [k('p1', 1, 'woda'), k('p2', 1, 'woda'), k('p3', 1, 'woda')], () => 0);
+zeSkladnicy.zagraj('fala');
+assert.equal(zeSkladnicy.premie().dublony, 0, 'skoro było co dobrać, złota nie ma');
+assert.ok(zeSkladnicy.stan().rekaGracza.some((x) => x.id === 'g5'));
+
+// 🂠 ręka obcej załogi ma SWÓJ rozmiar (3–5) — inaczej „równoważy zasoby" nie ma czego wyrównywać
+for (const id of ['obca-1', 'obca-2', 'obca-3', 'obca-4', 'obca-5', 'obca-6']) {
+  const ile = ileKartObcych(id);
+  assert.ok(ile >= 3 && ile <= 5, `${id}: ${ile}`);
+  assert.equal(ileKartObcych(id), ile, 'ta sama załoga, ta sama ręka');
+}
+assert.ok(new Set(['obca-1', 'obca-2', 'obca-3', 'obca-4', 'obca-5', 'obca-6'].map(ileKartObcych)).size > 1, 'nie wszystkie załogi siadają tak samo');
 
 console.log('stol: wszystkie sprawdzenia przeszły');

@@ -30,6 +30,18 @@ export const PREMIA_PRZEWAGI = 2;
 export const RUND = 3;
 
 /**
+ * 🂠 Ile kart bierze się DO RĘKI. Reszta grywalnych kart leży na STOSIE (Składnica) i czeka,
+ * aż któraś karta każe dobrać.
+ *
+ * ⚠️ BEZ TEGO DOBIERANIE NIE ZNACZY NIC. Gracz siadał do stołu z całą swoją kolekcją naraz —
+ * „dobierasz 1 kartę" było wtedy napisem bez treści. Ręka większa niż liczba rund o jedną:
+ * wybór jest w KAŻDEJ rundzie, a dobrana karta ten wybór poszerza.
+ *
+ * Do ręki idzie POKŁAD, a potem plecak — to, co masz pod ręką. Kolejność ustawia gracz w panelu talii.
+ */
+export const RECE = RUND + 1;
+
+/**
  * 🤫 Efekty, przez które runda PRZESTAJE ISTNIEĆ — niezależnie od żywiołu karty.
  * Rejestr efektów mieszka w `pakiet.ts`, ale WYKONUJE się tutaj: to jedno miejsce, w którym
  * „Złota Pauza" przestaje być napisem. Taką ciszę `strip_special_effect` potrafi zdjąć —
@@ -107,6 +119,16 @@ export function starcie(a: Karta, b: Karta, premiaA = 0, premiaB = 0): { wynik: 
   if (za === 'cisza' || zb === 'cisza') {
     return { wynik: 'cisza', gracz, przeciwnik, powod: 'cisza — to starcie przestało istnieć' };
   }
+  // 🌊 Odejmowanie Oddi · 0.00G: odziera z iluzji. Zostaje SAMA SIŁA BAZOWA — żadnych żywiołów,
+  // żadnych premii z ręki, żadnych efektów po obu stronach. Ciszy z żywiołu to nie dotyka: ta
+  // została rozstrzygnięta wyżej, bo cisza nie jest iluzją, tylko tym, CZYM karta jest.
+  if (mojA === 'pure_power_and_draw' || mojB === 'pure_power_and_draw') {
+    const goleA = a.przyStole?.sila ?? 0;
+    const goleB = b.przyStole?.sila ?? 0;
+    const goly = { gracz: { karta: a, sila: goleA, przewaga: false }, przeciwnik: { karta: b, sila: goleB, przewaga: false } };
+    if (goleA === goleB) return { wynik: 'cisza', ...goly, powod: `sama siła, równo (${goleA})` };
+    return { wynik: goleA > goleB ? 'gracz' : 'przeciwnik', ...goly, powod: `sama siła: ${goleA} do ${goleB} — bez żywiołów i efektów` };
+  }
   // ⏸️ Złota Pauza z EFEKTU: karta nie musi być ciszą, żeby ciszę zrobić. Tę da się zdjąć.
   if ((mojA && ANULUJA_RUNDE.has(mojA)) || (mojB && ANULUJA_RUNDE.has(mojB))) {
     return { wynik: 'cisza', gracz, przeciwnik, powod: 'Złota Pauza — runda przestała istnieć' };
@@ -148,6 +170,8 @@ export interface Premie {
   ujemneNaPremie: number;
   /** Ile połamanych kart naprawić od razu (Iskra Flash Boba · 0.00G). */
   naprawa: number;
+  /** Ile dodatkowych kart z puli dnia za POKOJOWE spotkanie (Promień Sojuszu · 0.00G). */
+  dodatkowaKarta: number;
 }
 
 export interface StanStolu {
@@ -164,12 +188,25 @@ export interface StanStolu {
   premiaNastepnej: number;
   /** Karta przeciwnika podejrzana Lunetą Belli — widać ją, zanim się zagra. */
   podejrzana: Karta | null;
+  /** 🂠 Składnica: grywalne karty, które nie weszły do ręki. Stąd się dobiera. */
+  stos: Karta[];
+  /** Co w tej rundzie dobrano — albo dlaczego nic. Karta, która milczy, wygląda na zepsutą. */
+  dobrane: string[];
+  /** Do trzech kart przeciwnika odsłoniętych Lunetą · 0.00G. */
+  podejrzane3: Karta[];
+  /** Ile razy można jeszcze wymienić kartę z ręki na wierzch Składnicy. */
+  doWymiany: number;
 }
 
 export interface Stol {
   stan(): StanStolu;
   /** Kładzie kartę gracza, bot odpowiada swoją. Zwraca rundę albo powód odmowy. */
   zagraj(id: string): { runda: Runda } | { odmowa: string };
+  /**
+   * 🔄 Wymienia kartę z ręki na wierzch Składnicy (Luneta Belli · 0.00G).
+   * Wymieniona idzie na SPÓD stosu — nie wraca do ręki tym samym ruchem.
+   */
+  wymien(id: string): { oddana: Karta; wzieta: Karta } | { odmowa: string };
   /** Karta, którą zwycięzca zabiera ze stołu przegranego (null = nikt nic nie bierze). */
   stawka(): { od: Strona; karta: Karta } | null;
   punkty(): { gracz: number; przeciwnik: number; cisza: number };
@@ -202,9 +239,11 @@ export function wybierzBot(reka: Karta[], widzianeGracza: Karta[], los: () => nu
  * wyspę, wyspa odnosi je do stołu.
  */
 export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: () => number = Math.random, zWyspy: { silaNastepnej?: number } = {}): Stol {
+  // 🂠 Do ręki wchodzi RECE pierwszych grywalnych kart (pokład, potem plecak), reszta na Składnicę.
+  const grywalne = rekaGracza.filter(doStolu);
   const stan: StanStolu = {
     rundy: [],
-    rekaGracza: rekaGracza.filter(doStolu),
+    rekaGracza: grywalne.slice(0, RECE),
     rekaPrzeciwnika: rekaPrzeciwnika.filter(doStolu),
     zagraneGracza: [],
     zagranePrzeciwnika: [],
@@ -213,12 +252,35 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
     premiaReki: 0,
     premiaNastepnej: Math.max(0, zWyspy.silaNastepnej ?? 0),
     podejrzana: null,
+    stos: grywalne.slice(RECE),
+    dobrane: [],
+    podejrzane3: [],
+    doWymiany: 0,
   };
 
   const premie: Premie = {
     dublony: 0, rzutKostka: 0, mgla: 0, sekretWyspy: 0, dodatkowyRuch: 0, podwojnyTarg: 0,
     swiatlo: 0, uciszenieSztormu: 0, bezCofania: 0, ignorujUjemne: 0, ujemneNaPremie: 0, naprawa: 0,
+    dodatkowaKarta: 0,
   };
+  /** Ile kart czeka na POKOJOWY koniec stołu — liczymy przy zamknięciu, bo wtedy znamy wynik. */
+  let czekaNaPokoj = 0;
+
+  /**
+   * Dobiera ze Składnicy. Mówi wprost, ile wzięła i kiedy nie miała skąd — karta, która milczy,
+   * wygląda na zepsutą, a pusty stos to normalny stan gry, nie błąd.
+   */
+  function dobierz(ile: number, powod: string): number {
+    let wziete = 0;
+    while (wziete < ile && stan.stos.length) {
+      stan.rekaGracza.push(stan.stos.shift() as Karta);
+      wziete += 1;
+    }
+    stan.dobrane.push(wziete
+      ? `${powod}: +${wziete} ze Składnicy (${stan.stos.length} zostało)`
+      : `${powod}: Składnica pusta — nie ma czego dobrać`);
+    return wziete;
+  }
 
   /**
    * Co karta gracza zmienia POZA samym porównaniem sił. Czytamy kod efektu, nigdy nazwę karty —
@@ -237,7 +299,11 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
       case 'dice_bonus_1_and_fog_2': premie.rzutKostka += 1; premie.mgla = Math.max(premie.mgla, 2); break;
       // te dwa płacą TYLKO za swój wynik — inaczej karta dawałaby nagrodę za cudzą rundę
       case 'dublony_20_on_silence': if (wynik === 'cisza') premie.dublony += 20; break;
-      case 'draw_resource_on_win': if (wynik === 'gracz') premie.dublony += 25; break;
+      // 🌊 „Dobierasz 1 zasób ze Składnicy" — odkąd Składnica istnieje, karta dobiera NAPRAWDĘ.
+      // Pusty stos płaci złotem, zamiast nie dać nic.
+      case 'draw_resource_on_win':
+        if (wynik === 'gracz' && !dobierz(1, 'ze Składnicy za wygraną')) premie.dublony += 25;
+        break;
       case 'reveal_fog_2_on_win': if (wynik === 'gracz') premie.mgla = Math.max(premie.mgla, 2); break;
       // 🌪️⚪ FALA 2 — Sztorm i Światło.
       // ⚠️ Światło rodzi się tylko z CISZY. Punkt za rundę, którą się wygrało, byłby nagrodą za
@@ -246,6 +312,32 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
       case 'cancel_round_light_1': if (wynik === 'cisza') premie.swiatlo += 1; break;
       case 'clear_anal_shiza': if (wynik === 'cisza') premie.uciszenieSztormu += 1; break;
       case 'no_backtrack_1_turn': if (wynik === 'gracz') premie.bezCofania += 1; break;
+      // 🂠 FALA 3 — talia i dobieranie.
+      case 'refresh_discarded_1': {
+        // ⚠️ Karta nie wskrzesza SAMA SIEBIE: bierzemy ostatnią INNĄ zagraną. Inaczej Kociołek
+        // wracałby na rękę w kółko i jedna karta rozgrywałaby cały stół.
+        const i = stan.zagraneGracza.length - 2;
+        if (i >= 0) {
+          const wraca = stan.zagraneGracza.splice(i, 1)[0];
+          stan.rekaGracza.push(wraca);
+          stan.dobrane.push(`z odrzuconych wraca: ${wraca.nazwa}`);
+        } else stan.dobrane.push('nic jeszcze nie leży w odrzuconych — nie ma co wracać');
+        break;
+      }
+      case 'equalize_hand': {
+        // ⚠️ To karta DOGANIAJĄCEGO. Gdy masz tyle samo kart, nie robi nic — i mówi to wprost,
+        // zamiast udawać, że coś dała.
+        const brak = stan.rekaPrzeciwnika.length - stan.rekaGracza.length;
+        if (brak > 0) dobierz(brak, 'równowaga');
+        else stan.dobrane.push('masz tyle samo kart co przeciwnik — nie ma czego równoważyć');
+        break;
+      }
+      case 'pure_power_and_draw': dobierz(1, 'czysta siła'); break;
+      case 'see_3_and_swap':
+        stan.podejrzane3 = stan.rekaPrzeciwnika.slice(0, 3);
+        stan.doWymiany += 1;
+        break;
+      case 'extra_card_on_peace': czekaNaPokoj += 1; break;
       case 'ignore_negative_fields': premie.ignorujUjemne += 1; break;
       case 'negative_to_bonus_2': premie.ujemneNaPremie += 1; break;
       case 'repair_and_extra_move': premie.naprawa += 1; premie.dodatkowyRuch += 1; break;
@@ -271,6 +363,8 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
     stan.koniec = true;
     const p = punkty();
     stan.zwyciezca = p.gracz === p.przeciwnik ? 'cisza' : p.gracz > p.przeciwnik ? 'gracz' : 'przeciwnik';
+    // ✨ Promień Sojuszu płaci za POKÓJ, więc liczy się dopiero tu, gdy wiadomo, czym stół się skończył.
+    if (stan.zwyciezca === 'cisza') premie.dodatkowaKarta += czekaNaPokoj;
   }
 
   return {
@@ -292,13 +386,31 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
       // premia z poprzednich rund doklejana PRZED starciem; „następna karta" zużywa się tu i teraz
       const premiaTejKarty = stan.premiaReki + stan.premiaNastepnej;
       stan.premiaNastepnej = 0;
+      // ⚠️ To, co pokazała Luneta, gaśnie w chwili zagrania — podgląd dotyczy JEDNEJ decyzji.
       stan.podejrzana = null;
+      stan.podejrzane3 = [];
+      stan.dobrane = [];
       const s = starcie(moja, jego, premiaTejKarty);
       const runda: Runda = { nr: stan.rundy.length + 1, gracz: s.gracz, przeciwnik: s.przeciwnik, wynik: s.wynik, powod: s.powod };
       stan.rundy.push(runda);
       poZagraniu(moja, runda.wynik);
       domknij();
       return { runda };
+    },
+    wymien(id) {
+      if (stan.koniec) return { odmowa: 'Stół zamknięty.' };
+      if (stan.doWymiany <= 0) return { odmowa: 'Nie masz czym wymieniać.' };
+      if (!stan.stos.length) return { odmowa: 'Składnica pusta — nie ma na co wymieniać.' };
+      const i = stan.rekaGracza.findIndex((k) => k.id === id);
+      if (i < 0) return { odmowa: 'Nie masz takiej karty w ręce.' };
+      const oddana = stan.rekaGracza.splice(i, 1)[0];
+      const wzieta = stan.stos.shift() as Karta;
+      // ⚠️ Oddana idzie na SPÓD. Na wierzch znaczyłoby, że można ją wziąć z powrotem tym samym ruchem.
+      stan.stos.push(oddana);
+      stan.rekaGracza.push(wzieta);
+      stan.doWymiany -= 1;
+      stan.dobrane.push(`wymiana: ${oddana.nazwa} → ${wzieta.nazwa}`);
+      return { oddana, wzieta };
     },
     stawka() {
       if (!stan.koniec || !stan.zwyciezca || stan.zwyciezca === 'cisza') return null;

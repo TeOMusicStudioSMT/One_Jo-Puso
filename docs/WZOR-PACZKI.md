@@ -71,9 +71,9 @@ jeszcze śpi, i gra mówi to w konsoli przy starcie, zamiast udawać.
 
 **Stół:** `cancel_round` ✅ · `cancel_round_light_1` ✅ · `clear_anal_shiza` ✅ · `peek_enemy_card` ✅ ·
 `any_element` ✅ · `strip_element_bonus` ✅ · `strip_special_effect` ✅ · `hand_plus_1` ✅ ·
-`next_card_plus_1` ✅ · `draw_resource_on_win` ✅ · `dublony_20_on_silence` ✅ ·
-`peaceful_trade_and_map_piece` · `see_3_and_swap` · `refresh_discarded_1` · `equalize_hand` ·
-`pure_power_and_draw` · `extra_card_on_peace`
+`next_card_plus_1` ✅ · `draw_resource_on_win` ✅ · `dublony_20_on_silence` ✅ · `see_3_and_swap` ✅ ·
+`refresh_discarded_1` ✅ · `equalize_hand` ✅ · `pure_power_and_draw` ✅ · `extra_card_on_peace` ✅ ·
+`peaceful_trade_and_map_piece`
 
 **Wyspa:** `dice_bonus_1` ✅ · `extra_move` ✅ · `double_market_gain` ✅ · `dice_bonus_1_and_fog_2` ✅ ·
 `repair_and_extra_move` ✅ · `negative_to_bonus_2` ✅ · `no_backtrack_1_turn` ✅ ·
@@ -81,9 +81,9 @@ jeszcze śpi, i gra mówi to w konsoli przy starcie, zamiast udawać.
 
 **Morze:** `reveal_fog_1` ✅ · `reveal_fog_2_on_win` ✅ · `reveal_island_secret` ✅ · `quantum_tunnel`
 
-✅ = gra naprawdę to wykonuje (**22 z 32**, stan 2026-11-27, fala 2). Dziesięć śpiących czeka na
-mechaniki, których wciąż nie ma: dobieranie z talii i stos odrzuconych, opłata za cumowanie,
-skok po pierścieniu, wybór kierunku, mapa Jo-Puso i tunel między wyspami.
+✅ = gra naprawdę to wykonuje (**27 z 32**, stan 2026-11-27, fala 3). Pięć śpiących czeka na
+mechaniki, których wciąż nie ma: mapę Jo-Puso, opłatę za cumowanie, skok po pierścieniu,
+wybór kierunku i tunel między wyspami.
 
 ### Co znaczy „działa" przy każdym z nich
 
@@ -100,6 +100,25 @@ skok po pierścieniu, wybór kierunku, mapa Jo-Puso i tunel między wyspami.
 - Tarcze na sztorm (`no_backtrack_1_turn`, `ignore_negative_fields`, `negative_to_bonus_2`,
   `clear_anal_shiza`) **nie zużywają się na spokojnej wyspie** — czekają na sztorm, a nie na wizytę.
   Premia do kości i podwójny Targ dalej zużywają się na najbliższej wizycie.
+
+## 🂠 Ręka, Składnica i dobieranie (fala 3)
+
+Do ręki przy stole wchodzą **4 karty** (o jedną więcej niż rund), reszta grywalnych leży na
+**Składnicy** i czeka. Kolejność jest ta sama, co w talii: **najpierw pokład, potem plecak** — to
+gracz ustawia w panelu talii, co ma pod ręką. Ręka **nie dopełnia się sama**: dobieranie to jest
+dokładnie to, co dają karty.
+
+Ręka obcej załogi ma **swój rozmiar (3–5), z jej ziarna** — przy jednym stole jest ciaśniej niż
+przy innym. Bez tego „równoważy zasoby" nie miałoby czego wyrównywać.
+
+- `refresh_discarded_1` — wraca **ostatnia inna** zagrana karta. Karta nie wskrzesza samej siebie,
+  bo jedna karta rozgrywałaby wtedy cały stół.
+- `equalize_hand` — to karta **doganiającego**: gdy masz tyle samo kart, nie robi nic i mówi to wprost.
+- `pure_power_and_draw` — zostaje **sama siła bazowa**: bez żywiołów, bez premii z ręki, bez efektów
+  po obu stronach. Ciszy z żywiołu to nie dotyka — cisza nie jest iluzją, tylko tym, czym karta jest.
+- `see_3_and_swap` — trzy karty przeciwnika i **jedna** wymiana; oddana idzie na **spód** Składnicy.
+- `extra_card_on_peace` — płaci za **pokój**, czyli za stół zakończony ciszą, a nie za zagranie.
+- `draw_resource_on_win` — odkąd Składnica istnieje, **dobiera naprawdę**; pusty stos płaci 25 dublonami.
 
 ## 🌪️ Sztorm i ⚪ Światło (fala 2)
 

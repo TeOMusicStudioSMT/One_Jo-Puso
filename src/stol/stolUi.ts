@@ -58,11 +58,30 @@ export function utworzOknoStolu(): OknoStolu {
     for (const r of s.rundy) element.appendChild(wierszRundy(r, przeciwnik));
 
     if (!s.koniec) {
+      // 🂠 Składnica: gracz MUSI wiedzieć, że ma jeszcze karty poza ręką — inaczej „dobierasz kartę"
+      // brzmi jak obietnica bez pokrycia, a mała ręka wygląda na zgubione karty.
+      const skladnica = document.createElement('p');
+      skladnica.className = 'skladnica';
+      skladnica.textContent = `🂠 Składnica: ${s.stos.length} ${s.stos.length === 1 ? 'karta' : 'kart'} · ręka ${s.rekaGracza.length}`;
+      element.appendChild(skladnica);
       // 🔭 Luneta Belli: to, co pokazała, widać ZANIM gracz zagra następną kartę.
       if (s.podejrzana) {
         const p = document.createElement('p');
         p.className = 'podejrzana';
         p.textContent = `🔭 U przeciwnika widzisz: ${opisKarty(s.podejrzana)}`;
+        element.appendChild(p);
+      }
+      // 🔭 Luneta · 0.00G: trzy kolejne karty przeciwnika naraz.
+      if (s.podejrzane3.length) {
+        const p = document.createElement('p');
+        p.className = 'podejrzana';
+        p.textContent = `🔭 Trzy karty przeciwnika: ${s.podejrzane3.map(opisKarty).join(' · ')}`;
+        element.appendChild(p);
+      }
+      for (const d of s.dobrane) {
+        const p = document.createElement('p');
+        p.className = 'dobrane';
+        p.textContent = `🂠 ${d}`;
         element.appendChild(p);
       }
       if (s.premiaReki || s.premiaNastepnej) {
@@ -72,6 +91,30 @@ export function utworzOknoStolu(): OknoStolu {
           ? `✨ Następna karta: +${s.premiaReki + s.premiaNastepnej} do siły`
           : `✨ Cała ręka: +${s.premiaReki} do siły`;
         element.appendChild(p);
+      }
+      // 🔄 Wymiana z Lunety · 0.00G: osobny rząd, bo klik ma znaczyć co innego niż zagranie karty.
+      // Jeden przycisk, który raz gra, a raz wymienia, to najkrótsza droga do oddania złej karty.
+      if (s.doWymiany > 0) {
+        const w = document.createElement('div');
+        w.className = 'wymiana';
+        const tytul = document.createElement('p');
+        tytul.className = 'powod';
+        tytul.textContent = `🔄 Wymień jedną kartę na wierzch Składnicy (${s.stos.length} czeka):`;
+        element.appendChild(tytul);
+        for (const k of s.rekaGracza) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'wymien';
+          b.textContent = `🔄 ${opisKarty(k)}`;
+          b.title = k.opis;
+          b.addEventListener('click', () => {
+            const r = stol.wymien(k.id);
+            if ('odmowa' in r) { powiedz(r.odmowa); return; }
+            rysuj(przeciwnik, naKoniec);
+          });
+          w.appendChild(b);
+        }
+        element.appendChild(w);
       }
       const h = document.createElement('div');
       h.className = 'reka';

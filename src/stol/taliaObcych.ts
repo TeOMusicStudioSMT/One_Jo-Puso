@@ -29,6 +29,17 @@ function losowanie(ziarno: number) {
   };
 }
 
+/**
+ * Ile kart trzyma w ręce TA załoga: 3–5, z jej ziarna.
+ *
+ * ⚠️ BEZ TEGO „RÓWNOWAŻY ZASOBY" NIE MA CO ROBIĆ. Gdy obie strony siadają zawsze z tyloma samymi
+ * kartami, Fala Pływu · 0.00G nigdy nie ma czego wyrównać — karta byłaby martwa z definicji.
+ * Jedna załoga siada z pełniejszą ręką, inna ze skromniejszą, i zawsze tak samo: to jej ręka.
+ */
+export function ileKartObcych(id: string): number {
+  return 3 + (ziarnoZId(id) % 3);
+}
+
 /** Wybiera `ile` różnych kart z puli — zawsze tak samo dla tego samego `id` załogi. */
 export function rekaObcych(pula: Karta[], id: string, ile = RUND): Karta[] {
   const grywalne = pula.filter(doStolu);
