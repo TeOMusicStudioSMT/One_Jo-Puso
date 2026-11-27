@@ -1,0 +1,216 @@
+/**
+ * 🏝️ Plansza wyspy na ekranie — pierścień, kości, pionek i wybór, który naprawdę coś zmienia.
+ *
+ * ⚠️ UI NICZEGO NIE ROZSTRZYGA. Pola, rzuty i skutki liczy `plansza.ts`; tutaj są przyciski i tekst.
+ * Wszystko, co dotyka dublonów i talii, idzie przez `SwiatPlanszy` — jeden adapter, który podaje
+ * `main.ts`. Dzięki temu okno nie wie nic o statku, a gra nie wie nic o pikselach.
+ *
+ * ⚠️ WYBÓR NALEŻY DO GRACZA. Port i targ nie wykonują się same: pokazują ofertę i czekają.
+ * Pole, które samo zabiera karty z plecaka, nie jest polem — jest podatkiem.
+ */
+import type { Karta } from '../karty/model.ts';
+import type { Plansza, Pole, Rzut } from './plansza.ts';
+
+const ZNAKI: Record<string, string> = {
+  start: '⚓', cisza: '🤫', wrak: '💰', port: '🏛️', targ: '🎪', spotkanie: '🤝',
+};
+const KOSTKI = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+/** Czym plansza dotyka gry. Wszystko, co zmienia stan świata, przechodzi tędy. */
+export interface SwiatPlanszy {
+  dublony(): number;
+  dodajDublony(n: number): void;
+  /** Karta wchodzi do plecaka gracza. */
+  przyjmij(k: Karta): void;
+  /** Karta odchodzi z talii na dobre (oddana na targu). */
+  oddaj(id: string): Karta | null;
+  plecak(): Karta[];
+  /** Budynek staje na tej wyspie i już tu zostaje. */
+  postaw(k: Karta): void;
+  /** Czy ten budynek JUŻ tu stoi — oferta pyta na bieżąco, nie raz przy rzucie. */
+  stoi(id: string): boolean;
+  /** Ta karta zeszła z wyspy — nie ma jej tu drugi raz. */
+  zabierz(id: string): void;
+}
+
+export interface OknoPlanszy {
+  element: HTMLDivElement;
+  otwarty(): boolean;
+  otworz(plansza: Plansza, tytul: string, swiat: SwiatPlanszy, naKoniec: () => void): void;
+  zamknij(): void;
+}
+
+export function utworzOknoPlanszy(): OknoPlanszy {
+  const element = document.createElement('div');
+  element.id = 'plansza';
+  element.hidden = true;
+  document.body.appendChild(element);
+
+  let biezaca: Plansza | null = null;
+  let wiadomosc = '';
+  // ⚠️ Jedno wyjście z wyspy. `naKoniec` wołamy RAZ, przy zamknięciu okna — wcześniej gra myślałaby,
+  // że gracz jest już na morzu, kiedy on jeszcze stawia latarnię.
+  let poZamknieciu: (() => void) | null = null;
+
+  function zamknij() {
+    element.hidden = true;
+    biezaca = null;
+    const f = poZamknieciu;
+    poZamknieciu = null;
+    f?.();
+  }
+
+  function pierscien(pola: Pole[], pionek: number): HTMLDivElement {
+    const ring = document.createElement('div');
+    ring.className = 'pierscien';
+    for (const p of pola) {
+      const pole = document.createElement('span');
+      pole.className = `pole ${p.rodzaj}${p.nr === pionek ? ' pionek' : ''}`;
+      pole.title = p.rodzaj === 'wrak' ? `Wrak — ${p.dublony} dublonów` : p.rodzaj;
+      pole.textContent = ZNAKI[p.rodzaj] ?? '·';
+      ring.appendChild(pole);
+    }
+    return ring;
+  }
+
+  function wybory(r: Rzut, swiat: SwiatPlanszy, odswiez: () => void): HTMLDivElement | null {
+    const s = r.skutek;
+    const lista = document.createElement('div');
+    lista.className = 'wybory';
+
+    if (s.rodzaj === 'port' && s.oferta?.length) {
+      // ⚠️ Oferta filtrowana PRZY RYSOWANIU, nie przy rzucie. Zmierzone na ekranie: po kupieniu
+      // Latarni jej przycisk zostawał na liście, bo lista pamiętała stan sprzed zakupu.
+      const wolne = s.oferta.filter((o) => !swiat.stoi(o.karta.id));
+      if (!wolne.length) {
+        wiadomosc = 'Wszystko, co tu można było postawić, już stoi.';
+        return null;
+      }
+      for (const o of wolne) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'wybor';
+        b.title = o.karta.opis;
+        b.textContent = `🏛️ ${o.karta.nazwa} — ${o.cena} dublonów`;
+        b.addEventListener('click', () => {
+          // ⚠️ Odmowa MA POWÓD. Przycisk, który nic nie robi i nic nie mówi, wygląda na zepsuty.
+          if (swiat.dublony() < o.cena) { wiadomosc = `Brakuje ${o.cena - swiat.dublony()} dublonów.`; odswiez(); return; }
+          swiat.dodajDublony(-o.cena);
+          swiat.postaw(o.karta);
+          wiadomosc = `${o.karta.nazwa} stoi na tej wyspie. Zostanie tu i po Twoim odpłynięciu.`;
+          odswiez();
+        });
+        lista.appendChild(b);
+      }
+      return lista;
+    }
+
+    if (s.rodzaj === 'targ' && s.wymiana) {
+      const za = s.wymiana.za;
+      const plecak = swiat.plecak();
+      if (!plecak.length) {
+        wiadomosc = 'Targ chce karty za kartę, a plecak pusty.';
+        return null;
+      }
+      for (const k of plecak) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'wybor';
+        b.title = k.opis;
+        b.textContent = `oddaj: ${k.nazwa}`;
+        b.addEventListener('click', () => {
+          if (!swiat.oddaj(k.id)) { wiadomosc = 'Tej karty już nie ma w plecaku.'; odswiez(); return; }
+          swiat.przyjmij(za);
+          swiat.zabierz(za.id);
+          wiadomosc = `${k.nazwa} zostaje na targu, ${za.nazwa} idzie z Tobą.`;
+          odswiez();
+        });
+        lista.appendChild(b);
+      }
+      return lista;
+    }
+    return null;
+  }
+
+  function rysuj(tytul: string, swiat: SwiatPlanszy) {
+    const plansza = biezaca;
+    if (!plansza) return;
+    const stan = plansza.stan();
+    element.replaceChildren();
+
+    const h = document.createElement('h2');
+    h.textContent = `🏝️ ${tytul}`;
+    element.appendChild(h);
+
+    const pasek = document.createElement('p');
+    pasek.className = 'pasek';
+    pasek.textContent = `💰 ${swiat.dublony()} dublonów · 🎲 rzuty: ${stan.zostalo}`;
+    element.appendChild(pasek);
+
+    element.appendChild(pierscien(stan.pola, stan.pionek));
+
+    const ostatni = stan.rzuty[stan.rzuty.length - 1];
+    if (ostatni) {
+      const r = document.createElement('p');
+      r.className = `rzut ${ostatni.pole.rodzaj}`;
+      r.textContent = `${ostatni.kosci.map((k) => KOSTKI[k] ?? k).join(' ')} = ${ostatni.suma} → ${ZNAKI[ostatni.pole.rodzaj]} ${ostatni.skutek.opis}`;
+      element.appendChild(r);
+      const w = wybory(ostatni, swiat, () => rysuj(tytul, swiat));
+      if (w) element.appendChild(w);
+    }
+
+    if (wiadomosc) {
+      const m = document.createElement('p');
+      m.className = 'wiadomosc';
+      m.textContent = wiadomosc;
+      element.appendChild(m);
+    }
+
+    if (!stan.koniec) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'kosci';
+      b.textContent = '🎲 Rzuć kośćmi';
+      b.addEventListener('click', () => {
+        const w = plansza.rzuc();
+        if ('odmowa' in w) { wiadomosc = w.odmowa; rysuj(tytul, swiat); return; }
+        wiadomosc = '';
+        // 💰 i 🤝 dzieją się same — nikt nie pyta pirata, czy chce skrzynię i czy chce kogoś poznać.
+        const s = w.rzut.skutek;
+        if (s.dublony) swiat.dodajDublony(s.dublony);
+        if (s.rodzaj === 'spotkanie' && s.karta) {
+          swiat.przyjmij(s.karta);
+          swiat.zabierz(s.karta.id);
+          wiadomosc = `${s.karta.nazwa} wchodzi do plecaka — na pokład bierzesz ją sam.`;
+        }
+        rysuj(tytul, swiat);
+      });
+      element.appendChild(b);
+      return;
+    }
+
+    const koniec = document.createElement('p');
+    koniec.className = 'koniec';
+    koniec.textContent = 'Wizyta skończona. Wyspa zostaje — z tym, co na niej postawiłeś.';
+    element.appendChild(koniec);
+    const wroc = document.createElement('button');
+    wroc.type = 'button';
+    wroc.className = 'kosci';
+    wroc.textContent = '⛵ Wracam na morze';
+    wroc.addEventListener('click', zamknij);
+    element.appendChild(wroc);
+  }
+
+  return {
+    element,
+    otwarty: () => !element.hidden,
+    zamknij,
+    otworz(plansza, tytul, swiat, naKoniec) {
+      biezaca = plansza;
+      poZamknieciu = naKoniec;
+      wiadomosc = '';
+      element.hidden = false;
+      rysuj(tytul, swiat);
+    },
+  };
+}

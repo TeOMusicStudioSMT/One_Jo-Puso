@@ -17,6 +17,9 @@ import { utworzOknoStolu } from './stol/stolUi.ts';
 import pakietObcych from './dane/karty-obce.json';
 import pakietRady from './dane/karty-rada7.json';
 import { ktoNaWyspie } from './wyspa/spotkania.ts';
+import { ulozPierscien, utworzPlansze, cenaBudynku, RZUTY_NA_WIZYTE } from './wyspa/plansza.ts';
+import { utworzOknoPlanszy, type SwiatPlanszy } from './wyspa/planszaUi.ts';
+import pakietBudynkow from './dane/karty-budynki.json';
 import { type OpcjeStatku } from './statek/statek.ts';
 import pakietStartowy from './dane/karty-start.json';
 
@@ -159,7 +162,64 @@ addEventListener('keydown', (e) => {
 // 🏝️ Spotkania na wyspach — Rada 7 mieszka na archipelagu i trzeba do nich dopłynąć.
 const { karty: pulaRady, odrzucone: odrzuconaRada } = przyjmijKarty(pakietRady.karty, pakietRady.pakiet);
 if (odrzuconaRada.length) console.warn('🃏 karty Rady odrzucone:', odrzuconaRada);
-const odwiedzone = new Set<number>();
+const { karty: pulaBudynkow, odrzucone: odrzuconeBudynki } = przyjmijKarty(pakietBudynkow.karty, pakietBudynkow.pakiet);
+if (odrzuconeBudynki.length) console.warn('🃏 budynki odrzucone:', odrzuconeBudynki);
+
+// 🏝️ Plansza wyspy. `naLadzie` to wyspy, na których WŁAŚNIE stoimy — wyjście w morze je zwalnia,
+// więc tu się WRACA. `postawione` i `zabrane` zostają na zawsze: budynek stoi, a kto odpłynął, odpłynął.
+const oknoPlanszy = utworzOknoPlanszy();
+const naLadzie = new Set<number>();
+const postawione = new Map<number, Set<string>>();
+const zabrane = new Set<string>();
+let biezacaWyspa = -1;
+
+const swiatPlanszy: SwiatPlanszy = {
+  dublony: () => window.__gra.dublony,
+  dodajDublony: (n) => { window.__gra.dublony = Math.max(0, window.__gra.dublony + n); },
+  przyjmij: (k) => { talia.dodaj(k); poZmianieTalii(); },
+  oddaj: (id) => { const k = talia.usun(id); poZmianieTalii(); return k; },
+  plecak: () => talia.stan.plecak,
+  postaw: (k) => { postawione.get(biezacaWyspa)?.add(k.id); },
+  stoi: (id) => !!postawione.get(biezacaWyspa)?.has(id),
+  zabierz: (id) => { zabrane.add(id); },
+};
+
+function otworzPlansze(nr: number) {
+  const w = wyspy.lista[nr];
+  if (!w || oknoPlanszy.otwarty()) return;
+  biezacaWyspa = nr;
+  const stoi = postawione.get(nr) ?? new Set<string>();
+  postawione.set(nr, stoi);
+
+  // 🏛️ To, co tu stoi, działa OD RAZU po przybiciu — po to się wraca na swoją wyspę.
+  let dodatkoweRzuty = 0;
+  const dziala: string[] = [];
+  for (const b of pulaBudynkow) {
+    if (!stoi.has(b.id) || !b.budynek) continue;
+    if (b.budynek.odkryjWokol) siatka.odkryj(w.x, w.z, b.budynek.odkryjWokol);
+    if (b.budynek.dublonyNaWizyte) swiatPlanszy.dodajDublony(b.budynek.dublonyNaWizyte);
+    if (b.budynek.przerzut) dodatkoweRzuty += b.budynek.przerzut;
+    dziala.push(b.nazwa);
+  }
+
+  const kto = ktoNaWyspie(nr, pulaRady);
+  const plansza = utworzPlansze(
+    ulozPierscien(w.ziarno, !!kto && !zabrane.has(kto.id)),
+    {
+      spotkanie: kto,
+      budynki: pulaBudynkow.map((k) => ({ karta: k, cena: cenaBudynku(k) })),
+      targ: pulaObcych,
+      postawione: stoi,
+      zabrane,
+    },
+    Math.random,
+    RZUTY_NA_WIZYTE + dodatkoweRzuty,
+  );
+  oknoPlanszy.otworz(plansza, `Wyspa ${nr + 1}${dziala.length ? ` · ${dziala.join(', ')}` : ''}`, swiatPlanszy, () => {
+    poZmianieTalii();
+    hud.dataset.wyspa = `wizyta na wyspie ${nr + 1} skończona`;
+  });
+}
 
 // 🎥 Kamera 2.5D: wisi nad statkiem i podąża MIĘKKO. Twarde przypięcie do statku
 // zamieniłoby kołysanie żaglowca w kołysanie całego świata.
@@ -197,7 +257,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (trafienia.length) cel = trafienia[0].point.clone();
 });
 
-window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0, doStolu: false, spotkani: 0 };
+window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0, doStolu: false, spotkani: 0, dublony: 0 };
 
 // 🧪 Tylko w trybie dewelopera: ustaw kurs z konsoli albo z testu (puppeteer nie ma jak kliknąć w morze).
 // W zbudowanej grze tego nie ma — `import.meta.env.DEV` wycina blok przy budowaniu.
@@ -212,7 +272,7 @@ if (import.meta.env.DEV) {
   (window as unknown as { __obce: () => unknown }).__obce = () =>
     obce.lista.map((z) => ({ id: z.id, x: Math.round(z.pozycja.x), z: Math.round(z.pozycja.z), rozbrojona: z.rozbrojona, ograna: ograne.has(z.id) }));
   (window as unknown as { __wyspy: () => unknown }).__wyspy = () =>
-    wyspy.lista.map((w, nr) => ({ nr, x: Math.round(w.x), z: Math.round(w.z), promien: w.promien, odkryta: w.odkryta, odwiedzona: odwiedzone.has(nr), kto: ktoNaWyspie(nr, pulaRady)?.nazwa ?? null }));
+    wyspy.lista.map((w, nr) => ({ nr, x: Math.round(w.x), z: Math.round(w.z), promien: w.promien, odkryta: w.odkryta, naLadzie: naLadzie.has(nr), postawione: [...(postawione.get(nr) ?? [])], kto: ktoNaWyspie(nr, pulaRady)?.nazwa ?? null }));
   (window as unknown as { __skocz: (x: number, z: number) => void }).__skocz = (x, z) => {
     statek.pozycja().set(x, 0, z);
     statek.zatrzymaj();
@@ -224,6 +284,7 @@ if (import.meta.env.DEV) {
     zdejmij: (id: string) => { const ok = talia.zdejmij(id); poZmianieTalii(); return ok; },
     dodaj: (k: Karta) => { talia.dodaj(k); poZmianieTalii(); },
     stol: () => otworzStol(),
+    wyspa: (nr: number) => { naLadzie.add(nr); otworzPlansze(nr); },
     stan: () => ({
       pokład: talia.stan.pokład.map((k) => k.id),
       plecak: talia.stan.plecak.map((k) => k.id),
@@ -269,17 +330,11 @@ function petla(teraz: number) {
     const d = Math.hypot(dx, dz);
     const brzeg = w.promien + 1.2;
     if (d >= brzeg || d === 0) continue;
-    // 🤝 Zejście na brzeg: jeśli ktoś tu czeka, wchodzi do PLECAKA — na pokład bierze go gracz sam,
-    // bo koja jest jedna i to jego wybór, kogo niósł będzie dalej.
-    if (!odwiedzone.has(nr)) {
-      odwiedzone.add(nr);
-      const kto = ktoNaWyspie(nr, pulaRady);
-      if (kto) {
-        talia.dodaj(kto);
-        poZmianieTalii();
-        hud.dataset.spotkanie = `${kto.nazwa} wchodzi do plecaka`;
-        window.__gra.spotkani = talia.stan.plecak.concat(talia.stan.pokład).filter((k) => k.rodzaj === 'postac').length;
-      }
+    // ⚓ Dotknąłeś brzegu — schodzisz na wyspę i otwiera się jej plansza. Raz na przybicie:
+    // dopóki nie odbijesz na morze, ta wyspa już nie pyta drugi raz.
+    if (!naLadzie.has(nr)) {
+      naLadzie.add(nr);
+      otworzPlansze(nr);
     }
     kadlub.x = w.x + (dx / d) * brzeg;   // wypychamy na linię brzegu, nie teleportujemy
     kadlub.z = w.z + (dz / d) * brzeg;
@@ -297,6 +352,13 @@ function petla(teraz: number) {
     statek.zatrzymaj();
     cel = null;
   }
+  // ⛵ Odbicie na morze zwalnia wyspę: dopiero wtedy można tu kiedyś wrócić po następną wizytę.
+  for (const nr of naLadzie) {
+    const w = wyspy.lista[nr];
+    if (!w || Math.hypot(kadlub.x - w.x, kadlub.z - w.z) > w.promien + 7) naLadzie.delete(nr);
+  }
+  window.__gra.spotkani = talia.stan.plecak.concat(talia.stan.pokład).filter((k) => k.rodzaj === 'postac').length;
+
   if (cel && statek.pozycja().distanceTo(cel) < 1) cel = null;
 
   const p = statek.pozycja();
@@ -325,6 +387,7 @@ function petla(teraz: number) {
   const doKart = zalogaDoStolu();
   hud.textContent = `Prędkość: ${v.toFixed(1)}/${statek.maks().toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6`
     + (cel ? '  ·  🎯 kurs' : '')
+    + `  ·  💰 ${window.__gra.dublony}`
     + (doKart && !oknoStolu.otwarty() ? '  ·  🎴 T — stół karciany' : '');
   window.__gra.doStolu = !!doKart;
 

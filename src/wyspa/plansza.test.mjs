@@ -74,7 +74,7 @@ assert.equal(jedno('wrak').dublony, 25);
 assert.equal(jedno('spotkanie').karta.id, 'bella');
 assert.equal(jedno('cisza').dublony, undefined);
 assert.ok(jedno('cisza').opis.includes('też jest ruch'));
-assert.equal(jedno('port').oferta.length, 3);
+assert.equal(jedno('port').oferta.length, kartyBudynkow.karty.length);
 assert.ok(jedno('targ').wymiana.za);
 
 // kogo już zabrano, tego na brzegu nie ma — i plansza mówi to wprost

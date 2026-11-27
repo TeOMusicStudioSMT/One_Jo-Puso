@@ -24,6 +24,7 @@ declare global {
       koi: number;
       doStolu: boolean;
       spotkani: number;
+      dublony: number;
     };
   }
   // Vite podstawia te stałe przy budowaniu; bez deklaracji tsc ich nie zna (projekt ma `types: []`).
