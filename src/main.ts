@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { utworzMorze } from './swiat/morze.ts';
 import { utworzStatek } from './statek/statek.ts';
 import { utworzSiatke } from './swiat/siatka.ts';
+import { utworzWyspy } from './swiat/wyspy.ts';
 
 const kontener = document.getElementById('gra')!;
 const hud = document.getElementById('hud')!;
@@ -27,6 +28,8 @@ const morze = utworzMorze(scena);
 const BOK_SIATKI = 160;
 const KRANIEC = BOK_SIATKI / 2 - 1;
 const siatka = utworzSiatke(scena, BOK_SIATKI);
+// 🏝️ 24 wyspy na archipelag; ziarno 7 = ten sam świat po odświeżeniu
+const wyspy = utworzWyspy(scena, BOK_SIATKI, 24, 7);
 const statek = utworzStatek(scena);
 
 // 🎥 Kamera 2.5D: wisi nad statkiem i podąża MIĘKKO. Twarde przypięcie do statku
@@ -65,7 +68,17 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (trafienia.length) cel = trafienia[0].point.clone();
 });
 
-window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0 };
+window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0 };
+
+// 🧪 Tylko w trybie dewelopera: ustaw kurs z konsoli albo z testu (puppeteer nie ma jak kliknąć w morze).
+// W zbudowanej grze tego nie ma — `import.meta.env.DEV` wycina blok przy budowaniu.
+if (import.meta.env.DEV) {
+  (window as unknown as { __plyn: (x: number, z: number) => void }).__plyn = (x, z) => { cel = new THREE.Vector3(x, 0, z); };
+  (window as unknown as { __wyspa: () => { x: number; z: number } | null }).__wyspa = () => {
+    const w = wyspy.najblizsza(statek.pozycja().x, statek.pozycja().z);
+    return w ? { x: w.x, z: w.z } : null;
+  };
+}
 
 let ostatni = performance.now();
 function petla(teraz: number) {
@@ -80,6 +93,8 @@ function petla(teraz: number) {
   poz.z = Math.max(-KRANIEC, Math.min(KRANIEC, poz.z));
   siatka.odkryj(poz.x, poz.z, 2);
   siatka.krok(dt);
+  wyspy.odsloń((wx, wz) => !!siatka.kafelek(wx, wz)?.odkryty);
+  wyspy.krok(dt);
   if (cel && statek.pozycja().distanceTo(cel) < 1) cel = null;
 
   const p = statek.pozycja();
@@ -96,7 +111,8 @@ function petla(teraz: number) {
   window.__gra.cel = cel ? { x: cel.x, z: cel.z } : null;
   window.__gra.czas += dt;
   window.__gra.odkryte = siatka.ileOdkrytych();
-  hud.textContent = `Prędkość: ${v.toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}` + (cel ? '  ·  🎯 kurs' : '');
+  window.__gra.wyspy = wyspy.ileOdslonietych();
+  hud.textContent = `Prędkość: ${v.toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24` + (cel ? '  ·  🎯 kurs' : '');
 
   renderer.render(scena, kamera);
   requestAnimationFrame(petla);

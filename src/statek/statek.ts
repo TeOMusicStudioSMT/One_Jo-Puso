@@ -121,8 +121,12 @@ export function utworzStatek(scena: THREE.Scene): Statek {
           const chciany = Math.atan2(-doCelu.x, -doCelu.z);
           const roznica = roznicaKata(chciany, grupa.rotation.y);
           grupa.rotation.y += Math.sign(roznica) * Math.min(Math.abs(roznica), MAKS_SKRET * dt);
+          // ⚓ DROGA HAMOWANIA. Sam opór wytraca 6 j/s dopiero po ~30 jednostkach — statek mijał wyspę
+          // i dryfował na kraniec mapy. Żaglowiec zwija żagiel PRZED brzegiem, nie na brzegu.
+          const drogaHamowania = (predkosc * predkosc) / (2 * OPOR);
+          if (dystans < drogaHamowania) { predkosc -= PRZYSPIESZENIE * dt; napiera = true; }
           // pełny żagiel dopiero, gdy dziób patrzy mniej więcej tam, gdzie płyniemy
-          if (Math.abs(roznica) < 0.9) { predkosc += PRZYSPIESZENIE * dt; napiera = true; }
+          else if (Math.abs(roznica) < 0.9) { predkosc += PRZYSPIESZENIE * dt; napiera = true; }
         }
       }
 

@@ -13,7 +13,12 @@ declare global {
       predkosc: number;
       cel: { x: number; z: number } | null;
       odkryte: number;
+      wyspy: number;
     };
+  }
+  // Vite podstawia te stałe przy budowaniu; bez deklaracji tsc ich nie zna (projekt ma `types: []`).
+  interface ImportMeta {
+    readonly env: { readonly DEV: boolean; readonly PROD: boolean };
   }
 }
 export {};
