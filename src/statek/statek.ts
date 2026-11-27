@@ -23,6 +23,8 @@ export interface Statek {
   krok(dt: number, klawisze: Record<string, boolean>, cel: THREE.Vector3 | null): void;
   pozycja(): THREE.Vector3;
   predkosc(): number;
+  /** Zatrzymuje kadlub po uderzeniu w ląd. `odbicie` odpycha go z powrotem na wodę. */
+  zatrzymaj(odbicie?: number): void;
 }
 
 export function utworzStatek(scena: THREE.Scene): Statek {
@@ -99,6 +101,16 @@ export function utworzStatek(scena: THREE.Scene): Statek {
     obiekt: grupa,
     pozycja: () => grupa.position,
     predkosc: () => predkosc,
+    zatrzymaj(odbicie = 0) {
+      // ⚠️ Statek NIE WPŁYWA NA LĄD. Zmierzone na ekranie: bez tego kadłub wjeżdżał w środek wyspy
+      // i stawał w trawie. Uderzenie zabiera prędkość i cofa dziób o kawałek — bez obrażeń,
+      // bo w tej grze nic się nie rozbija; po prostu dalej nie da się płynąć.
+      predkosc = 0;
+      if (odbicie > 0) {
+        grupa.position.x += Math.sin(grupa.rotation.y) * odbicie;
+        grupa.position.z += Math.cos(grupa.rotation.y) * odbicie;
+      }
+    },
     krok(dt, klawisze, cel) {
       czas += dt;
       const naprzod = !!(klawisze['w'] || klawisze['arrowup']);

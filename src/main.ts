@@ -135,6 +135,31 @@ function petla(teraz: number) {
   zaloga.krok(dt);
   obce.krok(dtSwiata, statek.pozycja());
   owoc.krok(dt);
+  // 🪨 Brzegi i burty: ląd i cudzy kadłub zatrzymują statek, zamiast go przepuszczać.
+  const kadlub = statek.pozycja();
+  for (const w of wyspy.lista) {
+    if (!w.odkryta) continue;
+    const dx = kadlub.x - w.x;
+    const dz = kadlub.z - w.z;
+    const d = Math.hypot(dx, dz);
+    const brzeg = w.promien + 1.2;
+    if (d >= brzeg || d === 0) continue;
+    kadlub.x = w.x + (dx / d) * brzeg;   // wypychamy na linię brzegu, nie teleportujemy
+    kadlub.z = w.z + (dz / d) * brzeg;
+    statek.zatrzymaj();
+    cel = null;                           // autopilot nie dobija się do lądu w nieskończoność
+    hud.dataset.brzeg = 'brzeg';
+  }
+  for (const z of obce.lista) {
+    const dx = kadlub.x - z.pozycja.x;
+    const dz = kadlub.z - z.pozycja.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= 2.4 || d === 0) continue;
+    kadlub.x = z.pozycja.x + (dx / d) * 2.4;
+    kadlub.z = z.pozycja.z + (dz / d) * 2.4;
+    statek.zatrzymaj();
+    cel = null;
+  }
   if (cel && statek.pozycja().distanceTo(cel) < 1) cel = null;
 
   const p = statek.pozycja();
