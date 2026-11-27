@@ -328,4 +328,66 @@ assert.equal(bezPokoju.stan().koniec, false, 'wygrana runda nie rozbraja nikogo'
 assert.equal(bezPokoju.premie().rozbrojenie, 0);
 assert.equal(bezPokoju.premie().fragmentMapy, 0);
 
+
+// 🚫 ZDJĘTY EFEKT NIE WYNOSI NIC POZA STÓŁ
+// Dziura znaleziona po fali 4: `poZagraniu` czytało `karta.efekt` wprost, więc karta zdjęta przy
+// starciu i tak dokładała premię na wyspę. „Zdejmuję efekt" było prawdą tylko w tej połowie,
+// którą gracz widzi.
+
+// starcie mówi WPROST, które kody się utrzymały
+const kto = starcie(ke('luneta', 3, 'woda', 'dice_bonus_1'), ke('oddi', 4, 'ziemia', 'strip_special_effect'));
+assert.deepEqual(kto.efekty, { gracz: null, przeciwnik: 'strip_special_effect' });
+assert.deepEqual(
+  starcie(ke('luneta', 3, 'woda', 'dice_bonus_1'), k('zwykla', 4, 'ziemia')).efekty,
+  { gracz: 'dice_bonus_1', przeciwnik: null });
+
+// 🔭 premia do kości ZNIKA razem z efektem — i stół mówi, czyja to sprawka
+const zdjetaPremia = utworzStol([ke('luneta', 3, 'woda', 'dice_bonus_1'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [ke('oddi', 4, 'ziemia', 'strip_special_effect')], () => 0);
+zdjetaPremia.zagraj('luneta');
+assert.equal(zdjetaPremia.premie().rzutKostka, 0, 'zdjęty efekt nie dokłada do kości');
+assert.equal(zdjetaPremia.stan().zdjete.length, 1, 'strata nie jest przemilczana');
+assert.ok(zdjetaPremia.stan().zdjete[0].includes('luneta'));
+
+// ...a bez zdejmowania ta sama karta dalej działa — poprawka nie wyłączyła efektów
+const calaPremia = utworzStol([ke('luneta', 3, 'woda', 'dice_bonus_1'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [k('p1', 1, 'ziemia')], () => 0);
+calaPremia.zagraj('luneta');
+assert.equal(calaPremia.premie().rzutKostka, 1);
+assert.deepEqual(calaPremia.stan().zdjete, []);
+
+// 🌊 Odejmowanie Oddi odziera z iluzji TAKŻE poza starciem
+const przezOddi = utworzStol([ke('luneta', 3, 'woda', 'dice_bonus_1'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [ke('oddi', 4, 'ziemia', 'pure_power_and_draw')], () => 0);
+przezOddi.zagraj('luneta');
+assert.equal(przezOddi.premie().rzutKostka, 0);
+assert.equal(przezOddi.stan().zdjete.length, 1);
+
+// ⚠️ CISZA Z ŻYWIOŁU ZOSTAJE, ale wypłata za nią znika razem z efektem. To nie jest sprzeczność:
+// cisza jest tym, CZYM karta przeciwnika jest, a premia była tym, co robiła moja.
+const ciszaBezZaplaty = utworzStol([ke('bigos', 3, 'woda', 'dublony_20_on_silence'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [ke('mgla', 4, 'cisza', 'strip_special_effect')], () => 0);
+const rc = ciszaBezZaplaty.zagraj('bigos');
+assert.equal(rc.runda.wynik, 'cisza', 'ciszy z żywiołu nie zdejmuje nic');
+assert.equal(ciszaBezZaplaty.premie().dublony, 0, 'ale 20 dublonów za nią już nie ma');
+
+// 🌊 zdjęte Odejmowanie Oddi NIE DOBIERA — karta, która przestała działać, przestaje działać cała
+const oddiZdjete = utworzStol(
+  [ke('oddi', 5, 'woda', 'pure_power_and_draw'), k('g2', 3, 'woda'), k('g3', 3, 'woda'), k('g4', 3, 'woda'), k('g5', 3, 'woda')],
+  [ke('x', 4, 'ziemia', 'strip_special_effect')], () => 0);
+assert.equal(oddiZdjete.stan().stos.length, 1);
+oddiZdjete.zagraj('oddi');
+assert.equal(oddiZdjete.stan().stos.length, 1, 'nic nie dobrano');
+assert.deepEqual(oddiZdjete.stan().dobrane, []);
+
+// ⚠️ ...ale DWA Odejmowania naprzeciwko siebie się NIE znoszą: każde robi swoje
+const oddiNaOddi = utworzStol(
+  [ke('oddi', 5, 'woda', 'pure_power_and_draw'), k('g2', 3, 'woda'), k('g3', 3, 'woda'), k('g4', 3, 'woda'), k('g5', 3, 'woda')],
+  [ke('oddi2', 5, 'ziemia', 'pure_power_and_draw')], () => 0);
+oddiNaOddi.zagraj('oddi');
+assert.equal(oddiNaOddi.stan().stos.length, 0, 'własne odbicie nie odbiera karcie jej roboty');
+
+// 🂠 kanał strat jest OSOBNY od kanału dobierania i czyści się co rundę
+const czystyKanal = utworzStol([ke('luneta', 3, 'woda', 'dice_bonus_1'), k('g2', 3, 'woda'), k('g3', 3, 'woda')], [ke('oddi', 4, 'ziemia', 'strip_special_effect'), k('p2', 1, 'woda')], () => 0);
+czystyKanal.zagraj('luneta');
+assert.equal(czystyKanal.stan().zdjete.length, 1);
+czystyKanal.zagraj('g2');
+assert.deepEqual(czystyKanal.stan().zdjete, [], 'strata dotyczy JEDNEJ rundy');
+
 console.log('stol: wszystkie sprawdzenia przeszły');

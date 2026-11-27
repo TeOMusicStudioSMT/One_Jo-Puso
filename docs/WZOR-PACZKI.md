@@ -90,6 +90,10 @@ znowu to powie. To nie jest przełącznik do wyłączenia, tylko sposób, żeby 
 
 - `any_element` — karta liczy się jako żywioł, który bije to, co leży naprzeciwko. **Nie bije ciszy.**
 - `strip_special_effect` — zdejmuje efekt, ale **nie żywioł**: Złota Pauza działa przez to, CZYM karta jest.
+  Zdjęty efekt **nie wynosi też nic poza stół**: premia do kości, Targ, tarcza na sztorm — nic.
+  Stół mówi o tym osobnym, czerwonym wierszem, bo strata przemilczana wygląda jak zepsuta karta.
+- `pure_power_and_draw` odziera przeciwnika z iluzji **tak samo poza starciem** — ale dwa Odejmowania
+  naprzeciwko siebie **nie znoszą się**: karta, która przestaje być sobą wobec własnego odbicia, jest zepsuta.
 - `hand_plus_1` działa od następnej rundy do końca spotkania; `next_card_plus_1` tylko na jedną kartę.
 - `draw_resource_on_win` płaci 25 dublonów za **wygraną** rundę, `dublony_20_on_silence` — 20 za **ciszę**.
   Żadna z nich nie płaci za cudzą rundę.
@@ -118,6 +122,9 @@ przy innym. Bez tego „równoważy zasoby" nie miałoby czego wyrównywać.
 - `pure_power_and_draw` — zostaje **sama siła bazowa**: bez żywiołów, bez premii z ręki, bez efektów
   po obu stronach. Ciszy z żywiołu to nie dotyka — cisza nie jest iluzją, tylko tym, czym karta jest.
 - `see_3_and_swap` — trzy karty przeciwnika i **jedna** wymiana; oddana idzie na **spód** Składnicy.
+- ⚠️ **Dziś żadna karta obcej załogi nie nosi efektu** (`karty-obce.json`), więc zdejmowanie
+  efektów działa na razie tylko w jedną stronę: to gracz zdejmuje. Kod jest symetryczny i gotowy
+  na dzień, w którym obce załogi dostaną swoje efekty — to osobna decyzja o trudności gry.
 - `extra_card_on_peace` — płaci za **pokój**, czyli za stół zakończony ciszą, a nie za zagranie.
 - `draw_resource_on_win` — odkąd Składnica istnieje, **dobiera naprawdę**; pusty stos płaci 25 dublonami.
 

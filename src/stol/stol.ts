@@ -92,8 +92,12 @@ const zywiol = (k: Karta): Zywiol | null => (k.przyStole?.zywiol as Zywiol | und
  *
  * ⚠️ CISZY NIE DA SIĘ ZDJĄĆ. `strip_special_effect` zabiera efekt, ale nie żywioł: Złota Pauza
  * działa przez to, CZYM karta jest, a nie przez to, co robi.
+ *
+ * ⚠️ ODDAJE TEŻ `efekty` — kody, które PO ZDJĘCIU zostały w mocy. To nie jest ozdoba: stół pyta
+ * o nie, zanim wykona cokolwiek poza samym starciem. Zmierzone na ekranie: zdjęty efekt dalej
+ * wynosił premię na wyspę, więc karta obiecująca „zdejmuję efekt" kłamała o połowie swojej roboty.
  */
-export function starcie(a: Karta, b: Karta, premiaA = 0, premiaB = 0): { wynik: WynikRundy; gracz: Zagranie; przeciwnik: Zagranie; powod: string } {
+export function starcie(a: Karta, b: Karta, premiaA = 0, premiaB = 0): { wynik: WynikRundy; gracz: Zagranie; przeciwnik: Zagranie; powod: string; efekty: { gracz: string | null; przeciwnik: string | null } } {
   const za = zywiol(a);
   const zb = zywiol(b);
   // efekty, które działają NA TO starcie — zdjęty efekt nie zdejmuje już nic po drugiej stronie
@@ -115,9 +119,18 @@ export function starcie(a: Karta, b: Karta, premiaA = 0, premiaB = 0): { wynik: 
   const gracz: Zagranie = { karta: a, sila: sa, przewaga: przewagaA };
   const przeciwnik: Zagranie = { karta: b, sila: sb, przewaga: przewagaB };
 
+  /**
+   * 🌊 Odejmowanie Oddi odziera z iluzji TAKŻE poza starciem: efekt, który przy nim nie zadziałał,
+   * nie ma prawa wynieść premii na wyspę. Dwa Odejmowania naprzeciwko siebie się NIE znoszą —
+   * każde robi swoje, bo karta, która przestaje być sobą wobec własnego odbicia, jest zepsuta.
+   */
+  const przezOddi = (moj: string | null, jego: string | null) =>
+    jego === 'pure_power_and_draw' && moj !== 'pure_power_and_draw' ? null : moj;
+  const efekty = { gracz: przezOddi(mojA, mojB), przeciwnik: przezOddi(mojB, mojA) };
+
   // 🤫 Cisza po którejkolwiek stronie = runda przestaje istnieć. Nie liczymy sił, bo nie ma czego liczyć.
   if (za === 'cisza' || zb === 'cisza') {
-    return { wynik: 'cisza', gracz, przeciwnik, powod: 'cisza — to starcie przestało istnieć' };
+    return { wynik: 'cisza', gracz, przeciwnik, efekty, powod: 'cisza — to starcie przestało istnieć' };
   }
   // 🌊 Odejmowanie Oddi · 0.00G: odziera z iluzji. Zostaje SAMA SIŁA BAZOWA — żadnych żywiołów,
   // żadnych premii z ręki, żadnych efektów po obu stronach. Ciszy z żywiołu to nie dotyka: ta
@@ -126,17 +139,17 @@ export function starcie(a: Karta, b: Karta, premiaA = 0, premiaB = 0): { wynik: 
     const goleA = a.przyStole?.sila ?? 0;
     const goleB = b.przyStole?.sila ?? 0;
     const goly = { gracz: { karta: a, sila: goleA, przewaga: false }, przeciwnik: { karta: b, sila: goleB, przewaga: false } };
-    if (goleA === goleB) return { wynik: 'cisza', ...goly, powod: `sama siła, równo (${goleA})` };
-    return { wynik: goleA > goleB ? 'gracz' : 'przeciwnik', ...goly, powod: `sama siła: ${goleA} do ${goleB} — bez żywiołów i efektów` };
+    if (goleA === goleB) return { wynik: 'cisza', ...goly, efekty, powod: `sama siła, równo (${goleA})` };
+    return { wynik: goleA > goleB ? 'gracz' : 'przeciwnik', ...goly, efekty, powod: `sama siła: ${goleA} do ${goleB} — bez żywiołów i efektów` };
   }
   // ⏸️ Złota Pauza z EFEKTU: karta nie musi być ciszą, żeby ciszę zrobić. Tę da się zdjąć.
   if ((mojA && ANULUJA_RUNDE.has(mojA)) || (mojB && ANULUJA_RUNDE.has(mojB))) {
-    return { wynik: 'cisza', gracz, przeciwnik, powod: 'Złota Pauza — runda przestała istnieć' };
+    return { wynik: 'cisza', gracz, przeciwnik, efekty, powod: 'Złota Pauza — runda przestała istnieć' };
   }
-  if (sa === sb) return { wynik: 'cisza', gracz, przeciwnik, powod: `równo (${sa}) — nikt nie bierze` };
+  if (sa === sb) return { wynik: 'cisza', gracz, przeciwnik, efekty, powod: `równo (${sa}) — nikt nie bierze` };
   const wynik: Strona = sa > sb ? 'gracz' : 'przeciwnik';
   const premia = (wynik === 'gracz' ? przewagaA : przewagaB) ? ` (przewaga żywiołu +${PREMIA_PRZEWAGI})` : '';
-  return { wynik, gracz, przeciwnik, powod: `${sa} do ${sb}${premia}` };
+  return { wynik, gracz, przeciwnik, efekty, powod: `${sa} do ${sb}${premia}` };
 }
 
 /**
@@ -207,6 +220,11 @@ export interface StanStolu {
   stos: Karta[];
   /** Co w tej rundzie dobrano — albo dlaczego nic. Karta, która milczy, wygląda na zepsutą. */
   dobrane: string[];
+  /**
+   * 🚫 Co przeciwnik ZDJĄŁ graczowi w tej rundzie. Osobny kanał od `dobrane`, bo to jest strata,
+   * nie zysk — a strata przemilczana wygląda jak zepsuta karta.
+   */
+  zdjete: string[];
   /** Do trzech kart przeciwnika odsłoniętych Lunetą · 0.00G. */
   podejrzane3: Karta[];
   /** Ile razy można jeszcze wymienić kartę z ręki na wierzch Składnicy. */
@@ -269,6 +287,7 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
     podejrzana: null,
     stos: grywalne.slice(RECE),
     dobrane: [],
+    zdjete: [],
     podejrzane3: [],
     doWymiany: 0,
   };
@@ -306,9 +325,13 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
   /**
    * Co karta gracza zmienia POZA samym porównaniem sił. Czytamy kod efektu, nigdy nazwę karty —
    * dzięki temu jutrzejsza paczka stada działa bez dotykania tego pliku.
+   *
+   * ⚠️ DOSTAJE KOD PO ZDJĘCIU, nie `karta.efekt`. Inaczej karta zdjęta przy starciu i tak wynosiła
+   * premię na wyspę — a wtedy „zdejmuję efekt" było prawdą tylko w połowie, i to w tej połowie,
+   * której gracz nie widzi.
    */
-  function poZagraniu(moja: Karta, wynik: WynikRundy) {
-    switch (moja.efekt) {
+  function poZagraniu(efekt: string | null, wynik: WynikRundy) {
+    switch (efekt) {
       case 'hand_plus_1': stan.premiaReki += 1; break;
       case 'next_card_plus_1': stan.premiaNastepnej += 1; break;
       case 'peek_enemy_card': stan.podejrzana = stan.rekaPrzeciwnika[0] ?? null; break;
@@ -429,10 +452,16 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
       stan.podejrzana = null;
       stan.podejrzane3 = [];
       stan.dobrane = [];
+      stan.zdjete = [];
       const s = starcie(moja, jego, premiaTejKarty);
+      // 🚫 Zdjęty efekt mówi o sobie. Gracz ma prawo wiedzieć, że karta nic nie wyniosła — i czyja
+      // to sprawka. (Efektów przeciwnika gra nadal nie wykonuje: bot nie zbiera premii na wyspę.)
+      if (moja.efekt && s.efekty.gracz !== moja.efekt) {
+        stan.zdjete.push(`${jego.nazwa}: efekt Twojej karty zdjęty — ${moja.nazwa} nie wynosi nic poza stół.`);
+      }
       const runda: Runda = { nr: stan.rundy.length + 1, gracz: s.gracz, przeciwnik: s.przeciwnik, wynik: s.wynik, powod: s.powod };
       stan.rundy.push(runda);
-      poZagraniu(moja, runda.wynik);
+      poZagraniu(s.efekty.gracz, runda.wynik);
       domknij();
       return { runda };
     },

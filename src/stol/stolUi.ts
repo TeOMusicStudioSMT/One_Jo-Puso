@@ -57,6 +57,23 @@ export function utworzOknoStolu(): OknoStolu {
 
     for (const r of s.rundy) element.appendChild(wierszRundy(r, przeciwnik));
 
+    // ⚠️ To, co się stało W TEJ RUNDZIE, pokazujemy TAKŻE przy zamkniętym stole. Zmierzone na
+    // ekranie: ostatnia runda kończy stół, więc gracz nie dowiadywał się ani o zdjętym efekcie,
+    // ani o dobranej karcie — akurat wtedy, gdy obie te rzeczy zdarzają się najczęściej.
+    // 🚫 Strata idzie PRZED zyskiem i ma własny wiersz: zdjęty efekt to nie jest odmiana dobierania.
+    for (const z of s.zdjete) {
+      const p = document.createElement('p');
+      p.className = 'zdjete';
+      p.textContent = `🚫 ${z}`;
+      element.appendChild(p);
+    }
+    for (const d of s.dobrane) {
+      const p = document.createElement('p');
+      p.className = 'dobrane';
+      p.textContent = `🂠 ${d}`;
+      element.appendChild(p);
+    }
+
     if (!s.koniec) {
       // 🂠 Składnica: gracz MUSI wiedzieć, że ma jeszcze karty poza ręką — inaczej „dobierasz kartę"
       // brzmi jak obietnica bez pokrycia, a mała ręka wygląda na zgubione karty.
@@ -76,12 +93,6 @@ export function utworzOknoStolu(): OknoStolu {
         const p = document.createElement('p');
         p.className = 'podejrzana';
         p.textContent = `🔭 Trzy karty przeciwnika: ${s.podejrzane3.map(opisKarty).join(' · ')}`;
-        element.appendChild(p);
-      }
-      for (const d of s.dobrane) {
-        const p = document.createElement('p');
-        p.className = 'dobrane';
-        p.textContent = `🂠 ${d}`;
         element.appendChild(p);
       }
       if (s.premiaReki || s.premiaNastepnej) {
