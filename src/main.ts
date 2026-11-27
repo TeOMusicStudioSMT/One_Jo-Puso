@@ -6,6 +6,8 @@ import { utworzSiatke } from './swiat/siatka.ts';
 import { utworzWyspy } from './swiat/wyspy.ts';
 import { utworzPasek, type DaneZalogi } from './zaloga/karty.ts';
 import daneZalogi from './dane/zaloga.json';
+import { utworzOwoc } from './zaloga/owoc.ts';
+import { utworzObceZalogi } from './swiat/obceZalogi.ts';
 
 const kontener = document.getElementById('gra')!;
 const hud = document.getElementById('hud')!;
@@ -46,6 +48,19 @@ const zaloga = utworzPasek(daneZalogi as DaneZalogi, (k) => {
   hud.dataset.zdolnosc = k.zdolnosc;
 });
 let przyspieszenieDo = 0;
+
+// 🏴 Obce zalogi i Owoc — rdzen tej gry: starcie, ktore przestaje byc starciem.
+const obce = utworzObceZalogi(scena, BOK_SIATKI, 6, 11);
+const owoc = utworzOwoc(scena, daneZalogi.owoc?.odnowienie_s ?? 45);
+addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== (daneZalogi.owoc?.klawisz ?? 'f').toLowerCase()) return;
+  // ⚠️ Gotowość sprawdzamy PRZED użyciem. Po `uzyj` owoc ZAWSZE odpoczywa, więc pytanie o nią potem
+  // kazało grze mówić „owoc odpoczywa" nawet wtedy, gdy właśnie zadziałał i nikogo nie było w zasięgu.
+  const bylGotowy = owoc.gotowy();
+  const ile = owoc.uzyj(statek.pozycja(), obce.lista);
+  window.__gra.rozbrojone = obce.ileRozbrojonych();
+  hud.dataset.owoc = !bylGotowy ? 'owoc odpoczywa' : ile ? 'zywa cisza x' + ile : 'nikogo w zasiegu';
+});
 let kursSercaDo = 0;
 let zlotaPauzaDo = 0;
 const statek = utworzStatek(scena);
@@ -86,7 +101,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (trafienia.length) cel = trafienia[0].point.clone();
 });
 
-window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0 };
+window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0 };
 
 // 🧪 Tylko w trybie dewelopera: ustaw kurs z konsoli albo z testu (puppeteer nie ma jak kliknąć w morze).
 // W zbudowanej grze tego nie ma — `import.meta.env.DEV` wycina blok przy budowaniu.
@@ -118,6 +133,8 @@ function petla(teraz: number) {
   wyspy.odsloń((wx, wz) => !!siatka.kafelek(wx, wz)?.odkryty);
   wyspy.krok(dtSwiata);
   zaloga.krok(dt);
+  obce.krok(dtSwiata, statek.pozycja());
+  owoc.krok(dt);
   if (cel && statek.pozycja().distanceTo(cel) < 1) cel = null;
 
   const p = statek.pozycja();
@@ -135,7 +152,9 @@ function petla(teraz: number) {
   window.__gra.czas += dt;
   window.__gra.odkryte = siatka.ileOdkrytych();
   window.__gra.wyspy = wyspy.ileOdslonietych();
-  hud.textContent = `Prędkość: ${v.toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24` + (cel ? '  ·  🎯 kurs' : '');
+  window.__gra.rozbrojone = obce.ileRozbrojonych();
+  window.__gra.obceBlisko = obce.ileBlisko(statek.pozycja(), 14);
+  hud.textContent = `Prędkość: ${v.toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6` + (cel ? '  ·  🎯 kurs' : '');
 
   renderer.render(scena, kamera);
   requestAnimationFrame(petla);
