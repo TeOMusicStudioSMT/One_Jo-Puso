@@ -37,7 +37,7 @@ assert.equal(wybierzBot([], [], () => 0), null);
 
 // pełne starcie, które gracz WYGRYWA — i zabiera najcenniejszą kartę ze stołu przegranego
 const mocneReka = [k('g1', 5, 'woda'), k('g2', 5, 'woda'), k('g3', 5, 'woda')];
-const slabeReka = [k('p1', 1, 'woda'), k('p2', 1, 'woda', 'legendarna'), k('p3', 1, 'woda')];
+const slabeReka = [k('p1', 1, 'woda'), k('p2', 1, 'woda', 'suwerenna'), k('p3', 1, 'woda')];
 const stol = utworzStol(mocneReka, slabeReka, () => 0);
 for (const id of ['g1', 'g2', 'g3']) assert.ok('runda' in stol.zagraj(id));
 assert.equal(stol.stan().koniec, true);
@@ -45,7 +45,7 @@ assert.equal(stol.stan().zwyciezca, 'gracz');
 assert.deepEqual(stol.punkty(), { gracz: 3, przeciwnik: 0, cisza: 0 });
 const s = stol.stawka();
 assert.equal(s.od, 'przeciwnik');
-assert.equal(s.karta.rzadkosc, 'legendarna', 'zwycięzca bierze najcenniejszą z POŁOŻONYCH');
+assert.equal(s.karta.rzadkosc, 'suwerenna', 'zwycięzca bierze najcenniejszą z POŁOŻONYCH');
 assert.equal('odmowa' in stol.zagraj('g1'), true, 'zamknięty stół nie przyjmuje kart');
 
 // ...i starcie, które gracz PRZEGRYWA. Gra, której nie da się przegrać, nie jest grą.

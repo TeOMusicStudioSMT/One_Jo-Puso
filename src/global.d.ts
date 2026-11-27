@@ -25,6 +25,7 @@ declare global {
       doStolu: boolean;
       spotkani: number;
       dublony: number;
+      paczki: number;
     };
   }
   // Vite podstawia te stałe przy budowaniu; bez deklaracji tsc ich nie zna (projekt ma `types: []`).

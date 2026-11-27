@@ -36,7 +36,7 @@ const SKLAD: { rodzaj: RodzajPola; ile: number }[] = [
  * Ile kosztuje postawienie budynku. Cena idzie z RZADKOŚCI, nie z pliku karty: dzięki temu pakiet
  * dnia nie może wystawić latarni za jednego dublona, a Suweren zmienia ceny w jednym miejscu.
  */
-export const CENY_BUDYNKOW: Record<Rzadkosc, number> = { zwykla: 40, rzadka: 80, legendarna: 150 };
+export const CENY_BUDYNKOW: Record<Rzadkosc, number> = { zwykla: 40, szlachetna: 80, neonowa: 120, suwerenna: 200 };
 export const cenaBudynku = (k: Karta): number => CENY_BUDYNKOW[k.rzadkosc] ?? CENY_BUDYNKOW.zwykla;
 
 export interface Pole {

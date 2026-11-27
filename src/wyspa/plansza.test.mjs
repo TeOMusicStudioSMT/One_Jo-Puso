@@ -92,8 +92,8 @@ assert.equal(jedno('targ', zasoby({ zabrane: new Set(kartyObcych.map((k) => k.id
 
 // cena idzie z rzadkości, nie z pliku karty
 assert.equal(cenaBudynku({ rzadkosc: 'zwykla' }), 40);
-assert.equal(cenaBudynku({ rzadkosc: 'rzadka' }), 80);
-assert.equal(cenaBudynku({ rzadkosc: 'legendarna' }), 150);
+assert.equal(cenaBudynku({ rzadkosc: 'szlachetna' }), 80);
+assert.equal(cenaBudynku({ rzadkosc: 'suwerenna' }), 200);
 
 // budynek bez żadnego działania nie wchodzi do gry
 const { sprawdzKarte } = await import('../karty/model.ts');

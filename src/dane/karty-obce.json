@@ -27,7 +27,7 @@
       "rodzaj": "ekwipunek",
       "nazwa": "Latarenka Sztormowa",
       "opis": "Pali się w deszczu. Nie pyta, czyja jest ręka, która ją trzyma.",
-      "rzadkosc": "rzadka",
+      "rzadkosc": "szlachetna",
       "obraz": null,
       "naMorzu": { "promienOdkrycia": 1 },
       "przyStole": { "sila": 4, "zywiol": "ogien" }
@@ -46,7 +46,7 @@
       "rodzaj": "skarb",
       "nazwa": "Skrzynia Bez Dna",
       "opis": "Mieści tyle, ile zdążysz włożyć, zanim ktoś zapyta, skąd ją masz.",
-      "rzadkosc": "rzadka",
+      "rzadkosc": "szlachetna",
       "obraz": null,
       "naMorzu": { "miejsceZalogi": 0 },
       "przyStole": { "sila": 4, "zywiol": "ziemia" }
@@ -56,7 +56,7 @@
       "rodzaj": "mapa",
       "nazwa": "Mapa Zatoki Siedmiu Nut",
       "opis": "Siedem punktów i żadnych nazw. Ktokolwiek ją rysował, nie chciał, żeby trafił tam ktoś przypadkiem.",
-      "rzadkosc": "rzadka",
+      "rzadkosc": "szlachetna",
       "obraz": null,
       "naMorzu": { "promienOdkrycia": 2 },
       "przyStole": { "sila": 3, "zywiol": "powietrze" }
@@ -66,7 +66,7 @@
       "rodzaj": "postac",
       "nazwa": "Żeglarz Bez Imienia",
       "opis": "Przegrał swoje imię przy stole i nie chce go z powrotem. Płynie z tym, kto go wygra.",
-      "rzadkosc": "rzadka",
+      "rzadkosc": "szlachetna",
       "obraz": null,
       "naMorzu": { "predkosc": 1 },
       "przyStole": { "sila": 3, "zywiol": "woda" }
@@ -97,7 +97,7 @@
       "rodzaj": "owoc",
       "nazwa": "Garść Nocnego Aksamitu",
       "opis": "Okruch tego samego, czym jest Aksamitne Wspomnienie. Nie bije — sprawia, że nie ma już czym bić.",
-      "rzadkosc": "legendarna",
+      "rzadkosc": "suwerenna",
       "obraz": null,
       "naMorzu": { "zasiegOwocu": 3 },
       "przyStole": { "sila": 1, "zywiol": "cisza" }

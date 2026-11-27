@@ -12,7 +12,7 @@
  * To ta sama zasada, co Aksamitne Wspomnienie na morzu: starcie się nie kończy zwycięstwem,
  * tylko przestaje być starciem. Nie zdejmuj tego bez decyzji Suwerena.
  */
-import type { Karta, Rzadkosc } from '../karty/model.ts';
+import { RZADKOSCI, type Karta } from '../karty/model.ts';
 
 export type Zywiol = 'woda' | 'ogien' | 'powietrze' | 'ziemia' | 'cisza';
 
@@ -176,9 +176,10 @@ export function utworzStol(rekaGracza: Karta[], rekaPrzeciwnika: Karta[], los: (
       const od: Strona = stan.zwyciezca === 'gracz' ? 'przeciwnik' : 'gracz';
       const lezace = od === 'przeciwnik' ? stan.zagranePrzeciwnika : stan.zagraneGracza;
       if (!lezace.length) return null;
-      const kolejnosc: Rzadkosc[] = ['zwykla', 'rzadka', 'legendarna'];
+      // ⚠️ Porządek wartości bierzemy z RZADKOSCI, nie z własnej listy: dojście nowej rzadkości
+      // w jednym miejscu ma zmieniać WSZYSTKO, co ją porównuje.
       const karta = [...lezace].sort((a, b) =>
-        (kolejnosc.indexOf(b.rzadkosc) - kolejnosc.indexOf(a.rzadkosc)) || ((b.przyStole?.sila ?? 0) - (a.przyStole?.sila ?? 0)))[0];
+        (RZADKOSCI.indexOf(b.rzadkosc) - RZADKOSCI.indexOf(a.rzadkosc)) || ((b.przyStole?.sila ?? 0) - (a.przyStole?.sila ?? 0)))[0];
       return { od, karta };
     },
   };

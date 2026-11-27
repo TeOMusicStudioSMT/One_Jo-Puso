@@ -20,6 +20,9 @@ import { ktoNaWyspie } from './wyspa/spotkania.ts';
 import { ulozPierscien, utworzPlansze, cenaBudynku, RZUTY_NA_WIZYTE } from './wyspa/plansza.ts';
 import { utworzOknoPlanszy, type SwiatPlanszy } from './wyspa/planszaUi.ts';
 import pakietBudynkow from './dane/karty-budynki.json';
+import { otworzPaczke, spioceEfekty, sprawdzPakiet, type Pakiet } from './karty/pakiet.ts';
+import { utworzOknoPaczki } from './karty/paczkaUi.ts';
+import paczkaDnia from './dane/pakiet-01-przebudzenie-latarni.json';
 import { type OpcjeStatku } from './statek/statek.ts';
 import pakietStartowy from './dane/karty-start.json';
 
@@ -113,6 +116,29 @@ const panelTalii = utworzPanelTalii(talia, () => { statek.przebuduj(kadlubZTalii
 /** Jedna droga po każdej zmianie talii: kadłub, koje i panel. */
 function poZmianieTalii() { statek.przebuduj(kadlubZTalii()); odswiezZaloge(); panelTalii.odswiez(); }
 odswiezZaloge();
+
+// 📦 Paczka dnia od stada. Paczka, która nie przeszła widełek, NIE WCHODZI do gry — i mówi,
+// dlaczego. Efekty, których gra jeszcze nie wykonuje, wypisujemy w konsoli zamiast udawać, że działają.
+const bledyPaczki = sprawdzPakiet(paczkaDnia);
+const pakietDnia: Pakiet | null = bledyPaczki.length ? null : (paczkaDnia as Pakiet);
+if (bledyPaczki.length) console.warn('📦 paczka dnia odrzucona:', bledyPaczki);
+else {
+  const spiace = spioceEfekty(pakietDnia!);
+  if (spiace.length) console.info('📦 efekty z paczki, których gra jeszcze NIE wykonuje:', spiace.join(', '));
+}
+const oknoPaczki = utworzOknoPaczki();
+
+/** Paczka za konkretną rzecz, którą gracz zrobił — nigdy „za nic" i nigdy sama z siebie. */
+function dajPaczke(powod: string) {
+  if (!pakietDnia) return;
+  const mam = new Set([...talia.stan.plecak, ...talia.stan.pokład].map((k) => k.id));
+  const paczka = otworzPaczke(pakietDnia, mam);
+  for (const k of paczka.karty) talia.dodaj(k);
+  if (paczka.dublony) window.__gra.dublony += paczka.dublony;
+  poZmianieTalii();
+  oknoPaczki.pokaz(paczka, powod);
+  window.__gra.paczki += 1;
+}
 
 // 🎴 Stół karciany. Spotkanie z obcą załogą ma trzy drogi: Owoc (F), stół (T) albo minąć.
 const { karty: pulaObcych, odrzucone: odrzuconeObce } = przyjmijKarty(pakietObcych.karty, pakietObcych.pakiet);
@@ -257,7 +283,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (trafienia.length) cel = trafienia[0].point.clone();
 });
 
-window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0, doStolu: false, spotkani: 0, dublony: 0 };
+window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0, doStolu: false, spotkani: 0, dublony: 0, paczki: 0 };
 
 // 🧪 Tylko w trybie dewelopera: ustaw kurs z konsoli albo z testu (puppeteer nie ma jak kliknąć w morze).
 // W zbudowanej grze tego nie ma — `import.meta.env.DEV` wycina blok przy budowaniu.
@@ -285,6 +311,7 @@ if (import.meta.env.DEV) {
     dodaj: (k: Karta) => { talia.dodaj(k); poZmianieTalii(); },
     stol: () => otworzStol(),
     wyspa: (nr: number) => { naLadzie.add(nr); otworzPlansze(nr); },
+    paczka: () => dajPaczke('Próba przy stole Klaudiusza.'),
     stan: () => ({
       pokład: talia.stan.pokład.map((k) => k.id),
       plecak: talia.stan.plecak.map((k) => k.id),
@@ -294,6 +321,8 @@ if (import.meta.env.DEV) {
   };
 }
 
+let odslonietychBylo = 0;
+let rozbrojonychBylo = 0;
 let ostatni = performance.now();
 // 🧪 Krok „na rękę" (tylko DEV): przeglądarka dławi `requestAnimationFrame` w schowanym oknie — próba
 // „dopłyń do wyspy" stała w miejscu, bo zegar gry nie szedł. Z tym można przeliczyć świat bez okna.
@@ -358,6 +387,13 @@ function petla(teraz: number) {
     if (!w || Math.hypot(kadlub.x - w.x, kadlub.z - w.z) > w.promien + 7) naLadzie.delete(nr);
   }
   window.__gra.spotkani = talia.stan.plecak.concat(talia.stan.pokład).filter((k) => k.rodzaj === 'postac').length;
+
+  // 📦 Za co jest paczka (Rada 7): odkrycie nowej wyspy i pokojowe rozwiązanie spotkania.
+  // Liczymy ZMIANĘ, nie stan — inaczej paczka sypałaby się co klatkę.
+  const wysp = wyspy.ileOdslonietych();
+  if (wysp > odslonietychBylo) { odslonietychBylo = wysp; dajPaczke('Za odkrycie nowej wyspy.'); }
+  const cichych = obce.ileRozbrojonych();
+  if (cichych > rozbrojonychBylo) { rozbrojonychBylo = cichych; dajPaczke('Za spotkanie rozwiązane bez walki.'); }
 
   if (cel && statek.pozycja().distanceTo(cel) < 1) cel = null;
 

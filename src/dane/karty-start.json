@@ -61,7 +61,7 @@
       "rodzaj": "postac",
       "nazwa": "Kapitan Arkadiusz",
       "opis": "Pewny siebie. Prowadzi obecnością, nie rozkazem.",
-      "rzadkosc": "legendarna",
+      "rzadkosc": "suwerenna",
       "obraz": "karty/arkadiusz.png",
       "naMorzu": {
         "predkosc": 1

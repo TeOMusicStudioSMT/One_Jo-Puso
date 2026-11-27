@@ -7,7 +7,7 @@
       "rodzaj": "budynek",
       "nazwa": "Latarnia Portowa",
       "opis": "Jedno światło na skale. Od tej pory mgła wokół tej wyspy nie ma już nic do ukrycia.",
-      "rzadkosc": "rzadka",
+      "rzadkosc": "szlachetna",
       "obraz": null,
       "przyStole": {
         "sila": 3,
@@ -52,7 +52,7 @@
       "rodzaj": "budynek",
       "nazwa": "Księgozbiór Portowy",
       "opis": "Zapisane kursy, rachunki i długi. Kto czyta, ten widzi dalej i wie, komu się tu należało.",
-      "rzadkosc": "rzadka",
+      "rzadkosc": "szlachetna",
       "obraz": null,
       "przyStole": {
         "sila": 3,

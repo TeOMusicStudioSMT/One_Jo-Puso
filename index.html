@@ -28,7 +28,7 @@
       .karta.bez-zdolnosci { border-color: rgba(230,236,255,.25); cursor: default; }
       .karta.bez-zdolnosci .pasek { visibility: hidden; }
       /* 🎒 Panel talii — pokład i plecak po prawej, nad płótnem. */
-      #talia { position: fixed; top: 12px; right: 12px; width: 232px; max-height: calc(100vh - 110px); overflow-y: auto;
+      #talia { z-index: 10; position: fixed; top: 12px; right: 12px; width: 232px; max-height: calc(100vh - 110px); overflow-y: auto;
         padding: 10px 10px 12px; border-radius: 12px; background: rgba(8,16,26,.86); border: 1px solid rgba(255,194,77,.28); font-size: 12px; }
       #talia h2 { margin: 0 0 8px; font-size: 13px; letter-spacing: .02em; }
       #talia h3 { margin: 10px 0 4px; font-size: 11px; font-weight: 600; opacity: .72; }
@@ -46,7 +46,8 @@
       #talia .rzad i { font-size: 10.5px; font-style: normal; opacity: .68; }
       #talia .rzad .ruch { opacity: .5; font-size: 12px; }
       /* 🎴 Stół karciany — okno nad morzem. Widać każdą liczbę, z której wyszedł wynik. */
-      #stol { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px));
+      /* ⚠️ Warstwy: paczka nad wszystkim (to nagroda do przeczytania), potem stół i plansza, panel talii pod nimi. */
+      #stol { z-index: 20; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px));
         max-height: calc(100vh - 64px); overflow-y: auto; padding: 16px 18px 18px; border-radius: 14px;
         background: rgba(6,12,20,.95); border: 1px solid rgba(255,194,77,.45); box-shadow: 0 18px 60px rgba(0,0,0,.6); }
       #stol[hidden] { display: none; }
@@ -70,7 +71,7 @@
       #stol .zamknij { padding: 9px 14px; border-radius: 9px; cursor: pointer; font: inherit; font-size: 12px;
         color: #05070d; background: #ffc24d; border: 0; font-weight: 700; }
       /* 🏝️ Plansza wyspy — pierścień pól, kości i wybór. */
-      #plansza { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px));
+      #plansza { z-index: 20; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px));
         max-height: calc(100vh - 64px); overflow-y: auto; padding: 16px 18px 18px; border-radius: 14px;
         background: rgba(6,14,10,.96); border: 1px solid rgba(126,224,138,.45); box-shadow: 0 18px 60px rgba(0,0,0,.6); }
       #plansza[hidden] { display: none; }
@@ -93,6 +94,23 @@
       #plansza .koniec { margin: 10px 0; font-size: 12.5px; opacity: .85; }
       #plansza .kosci { padding: 10px 16px; border-radius: 9px; cursor: pointer; font: inherit; font-size: 13px;
         color: #05070d; background: #7ee08a; border: 0; font-weight: 700; }
+      /* 📦 Paczka kart — trzy odbicia i prawda o dublach. */
+      #paczka { z-index: 30; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px));
+        padding: 16px 18px 18px; border-radius: 14px; background: rgba(10,8,20,.96);
+        border: 1px solid rgba(168,156,255,.5); box-shadow: 0 18px 60px rgba(0,0,0,.65); }
+      #paczka[hidden] { display: none; }
+      #paczka h2 { margin: 0 0 2px; font-size: 15px; }
+      #paczka .za-co { margin: 0 0 12px; font-size: 11.5px; opacity: .7; }
+      #paczka .karta-paczki { margin-bottom: 6px; padding: 8px 10px; border-radius: 9px;
+        background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+      #paczka .karta-paczki.szlachetna { border-color: rgba(255,194,77,.65); }
+      #paczka .karta-paczki.neonowa { border-color: rgba(126,224,255,.75); box-shadow: 0 0 12px rgba(126,224,255,.25); }
+      #paczka .karta-paczki.suwerenna { border-color: rgba(255,194,77,.95);
+        background: linear-gradient(100deg, rgba(255,194,77,.18), rgba(90,60,180,.22)); box-shadow: 0 0 18px rgba(255,194,77,.3); }
+      #paczka .karta-paczki b { display: block; font-size: 12.5px; }
+      #paczka .karta-paczki i { display: block; font-style: normal; font-size: 10.5px; opacity: .72; margin-top: 2px; }
+      #paczka .zamknij-paczke { margin-top: 8px; padding: 9px 14px; border-radius: 9px; cursor: pointer; font: inherit;
+        font-size: 12px; font-weight: 700; color: #05070d; background: #a89cff; border: 0; }
     </style>
   </head>
   <body>

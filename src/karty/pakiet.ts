@@ -1,0 +1,228 @@
+/**
+ * 📦 Wzór dziennej paczki kart — format, w którym stado pisze, a kod sprawdza.
+ *
+ * Projekt Rady 7 z 2026-11-27 („Przebudzenie Latarni"): JEDNA karta ma CZTERY wersje, po jednej na
+ * rzadkość. Nie są to cztery różne karty — to ta sama karta w czterech odbiciach, każde mocniejsze
+ * i każde z własnym efektem. Dlatego paczka opisuje `wersje`, a nie gotowe karty.
+ *
+ * ⚠️ TO JEST FORMAT PISANIA, NIE FORMAT GRY. `doKarty()` sprasowuje wylosowaną wersję do zwykłej
+ * `Karta`, którą zna reszta gry — talia, stół i plansza nie muszą wiedzieć, że istnieją paczki.
+ *
+ * ⚠️ EFEKT MUSI BYĆ Z LISTY. Model językowy napisze „natychmiast wygrywasz" z czystym sumieniem,
+ * więc `EFEKTY` to zamknięty rejestr: kod zna kod efektu, a nie zdanie o nim. Efekt spoza listy
+ * = odmowa z wypisaną listą. Efekt z listy, którego gra jeszcze nie wykonuje, ma `dziala: false`
+ * i mówi o tym wprost — karta wchodzi, ale nikt nie udaje, że już działa.
+ */
+import { RZADKOSCI, RODZAJE, type Karta, type Rodzaj, type Rzadkosc, type PrzyStole } from './model.ts';
+
+/** Jak Rada nazywa i widzi każdą rzadkość + jak często wypada. Suma szans = 100. */
+export const ODBICIA: Record<Rzadkosc, { nazwa: string; wyglad: string; szansa: number; doSily: number }> = {
+  zwykla: { nazwa: 'Materiał', wyglad: 'zwykła ramka', szansa: 60, doSily: 0 },
+  szlachetna: { nazwa: 'Aether', wyglad: 'złota ramka, lekki połysk', szansa: 25, doSily: 1 },
+  neonowa: { nazwa: 'HArCNe', wyglad: 'pulsująca poświata', szansa: 12, doSily: 2 },
+  suwerenna: { nazwa: '0.00G', wyglad: 'złoto-indygo holografia', szansa: 3, doSily: 2 },
+};
+
+/** Gdzie efekt działa. Jedna karta może zmieniać stół ALBO świat wokół niego — nigdy po cichu obu. */
+export type GdzieDziala = 'stol' | 'wyspa' | 'morze';
+
+export interface Efekt {
+  opis: string;
+  gdzie: GdzieDziala;
+  /** Czy gra NAPRAWDĘ to wykonuje. `false` = karta wchodzi do talii, ale efekt jeszcze śpi. */
+  dziala: boolean;
+}
+
+/**
+ * Zamknięty rejestr efektów. Dopisujesz efekt? Dopisujesz go TUTAJ i w kodzie, który go wykonuje —
+ * w tej kolejności. Sam napis w pliku paczki nic nie zrobi i zostanie odrzucony.
+ */
+export const EFEKTY: Record<string, Efekt> = {
+  // 🤫 cisza — serce tej gry; to jedyne efekty, które dziś naprawdę chodzą przy stole
+  cancel_round: { opis: 'Złota Pauza: runda przestaje istnieć, nikt nie wygrywa i nie przegrywa.', gdzie: 'stol', dziala: true },
+  cancel_round_light_1: { opis: 'Złota Pauza + obie załogi dostają po 1 punkcie Światła zamiast strat.', gdzie: 'stol', dziala: false },
+  clear_anal_shiza: { opis: 'Złota Pauza + przerywa serię ataków i kończy burzę na tym polu.', gdzie: 'stol', dziala: false },
+  peaceful_trade_and_map_piece: { opis: 'Rozbraja całe spotkanie, otwiera handel i odkrywa fragment mapy Jo-Puso.', gdzie: 'stol', dziala: false },
+  // 🃏 stół
+  peek_enemy_card: { opis: 'Podejrzyj 1 zakrytą kartę przeciwnika przed zagraniem.', gdzie: 'stol', dziala: false },
+  see_3_and_swap: { opis: 'Widzisz 3 kolejne karty przeciwnika i wymieniasz jedną swoją.', gdzie: 'stol', dziala: false },
+  any_element: { opis: 'W tej rundzie karta liczy się jako dowolny żywioł.', gdzie: 'stol', dziala: false },
+  strip_element_bonus: { opis: 'Zdejmuje przewagę żywiołu z karty przeciwnika w tej rundzie.', gdzie: 'stol', dziala: false },
+  strip_special_effect: { opis: 'Zdejmuje efekt specjalny karty przeciwnika, zostawia samą siłę.', gdzie: 'stol', dziala: false },
+  refresh_discarded_1: { opis: 'Wraca 1 zużytą kartę z odrzuconych na rękę.', gdzie: 'stol', dziala: false },
+  hand_plus_1: { opis: 'Cała ręka dostaje +1 do siły do końca spotkania.', gdzie: 'stol', dziala: false },
+  draw_resource_on_win: { opis: 'Po wygranej rundzie dobierasz 1 zasób ze Składnicy.', gdzie: 'stol', dziala: false },
+  // 🏝️ wyspa
+  dice_bonus_1: { opis: '+1 do rzutu kością na planszy wyspy w następnej turze.', gdzie: 'wyspa', dziala: false },
+  extra_move: { opis: 'Dodatkowy ruch na planszy wyspy.', gdzie: 'wyspa', dziala: false },
+  repair_and_extra_move: { opis: 'Naprawia 1 uszkodzony slot na statku i daje dodatkowy ruch.', gdzie: 'wyspa', dziala: false },
+  free_mooring: { opis: 'Bezpieczne zacumowanie w dowolnym Porcie bez opłaty.', gdzie: 'wyspa', dziala: false },
+  jump_to_port: { opis: 'Przeskok na dowolne odkryte pole „Port" na planszy wyspy.', gdzie: 'wyspa', dziala: false },
+  negative_to_bonus_2: { opis: 'Zamienia negatywne zdarzenie na wyspie w premię +2 do siły.', gdzie: 'wyspa', dziala: false },
+  // 🌊 morze
+  reveal_fog_2_on_win: { opis: 'Po wygranej odsłania 2 sąsiednie kafelki mgły.', gdzie: 'morze', dziala: false },
+  reveal_island_secret: { opis: 'Odsłania ukryty skarb albo członka załogi na najbliższej nieodkrytej wyspie.', gdzie: 'morze', dziala: false },
+  quantum_tunnel: { opis: 'Kwantowy Tunel: podróż między dwiema odkrytymi wyspami bez zużycia tury.', gdzie: 'morze', dziala: false },
+};
+
+export interface Wersja {
+  /** Siła przy stole. 0 = karta, która NIE BIJE (tak działa cisza) — dlatego widełki zaczynają się od zera. */
+  power: number;
+  /** Kod z `EFEKTY` albo null, gdy ta wersja daje samą siłę. */
+  effect?: string | null;
+}
+
+export interface KartaPakietu {
+  id: string;
+  name: string;
+  /** Żywioł przy stole — ten sam zestaw, co w `przyStole.zywiol`. */
+  element: PrzyStole['zywiol'];
+  /** Rodzaj karty w grze; bez tego pola stado opisuje ekwipunek. */
+  rodzaj?: Rodzaj;
+  opis?: string;
+  obraz?: string | null;
+  oncePerScene?: boolean;
+  versions: Partial<Record<Rzadkosc, Wersja>>;
+}
+
+export interface Pakiet {
+  packId: string;
+  /** Data dnia (RRRR-MM-DD) — ta sama, którą karta nosi potem w polu `pakiet`. */
+  dzien: string;
+  opis?: string;
+  cards: KartaPakietu[];
+}
+
+export const WIDELKI_PAKIETU = {
+  power: [0, 8],
+  kart: [1, 24],
+} as const;
+
+/** Sprawdza paczkę i oddaje POWODY odrzucenia. Pusta lista = paczka może wejść do gry. */
+export function sprawdzPakiet(p: unknown): string[] {
+  const powody: string[] = [];
+  const pak = p as Partial<Pakiet>;
+  if (!pak || typeof pak !== 'object') return ['to nie jest paczka'];
+  if (typeof pak.packId !== 'string' || !/^[a-z0-9][a-z0-9_-]{2,63}$/.test(pak.packId)) powody.push('packId: małe litery, cyfry, myślniki i podkreślenia, 3–64 znaki');
+  if (typeof pak.dzien !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(pak.dzien)) powody.push('dzien: data RRRR-MM-DD');
+  if (!Array.isArray(pak.cards) || pak.cards.length < WIDELKI_PAKIETU.kart[0] || pak.cards.length > WIDELKI_PAKIETU.kart[1]) {
+    powody.push(`cards: od ${WIDELKI_PAKIETU.kart[0]} do ${WIDELKI_PAKIETU.kart[1]} kart`);
+    return powody;
+  }
+
+  const widziane = new Set<string>();
+  for (const k of pak.cards) {
+    const nazwa = typeof k?.id === 'string' ? k.id : '(bez id)';
+    if (typeof k?.id !== 'string' || !/^[a-z0-9][a-z0-9_-]{2,63}$/.test(k.id)) powody.push(`${nazwa}: id małymi literami`);
+    else if (widziane.has(k.id)) powody.push(`${nazwa}: ta karta jest w paczce dwa razy`);
+    else widziane.add(k.id);
+    if (typeof k?.name !== 'string' || k.name.trim().length < 2) powody.push(`${nazwa}: name`);
+    if (k?.rodzaj !== undefined && !RODZAJE.includes(k.rodzaj)) powody.push(`${nazwa}: rodzaj z listy ${RODZAJE.join(', ')}`);
+    if (!['woda', 'ogien', 'powietrze', 'ziemia', 'cisza'].includes(String(k?.element))) powody.push(`${nazwa}: element to woda, ogien, powietrze, ziemia albo cisza`);
+
+    const w = k?.versions;
+    if (!w || typeof w !== 'object') { powody.push(`${nazwa}: versions`); continue; }
+    // ⚠️ KAŻDA rzadkość ma swoją wersję. Brak jednej znaczy, że z paczki wypada odbicie, którego
+    // gracz nigdy nie zobaczy, a szanse dalej je obiecują.
+    for (const r of RZADKOSCI) {
+      const wer = w[r];
+      if (!wer || typeof wer !== 'object') { powody.push(`${nazwa}.${r}: brak wersji`); continue; }
+      if (typeof wer.power !== 'number' || !Number.isFinite(wer.power) || wer.power < WIDELKI_PAKIETU.power[0] || wer.power > WIDELKI_PAKIETU.power[1]) {
+        powody.push(`${nazwa}.${r}.power: ${WIDELKI_PAKIETU.power[0]} do ${WIDELKI_PAKIETU.power[1]}`);
+      }
+      if (wer.effect !== undefined && wer.effect !== null && !EFEKTY[wer.effect]) {
+        powody.push(`${nazwa}.${r}.effect: „${wer.effect}" nie istnieje; znane: ${Object.keys(EFEKTY).join(', ')}`);
+      }
+    }
+    // mocniejsze odbicie nie może być SŁABSZE — inaczej suwerenna karta byłaby karą za szczęście
+    let poprzednia = -Infinity;
+    for (const r of RZADKOSCI) {
+      const moc = w[r]?.power;
+      if (typeof moc !== 'number') continue;
+      if (moc < poprzednia) powody.push(`${nazwa}: ${r} jest słabsza od poprzedniego odbicia (${moc} < ${poprzednia})`);
+      poprzednia = moc;
+    }
+  }
+  return powody;
+}
+
+/** Efekty, które są w paczce, ale gra ich jeszcze nie wykonuje — do powiedzenia wprost, nie do ukrycia. */
+export function spioceEfekty(p: Pakiet): string[] {
+  const spi = new Set<string>();
+  for (const k of p.cards) {
+    for (const r of RZADKOSCI) {
+      const e = k.versions[r]?.effect;
+      if (e && EFEKTY[e] && !EFEKTY[e].dziala) spi.add(e);
+    }
+  }
+  return [...spi];
+}
+
+/**
+ * Sprasowuje wersję do zwykłej `Karta` — tego, czym gra naprawdę gra.
+ * Id niesie odbicie (`iskra_flash_boba#neonowa`), bo dwie wersje tej samej karty to DWIE karty
+ * w plecaku: inaczej zdobycie lepszego odbicia po cichu podmieniałoby to, co gracz już ma.
+ */
+export function doKarty(k: KartaPakietu, r: Rzadkosc, dzien: string): Karta | null {
+  const w = k.versions[r];
+  if (!w) return null;
+  const e = w.effect ? EFEKTY[w.effect] : null;
+  const ogon = e ? ` ${e.opis}` : '';
+  return {
+    id: `${k.id}#${r}`,
+    rodzaj: k.rodzaj ?? 'ekwipunek',
+    nazwa: `${k.name}${r === 'zwykla' ? '' : ` · ${ODBICIA[r].nazwa}`}`,
+    opis: `${k.opis ?? ''}${ogon}`.trim(),
+    rzadkosc: r,
+    obraz: k.obraz ?? null,
+    pakiet: dzien,
+    przyStole: { sila: w.power, zywiol: k.element },
+  };
+}
+
+/** Losuje odbicie zgodnie z szansami Rady (60 / 25 / 12 / 3). */
+export function wylosujOdbicie(los: () => number = Math.random): Rzadkosc {
+  const suma = RZADKOSCI.reduce((a, r) => a + ODBICIA[r].szansa, 0);
+  let x = los() * suma;
+  for (const r of RZADKOSCI) {
+    x -= ODBICIA[r].szansa;
+    if (x < 0) return r;
+  }
+  return 'zwykla';
+}
+
+export const KART_W_PACZCE = 3;
+/** Ile dublonów daje dubel. Rada mówiła o zamianie dubla na coś — u nas to dublony, dopóki nie powie inaczej. */
+export const DUBEL_NA_DUBLONY: Record<Rzadkosc, number> = { zwykla: 10, szlachetna: 25, neonowa: 60, suwerenna: 150 };
+
+export interface Paczka {
+  karty: Karta[];
+  /** Karty, które gracz już ma w tym samym odbiciu — zamienione na dublony. */
+  duble: { karta: Karta; dublony: number }[];
+  dublony: number;
+}
+
+/**
+ * Otwiera paczkę: `KART_W_PACZCE` losowań (karta + odbicie). `mam` to id kart, które gracz już ma
+ * (z odbiciem!). Dubel nie znika po cichu — wraca jako dublony i paczka o tym mówi.
+ */
+export function otworzPaczke(p: Pakiet, mam: Set<string>, los: () => number = Math.random): Paczka {
+  const paczka: Paczka = { karty: [], duble: [], dublony: 0 };
+  const juz = new Set(mam);
+  for (let i = 0; i < KART_W_PACZCE; i++) {
+    const k = p.cards[Math.floor(los() * p.cards.length)];
+    if (!k) continue;
+    const r = wylosujOdbicie(los);
+    const karta = doKarty(k, r, p.dzien);
+    if (!karta) continue;
+    if (juz.has(karta.id)) {
+      const dublony = DUBEL_NA_DUBLONY[r];
+      paczka.duble.push({ karta, dublony });
+      paczka.dublony += dublony;
+      continue;
+    }
+    juz.add(karta.id);
+    paczka.karty.push(karta);
+  }
+  return paczka;
+}

@@ -12,7 +12,12 @@
 export const RODZAJE = ['postac', 'ekwipunek', 'statek', 'budynek', 'skarb', 'mapa', 'owoc'] as const;
 export type Rodzaj = (typeof RODZAJE)[number];
 
-export const RZADKOSCI = ['zwykla', 'rzadka', 'legendarna'] as const;
+/**
+ * Cztery rzadkości — słownictwo Rady 7 (2026-11-27, projekt „Przebudzenie Latarni"):
+ * zwykla (Materiał) · szlachetna (Aether) · neonowa (HArCNe) · suwerenna (0.00G).
+ * Kolejność w tej tablicy JEST porządkiem wartości — czyta ją stawka przy stole i cena budynku.
+ */
+export const RZADKOSCI = ['zwykla', 'szlachetna', 'neonowa', 'suwerenna'] as const;
 export type Rzadkosc = (typeof RZADKOSCI)[number];
 
 /** Co karta robi podczas żeglugi. Każde pole jest DODATKIEM do wartości bazowej statku. */
@@ -79,7 +84,9 @@ export const WIDELKI = {
   predkosc: [-2, 4],
   miejsceZalogi: [0, 3],
   zasiegOwocu: [0, 10],
-  sila: [1, 5],
+  // ⚠️ Skala siły Rady 7 (2026-11-27): 0–7, gdzie 0 = karta, która NIE BIJE (tak działa cisza).
+  // Dawne 1–5 odrzucałoby połowę pierwszej paczki — w tym Aksamitne Wspomnienie.
+  sila: [0, 8],
   dlugoscKadluba: [1, 8],
   odkryjWokol: [0, 20],
   przerzut: [0, 3],
@@ -101,7 +108,10 @@ export function sprawdzKarte(k: unknown): string[] {
   const karta = k as Partial<Karta>;
   if (!karta || typeof karta !== 'object') return ['to nie jest karta'];
 
-  if (typeof karta.id !== 'string' || !/^[a-z0-9][a-z0-9-]{2,63}$/.test(karta.id)) powody.push('id: małe litery, cyfry i myślniki, 3–64 znaki');
+  // `#odbicie` na końcu to ta sama karta w innej rzadkości z paczki (patrz `pakiet.ts`). Wprost,
+  // bo dowolny `#` w id znaczyłby, że stado może wymyślić dowolny drugi człon.
+  const WZOR_ID = new RegExp(`^[a-z0-9][a-z0-9_-]{2,63}(#(?:${RZADKOSCI.join('|')}))?$`);
+  if (typeof karta.id !== 'string' || !WZOR_ID.test(karta.id)) powody.push('id: małe litery, cyfry, myślniki i podkreślenia, 3–64 znaków (opcjonalnie #odbicie)');
   if (!RODZAJE.includes(karta.rodzaj as Rodzaj)) powody.push(`rodzaj: jeden z ${RODZAJE.join(', ')}`);
   if (typeof karta.nazwa !== 'string' || karta.nazwa.trim().length < WIDELKI.dlugoscNazwy[0] || karta.nazwa.length > WIDELKI.dlugoscNazwy[1]) powody.push(`nazwa: ${WIDELKI.dlugoscNazwy[0]}–${WIDELKI.dlugoscNazwy[1]} znaków`);
   if (typeof karta.opis !== 'string' || karta.opis.length > WIDELKI.dlugoscOpisu[1]) powody.push(`opis: do ${WIDELKI.dlugoscOpisu[1]} znaków`);

@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { sprawdzKarte, RZADKOSCI } from './model.ts';
+import { sprawdzPakiet, spioceEfekty, doKarty, wylosujOdbicie, otworzPaczke, ODBICIA, EFEKTY, KART_W_PACZCE, DUBEL_NA_DUBLONY } from './pakiet.ts';
+import pierwsza from '../dane/pakiet-01-przebudzenie-latarni.json' with { type: 'json' };
+
+// szanse Rady sumują się do stu — inaczej losowanie obiecuje coś, czego nie rozdaje
+assert.equal(RZADKOSCI.reduce((a, r) => a + ODBICIA[r].szansa, 0), 100);
+
+// pierwsza paczka Rady przechodzi widełki w całości
+assert.deepEqual(sprawdzPakiet(pierwsza), [], 'paczka 01 odrzucona');
+assert.equal(pierwsza.cards.length, 8);
+
+// ...a każda jej wersja daje KARTĘ, którą przyjmuje reszta gry
+for (const k of pierwsza.cards) {
+  for (const r of RZADKOSCI) {
+    const karta = doKarty(k, r, pierwsza.dzien);
+    assert.ok(karta, `${k.id}.${r}: brak wersji`);
+    assert.deepEqual(sprawdzKarte(karta), [], `${k.id}.${r}: ${JSON.stringify(sprawdzKarte(karta))}`);
+    assert.equal(karta.rzadkosc, r);
+  }
+}
+
+// dwa odbicia tej samej karty to DWIE karty — inaczej lepsze po cichu podmieniałoby to, co gracz ma
+const a = doKarty(pierwsza.cards[1], 'zwykla', pierwsza.dzien);
+const b = doKarty(pierwsza.cards[1], 'suwerenna', pierwsza.dzien);
+assert.notEqual(a.id, b.id);
+assert.ok(b.przyStole.sila >= a.przyStole.sila);
+
+// efekt spoza rejestru = odmowa z listą znanych; sam ładny napis nic nie zrobi
+const zPrzemytem = JSON.parse(JSON.stringify(pierwsza));
+zPrzemytem.cards[0].versions.suwerenna.effect = 'natychmiast_wygrywasz';
+const powody = sprawdzPakiet(zPrzemytem);
+assert.ok(powody.some((p) => p.includes('nie istnieje')), powody.join('; '));
+
+// siła poza skalą odpada
+const zaMocna = JSON.parse(JSON.stringify(pierwsza));
+zaMocna.cards[0].versions.zwykla.power = 99;
+assert.ok(sprawdzPakiet(zaMocna).some((p) => p.includes('power')));
+
+// mocniejsze odbicie nie może być słabsze — suwerenna karta nie jest karą za szczęście
+const odwrotna = JSON.parse(JSON.stringify(pierwsza));
+odwrotna.cards[0].versions.suwerenna.power = 1;
+assert.ok(sprawdzPakiet(odwrotna).some((p) => p.includes('słabsza')));
+
+// brak jednego odbicia = odmowa: szanse obiecują cztery, więc mają być cztery
+const bezNeonu = JSON.parse(JSON.stringify(pierwsza));
+delete bezNeonu.cards[2].versions.neonowa;
+assert.ok(sprawdzPakiet(bezNeonu).some((p) => p.includes('brak wersji')));
+
+// karta w paczce dwa razy
+const zDublem = JSON.parse(JSON.stringify(pierwsza));
+zDublem.cards.push(JSON.parse(JSON.stringify(zDublem.cards[0])));
+assert.ok(sprawdzPakiet(zDublem).some((p) => p.includes('dwa razy')));
+
+// efekty, których gra jeszcze nie wykonuje, są WYPISANE, a nie przemilczane
+const spiace = spioceEfekty(pierwsza);
+assert.ok(spiace.length > 0, 'paczka 01 ma efekty czekające na kod — test ma o nich mówić');
+assert.ok(spiace.every((e) => EFEKTY[e] && !EFEKTY[e].dziala));
+assert.ok(!spiace.includes('cancel_round'), 'Złota Pauza działa przy stole już dziś');
+
+// losowanie odbicia trzyma się szans: przy los()≈0 wypada zwykła, przy ≈1 suwerenna
+assert.equal(wylosujOdbicie(() => 0), 'zwykla');
+assert.equal(wylosujOdbicie(() => 0.999999), 'suwerenna');
+
+// paczka daje trzy karty
+const paczka = otworzPaczke(pierwsza, new Set(), () => 0.1);
+assert.equal(paczka.karty.length + paczka.duble.length, KART_W_PACZCE);
+
+// dubel nie znika po cichu — wraca jako dublony i paczka o tym mówi
+const znana = doKarty(pierwsza.cards[Math.floor(0.1 * pierwsza.cards.length)], 'zwykla', pierwsza.dzien);
+const zDublami = otworzPaczke(pierwsza, new Set([znana.id]), () => 0.1);
+assert.ok(zDublami.duble.length >= 1, 'ten sam los ma dać tę samą kartę');
+assert.equal(zDublami.dublony, zDublami.duble.reduce((s, d) => s + d.dublony, 0));
+assert.equal(zDublami.duble[0].dublony, DUBEL_NA_DUBLONY[zDublami.duble[0].karta.rzadkosc]);
+
+console.log('pakiet: wszystkie sprawdzenia przeszły');

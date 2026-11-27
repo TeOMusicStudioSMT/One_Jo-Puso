@@ -49,7 +49,7 @@ assert.ok(sprawdzKarte({ ...pakiet.karty[1], bryla: { dlugosc: 3 } })[0].include
 // jeden kadłub naraz: nowy statek wchodzi, stary wraca do plecaka
 const t2 = utworzTalie(karty, 1);
 assert.ok(t2.zaladuj('lodz-pierwszego-poranka'));
-t2.dodaj({ id: 'statek-latarni', rodzaj: 'statek', nazwa: 'Statek Latarni', opis: '', rzadkosc: 'legendarna', pakiet: 'start', naMorzu: { predkosc: 2, miejsceZalogi: 2 } });
+t2.dodaj({ id: 'statek-latarni', rodzaj: 'statek', nazwa: 'Statek Latarni', opis: '', rzadkosc: 'suwerenna', pakiet: 'start', naMorzu: { predkosc: 2, miejsceZalogi: 2 } });
 assert.ok(t2.zaladuj('statek-latarni'));
 assert.deepEqual(t2.stan.pokład.filter((k) => k.rodzaj === 'statek').map((k) => k.id), ['statek-latarni'], 'na wodzie stoi JEDEN kadłub');
 assert.ok(t2.stan.plecak.some((k) => k.id === 'lodz-pierwszego-poranka'), 'stara łódź wraca do plecaka, nie znika');
