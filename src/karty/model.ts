@@ -40,6 +40,19 @@ export interface BrylaStatku {
   latarnia?: boolean;
 }
 
+/**
+ * Co daje budynek postawiony na wyspie. Kod zna TE POLA, nie nazwy budynków — stado może dosypywać
+ * nowe, a Suweren poprawia liczby w pliku. Budynek zostaje na wyspie: to jest powód, żeby wracać.
+ */
+export interface BudynekWyspy {
+  /** Odkrywa mgłę wokół wyspy przy każdym przybyciu — w kafelkach. */
+  odkryjWokol?: number;
+  /** Ile przerzutów kości na wizytę. */
+  przerzut?: number;
+  /** Ile dublonów czeka tu na każdą wizytę. */
+  dublonyNaWizyte?: number;
+}
+
 export interface Karta {
   id: string;
   rodzaj: Rodzaj;
@@ -51,6 +64,8 @@ export interface Karta {
   przyStole?: PrzyStole;
   /** Tylko dla `rodzaj: 'statek'` — czym gracz płynie, gdy ta karta jest na pokładzie. */
   bryla?: BrylaStatku;
+  /** Tylko dla `rodzaj: 'budynek'` — co ten budynek robi na wyspie, na której stoi. */
+  budynek?: BudynekWyspy;
   /** Dzień pakietu stada (RRRR-MM-DD) albo 'start' dla talii początkowej. */
   pakiet: string;
 }
@@ -66,6 +81,9 @@ export const WIDELKI = {
   zasiegOwocu: [0, 10],
   sila: [1, 5],
   dlugoscKadluba: [1, 8],
+  odkryjWokol: [0, 20],
+  przerzut: [0, 3],
+  dublonyNaWizyte: [0, 50],
   dlugoscNazwy: [2, 48],
   dlugoscOpisu: [0, 240],
 } as const;
@@ -118,6 +136,19 @@ export function sprawdzKarte(k: unknown): string[] {
     }
   }
   if (b !== undefined && karta.rodzaj !== 'statek') powody.push('bryla: tylko karta rodzaju statek stawia kadłub na wodzie');
+
+  const bd = karta.budynek;
+  if (bd !== undefined) {
+    if (typeof bd !== 'object' || bd === null) powody.push('budynek: obiekt albo nic');
+    else {
+      for (const pole of ['odkryjWokol', 'przerzut', 'dublonyNaWizyte'] as const) {
+        if (bd[pole] === undefined) continue;
+        if (!wZakresie(bd[pole], WIDELKI[pole])) powody.push(`budynek.${pole}: ${WIDELKI[pole][0]} do ${WIDELKI[pole][1]}`);
+      }
+      if (!Object.values(bd).some((v) => typeof v === 'number' && v > 0)) powody.push('budynek nic nie daje: dodaj odkryjWokol, przerzut albo dublonyNaWizyte');
+    }
+    if (karta.rodzaj !== 'budynek') powody.push('budynek: tylko karta rodzaju budynek stoi na wyspie');
+  }
 
   // karta, która nie robi NIC po żadnej stronie, jest ozdobą — a ozdób do talii nie wkładamy
   if (!Object.keys(m).length && !Object.keys(s).length) powody.push('karta nic nie robi: daj jej naMorzu albo przyStole');

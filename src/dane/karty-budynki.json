@@ -1,0 +1,36 @@
+{
+  "pakiet": "2026-11-27",
+  "opis": "Co można postawić w porcie wyspy. Budynek zostaje tam, gdzie go postawiono — i działa, póki stoi. To jest cały powód, żeby wrócić.",
+  "karty": [
+    {
+      "id": "latarnia-portowa",
+      "rodzaj": "budynek",
+      "nazwa": "Latarnia Portowa",
+      "opis": "Jedno światło na skale. Od tej pory mgła wokół tej wyspy nie ma już nic do ukrycia.",
+      "rzadkosc": "rzadka",
+      "obraz": null,
+      "przyStole": { "sila": 3, "zywiol": "ogien" },
+      "budynek": { "odkryjWokol": 12 }
+    },
+    {
+      "id": "warsztat-kotwiczny",
+      "nazwa": "Warsztat Kotwiczny",
+      "rodzaj": "budynek",
+      "opis": "Kuźnia, lina i ktoś, kto umie policzyć do dwóch. Raz na wizytę pozwala rzucić jeszcze raz.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "przyStole": { "sila": 2, "zywiol": "ziemia" },
+      "budynek": { "przerzut": 1 }
+    },
+    {
+      "id": "skladnica-beczek",
+      "rodzaj": "budynek",
+      "nazwa": "Składnica Beczek",
+      "opis": "Woda, suchary i miejsce, w którym zostawia się część zysku, żeby zastać go po powrocie.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "przyStole": { "sila": 2, "zywiol": "woda" },
+      "budynek": { "dublonyNaWizyte": 15 }
+    }
+  ]
+}
