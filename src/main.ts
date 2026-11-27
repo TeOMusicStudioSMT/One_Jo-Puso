@@ -4,6 +4,8 @@ import { utworzMorze } from './swiat/morze.ts';
 import { utworzStatek } from './statek/statek.ts';
 import { utworzSiatke } from './swiat/siatka.ts';
 import { utworzWyspy } from './swiat/wyspy.ts';
+import { utworzPasek, type DaneZalogi } from './zaloga/karty.ts';
+import daneZalogi from './dane/zaloga.json';
 
 const kontener = document.getElementById('gra')!;
 const hud = document.getElementById('hud')!;
@@ -30,6 +32,22 @@ const KRANIEC = BOK_SIATKI / 2 - 1;
 const siatka = utworzSiatke(scena, BOK_SIATKI);
 // 🏝️ 24 wyspy na archipelag; ziarno 7 = ten sam świat po odświeżeniu
 const wyspy = utworzWyspy(scena, BOK_SIATKI, 24, 7);
+
+// 🃏 Załoga: dane z pliku, logika tutaj. Zdolności działają NAPRAWDĘ — żadna karta nie jest ozdobą.
+const zaloga = utworzPasek(daneZalogi as DaneZalogi, (k) => {
+  if (k.id === 'bella') siatka.odkryj(statek.pozycja().x, statek.pozycja().z, 4);          // Dalekie Spojrzenie
+  if (k.id === 'flash-bob') przyspieszenieDo = window.__gra.czas + 6;                      // Iskra w Kotle
+  if (k.id === 'wiesio') { const w = wyspy.najblizsza(statek.pozycja().x, statek.pozycja().z); if (w) cel = new THREE.Vector3(w.x, 0, w.z); }
+  if (k.id === 'isted') { const w = wyspy.lista.find((x) => !x.odkryta); if (w) cel = new THREE.Vector3(w.x, 0, w.z); }  // Linia Prawdy
+  if (k.id === 'arkadiusz') kursSercaDo = window.__gra.czas + 8;                           // Kurs Serca
+  if (k.id === 'adamus') zlotaPauzaDo = window.__gra.czas + 5;                             // Złota Pauza
+  // ⚠️ Oddi i Jadziunia czekają na systemy, których jeszcze nie ma (obce załogi, zapis gry).
+  // Ich karty NIC nie robią i mówią to wprost w podpowiedzi — zamiast udawać, że działają.
+  hud.dataset.zdolnosc = k.zdolnosc;
+});
+let przyspieszenieDo = 0;
+let kursSercaDo = 0;
+let zlotaPauzaDo = 0;
 const statek = utworzStatek(scena);
 
 // 🎥 Kamera 2.5D: wisi nad statkiem i podąża MIĘKKO. Twarde przypięcie do statku
@@ -85,16 +103,21 @@ function petla(teraz: number) {
   const dt = Math.min((teraz - ostatni) / 1000, 0.05);
   ostatni = teraz;
 
-  morze.krok(dt);
-  statek.krok(dt, klawisze, cel);
+  // ⏳ Złota Pauza Mistrza Adamusa: świat zwalnia o połowę, statek płynie normalnie.
+  const dtSwiata = window.__gra.czas < zlotaPauzaDo ? dt * 0.5 : dt;
+  morze.krok(dtSwiata);
+  // 💛 Kurs Serca Kapitana: przez 8 s statek trzyma kurs, choćby ręka zwolniła ster.
+  statek.krok(dt, window.__gra.czas < kursSercaDo ? { ...klawisze, w: true } : klawisze, cel);
   // ⚓ Kraniec mapy: statek nie wypływa poza kafelki — inaczej gra pokazuje puste morze bez mgły.
   const poz = statek.pozycja();
   poz.x = Math.max(-KRANIEC, Math.min(KRANIEC, poz.x));
   poz.z = Math.max(-KRANIEC, Math.min(KRANIEC, poz.z));
-  siatka.odkryj(poz.x, poz.z, 2);
-  siatka.krok(dt);
+  // 🔥 Iskra w Kotle Flash Boba: szerszy krąg odkrycia, póki działa
+  siatka.odkryj(poz.x, poz.z, window.__gra.czas < przyspieszenieDo ? 3 : 2);
+  siatka.krok(dtSwiata);
   wyspy.odsloń((wx, wz) => !!siatka.kafelek(wx, wz)?.odkryty);
-  wyspy.krok(dt);
+  wyspy.krok(dtSwiata);
+  zaloga.krok(dt);
   if (cel && statek.pozycja().distanceTo(cel) < 1) cel = null;
 
   const p = statek.pozycja();

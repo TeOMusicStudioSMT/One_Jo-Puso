@@ -57,7 +57,7 @@
       "imie": "Oddi",
       "rola": "Zwiadowczyni",
       "opis": "Tajemnicza, bywa tam, gdzie jej nie widać.",
-      "zdolnosc": "Cicha Woda — przez 10 s obce załogi nie zauważają statku.",
+      "zdolnosc": "Cicha Woda — czeka na obce załogi (jeszcze ich w grze nie ma).",
       "odnowienie_s": 70
     },
     {
@@ -73,7 +73,7 @@
       "imie": "Jadziunia",
       "rola": "Sekretariat i Archiwum",
       "opis": "Energiczna, błyskotliwa, pamięta wszystko, co zapisano.",
-      "zdolnosc": "Wpis do Rejestru — zapisuje odkrytą wyspę; ponowne wejście odsłania ją od razu.",
+      "zdolnosc": "Wpis do Rejestru — czeka na zapis gry (jeszcze go nie ma).",
       "odnowienie_s": 20
     }
   ]
