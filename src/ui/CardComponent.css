@@ -1,0 +1,122 @@
+/**
+ * 🃏 Karta kolekcjonerska One Jo-Puso — ramka, rzadkość, żywioł, siła, miejsce na ilustrację.
+ *
+ * ⚠️ STYL JEDZIE Z KOMPONENTEM, nie z `index.html`. Karta ma być przenośna w całości: wrzucasz
+ * `CardComponent.ts` do nowej mini-gry i wygląda tak samo, bez doklejania reguł gdzie indziej.
+ *
+ * ⚠️ Prefiks `jp-` na każdej klasie. Bez niego `.karta` zderzyłaby się z klasami paneli gry.
+ */
+
+.jp-karta {
+  --jp-ramka: rgba(255, 255, 255, 0.18);
+  --jp-poswiata: transparent;
+  --jp-tlo: linear-gradient(170deg, rgba(26, 36, 54, 0.98), rgba(12, 18, 30, 0.98));
+  --jp-napis: #e6ecff;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 104px;
+  padding: 7px 7px 8px;
+  border-radius: 11px;
+  font: inherit;
+  color: var(--jp-napis);
+  text-align: left;
+  background: var(--jp-tlo);
+  border: 1.5px solid var(--jp-ramka);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.3) inset, var(--jp-poswiata);
+  overflow: hidden;
+}
+
+/* klikalna karta jest przyciskiem — i ma się tak zachowywać także dla klawiatury */
+button.jp-karta { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+button.jp-karta:hover,
+button.jp-karta:focus-visible { transform: translateY(-4px); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), var(--jp-poswiata); }
+button.jp-karta:focus-visible { outline: 2px solid #ffc24d; outline-offset: 2px; }
+
+/* 🏷️ Cztery rzadkości — ramka ma mówić, co trzymasz, zanim przeczytasz nazwę. */
+.jp-karta--zwykla { --jp-ramka: rgba(200, 212, 234, 0.35); }
+.jp-karta--szlachetna {
+  --jp-ramka: rgba(255, 194, 77, 0.8);
+  --jp-poswiata: 0 0 14px rgba(255, 194, 77, 0.18);
+  --jp-tlo: linear-gradient(170deg, rgba(48, 38, 18, 0.98), rgba(16, 14, 10, 0.98));
+}
+.jp-karta--neonowa {
+  --jp-ramka: rgba(126, 224, 255, 0.9);
+  --jp-poswiata: 0 0 18px rgba(126, 224, 255, 0.35);
+  --jp-tlo: linear-gradient(170deg, rgba(10, 44, 56, 0.98), rgba(8, 18, 28, 0.98));
+  animation: jp-puls 2.6s ease-in-out infinite;
+}
+.jp-karta--suwerenna {
+  --jp-ramka: rgba(255, 215, 140, 0.95);
+  --jp-poswiata: 0 0 22px rgba(168, 156, 255, 0.4);
+  --jp-tlo: linear-gradient(150deg, rgba(58, 40, 14, 0.98), rgba(30, 22, 64, 0.98) 55%, rgba(14, 12, 32, 0.98));
+}
+/* 0.00G: holografia przesuwa się po karcie — jeden pas światła, nie dyskoteka */
+.jp-karta--suwerenna::after {
+  content: '';
+  position: absolute;
+  inset: -40% -120%;
+  background: linear-gradient(72deg, transparent 42%, rgba(255, 255, 255, 0.22) 50%, transparent 58%);
+  animation: jp-holo 5.5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes jp-puls {
+  0%, 100% { box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 10px rgba(126, 224, 255, .22); }
+  50%      { box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 22px rgba(126, 224, 255, .5); }
+}
+@keyframes jp-holo { from { transform: translateX(-35%); } to { transform: translateX(35%); } }
+
+/* ⚠️ Kto prosi system o spokój, ma go dostać — ramka zostaje, ruch znika. */
+@media (prefers-reduced-motion: reduce) {
+  .jp-karta--neonowa { animation: none; }
+  .jp-karta--suwerenna::after { animation: none; opacity: .25; }
+  button.jp-karta { transition: none; }
+}
+
+.jp-karta__gora { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+.jp-karta__zywiol { font-size: 14px; line-height: 1; }
+.jp-karta__sila {
+  min-width: 20px; padding: 1px 5px; border-radius: 6px; text-align: center;
+  font-size: 12px; font-weight: 700; color: #05070d; background: #e6ecff;
+}
+.jp-karta--cisza .jp-karta__sila { color: #e8dcff; background: rgba(168, 156, 255, .3); }
+
+/* 🖼️ Miejsce na ilustrację. Nie ma obrazu? Zostaje znak rodzaju — karta bez obrazu gra od razu. */
+.jp-karta__obraz {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  height: 58px; margin-bottom: 5px; border-radius: 7px; overflow: hidden;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08);
+}
+.jp-karta__obraz img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jp-karta__znak { font-size: 24px; opacity: .5; }
+
+.jp-karta__nazwa { font-size: 10.5px; font-weight: 700; line-height: 1.22; margin-bottom: 3px; }
+.jp-karta__rzadkosc { font-size: 8.5px; letter-spacing: .04em; text-transform: uppercase; opacity: .62; }
+.jp-karta__efekt { margin-top: 4px; font-size: 9px; line-height: 1.25; color: #7ee08a; }
+.jp-karta__podpis { margin-top: 4px; font-size: 9.5px; color: #ffc24d; }
+
+/* ⚡ Połamana sztormem: widać to na karcie, a nie tylko w liczbach. */
+.jp-karta--uszkodzona { filter: grayscale(.55); }
+.jp-karta--uszkodzona .jp-karta__obraz::after {
+  content: '⚡'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; background: rgba(10, 6, 2, .55);
+}
+
+/* ⬆ Przewaga żywiołu w rozstrzygniętej rundzie */
+.jp-karta--przewaga { --jp-ramka: rgba(126, 224, 138, .9); --jp-poswiata: 0 0 14px rgba(126, 224, 138, .3); }
+
+/* 🂠 Rewers — karta przeciwnika, której jeszcze nie widać */
+.jp-karta--rewers { align-items: center; justify-content: center; min-height: 128px; }
+.jp-karta--rewers .jp-karta__znak { font-size: 30px; opacity: .35; }
+
+/* mała karta do historii rund — ta sama karta, mniej miejsca */
+.jp-karta--mala { width: 76px; padding: 5px; }
+.jp-karta--mala .jp-karta__obraz { height: 36px; }
+.jp-karta--mala .jp-karta__nazwa { font-size: 9px; }
+.jp-karta--mala .jp-karta__rzadkosc,
+.jp-karta--mala .jp-karta__efekt { display: none; }
+
+/* rząd kart: zawija się i nie ucieka poza okno */
+.jp-rzad { display: flex; flex-wrap: wrap; gap: 8px; }

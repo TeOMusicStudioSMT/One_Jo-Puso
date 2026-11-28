@@ -41,4 +41,8 @@ declare global {
     readonly env: { readonly DEV: boolean; readonly PROD: boolean };
   }
 }
+// Vite wczytuje CSS importowany z modułu i wkłada go do strony; projekt ma `types: []`,
+// więc bez tej linii tsc nie wie, czym jest `import './CardComponent.css'`.
+declare module '*.css';
+
 export {};

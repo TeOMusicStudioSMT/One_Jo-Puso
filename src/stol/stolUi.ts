@@ -9,6 +9,7 @@
  */
 import type { Karta } from '../karty/model.ts';
 import { RUND, type Stol, type Runda } from './stol.ts';
+import { zbudujKarte, rzadKart } from '../ui/CardComponent.ts';
 
 export interface OknoStolu {
   element: HTMLDivElement;
@@ -20,6 +21,7 @@ export interface OknoStolu {
 
 const ZYWIOLY: Record<string, string> = { woda: '💧', ogien: '🔥', powietrze: '🌬️', ziemia: '⛰️', cisza: '🤫' };
 
+/** Jedna linijka o karcie — tam, gdzie karta się nie mieści (powody rund, wiadomości). */
 function opisKarty(k: Karta): string {
   const z = k.przyStole?.zywiol;
   return `${z ? `${ZYWIOLY[z] ?? ''} ` : ''}${k.nazwa} · siła ${k.przyStole?.sila ?? 0}`;
@@ -85,15 +87,15 @@ export function utworzOknoStolu(): OknoStolu {
       if (s.podejrzana) {
         const p = document.createElement('p');
         p.className = 'podejrzana';
-        p.textContent = `🔭 U przeciwnika widzisz: ${opisKarty(s.podejrzana)}`;
-        element.appendChild(p);
+        p.textContent = '🔭 U przeciwnika widzisz:';
+        element.append(p, rzadKart([zbudujKarte(s.podejrzana, { mala: true })], 'podglad'));
       }
       // 🔭 Luneta · 0.00G: trzy kolejne karty przeciwnika naraz.
       if (s.podejrzane3.length) {
         const p = document.createElement('p');
         p.className = 'podejrzana';
-        p.textContent = `🔭 Trzy karty przeciwnika: ${s.podejrzane3.map(opisKarty).join(' · ')}`;
-        element.appendChild(p);
+        p.textContent = '🔭 Trzy karty przeciwnika:';
+        element.append(p, rzadKart(s.podejrzane3.map((k) => zbudujKarte(k, { mala: true })), 'podglad'));
       }
       if (s.premiaReki || s.premiaNastepnej) {
         const p = document.createElement('p');
@@ -113,35 +115,32 @@ export function utworzOknoStolu(): OknoStolu {
         tytul.textContent = `🔄 Wymień jedną kartę na wierzch Składnicy (${s.stos.length} czeka):`;
         element.appendChild(tytul);
         for (const k of s.rekaGracza) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'wymien';
-          b.textContent = `🔄 ${opisKarty(k)}`;
-          b.title = k.opis;
-          b.addEventListener('click', () => {
-            const r = stol.wymien(k.id);
-            if ('odmowa' in r) { powiedz(r.odmowa); return; }
-            rysuj(przeciwnik, naKoniec);
-          });
-          w.appendChild(b);
+          w.appendChild(zbudujKarte(k, {
+            mala: true, podpis: '🔄 wymień',
+            naKlik: () => {
+              const r = stol.wymien(k.id);
+              if ('odmowa' in r) { powiedz(r.odmowa); return; }
+              rysuj(przeciwnik, naKoniec);
+            },
+          }));
         }
         element.appendChild(w);
       }
-      const h = document.createElement('div');
-      h.className = 'reka';
-      for (const k of s.rekaGracza) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'karta-stolu';
-        b.textContent = opisKarty(k);
-        b.title = k.opis;
-        b.addEventListener('click', () => {
+      // 🂠 Ręka przeciwnika ZAKRYTA — tyle rewersów, ile naprawdę trzyma. Gracz ma widzieć,
+      // że tamta strona ma czym grać, ale nie czym.
+      if (s.rekaPrzeciwnika.length) {
+        const ich = document.createElement('p');
+        ich.className = 'powod';
+        ich.textContent = `🂠 ${przeciwnik}: ${s.rekaPrzeciwnika.length} ${s.rekaPrzeciwnika.length === 1 ? 'karta' : 'kart'} w ręce`;
+        element.append(ich, rzadKart(s.rekaPrzeciwnika.map((k) => zbudujKarte(k, { mala: true, rewers: true })), 'ich-reka'));
+      }
+      const h = rzadKart(s.rekaGracza.map((k) => zbudujKarte(k, {
+        naKlik: () => {
           const r = stol.zagraj(k.id);
           if ('odmowa' in r) { powiedz(r.odmowa); return; }
           rysuj(przeciwnik, naKoniec);
-        });
-        h.appendChild(b);
-      }
+        },
+      })), 'reka');
       element.appendChild(h);
       if (!s.rekaGracza.length) powiedz('Nie masz czym grać przy stole — karty potrzebują pola „przy stole".');
       return;
@@ -180,14 +179,26 @@ export function utworzOknoStolu(): OknoStolu {
     element.appendChild(p);
   }
 
+  /**
+   * Runda: karta kontra karta. Siłę PO rozstrzygnięciu podaje `stol.ts` — okno jej nie liczy,
+   * tylko pokazuje. Powód zostaje słowami, bo tego żadna ramka nie powie.
+   */
   function wierszRundy(r: Runda, przeciwnik: string): HTMLDivElement {
     const w = document.createElement('div');
     w.className = `runda ${r.wynik}`;
-    w.innerHTML = '<span class="moja"></span><span class="srodek"></span><span class="jego"></span><span class="powod"></span>';
-    (w.querySelector('.moja') as HTMLElement).textContent = `${opisKarty(r.gracz.karta)}${r.gracz.przewaga ? ' ⬆' : ''} → ${r.gracz.sila}`;
-    (w.querySelector('.srodek') as HTMLElement).textContent = r.wynik === 'gracz' ? '>' : r.wynik === 'przeciwnik' ? '<' : '=';
-    (w.querySelector('.jego') as HTMLElement).textContent = `${r.przeciwnik.sila} ← ${opisKarty(r.przeciwnik.karta)}${r.przeciwnik.przewaga ? ' ⬆' : ''}`;
-    (w.querySelector('.powod') as HTMLElement).textContent = `${przeciwnik}: ${r.powod}`;
+    const moja = document.createElement('span');
+    moja.className = 'moja';
+    moja.appendChild(zbudujKarte(r.gracz.karta, { mala: true, sila: r.gracz.sila, przewaga: r.gracz.przewaga }));
+    const srodek = document.createElement('span');
+    srodek.className = 'srodek';
+    srodek.textContent = r.wynik === 'gracz' ? '>' : r.wynik === 'przeciwnik' ? '<' : '=';
+    const jego = document.createElement('span');
+    jego.className = 'jego';
+    jego.appendChild(zbudujKarte(r.przeciwnik.karta, { mala: true, sila: r.przeciwnik.sila, przewaga: r.przeciwnik.przewaga }));
+    const powod = document.createElement('span');
+    powod.className = 'powod';
+    powod.textContent = `${przeciwnik}: ${r.powod}`;
+    w.append(moja, srodek, jego, powod);
     return w;
   }
 

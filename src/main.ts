@@ -9,6 +9,7 @@ import daneZalogi from './dane/zaloga.json';
 import { utworzOwoc } from './zaloga/owoc.ts';
 import { utworzObceZalogi } from './swiat/obceZalogi.ts';
 import { utworzOknoTunelu } from './swiat/tunelUi.ts';
+import { utworzRejestr, type MiejsceGry } from './minigames/registry.ts';
 import { przyjmijKarty, type Karta } from './karty/model.ts';
 import { utworzTalie } from './karty/talia.ts';
 import { utworzPanelTalii } from './karty/pasekTalii.ts';
@@ -349,7 +350,10 @@ function otworzStol(): string {
 
 addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() !== 't') return;
-  hud.dataset.stol = otworzStol();
+  // ⚠️ Przez GNIAZDO, nie wprost: jak dojdzie druga mini-gra pod tym klawiszem, zmienia się
+  // jedna linia tutaj, a nie zasady stołu.
+  const w = miniGry.otworz('stol-karciany', gdzieJestem());
+  hud.dataset.stol = 'odmowa' in w ? w.odmowa : w.ok;
 });
 
 // 🏝️ Spotkania na wyspach — Rada 7 mieszka na archipelagu i trzeba do nich dopłynąć.
@@ -507,6 +511,47 @@ addEventListener('keydown', (e) => {
   hud.dataset.tunel = otworzTunel();
 });
 
+/**
+ * 🔌 GNIAZDO MINI-GIER. Stół karciany i plansza wyspy wchodzą tą samą drogą, co wejdzie
+ * połów ryb i planszówka portowa — przez rejestr, nie przez kolejny `if` w pętli.
+ *
+ * ⚠️ `main.ts` zostaje JEDYNYM miejscem, które zna i świat, i mini-gry. Mini-gra dostaje
+ * `MiejsceGry` i oddaje zdanie; nie importuje tego pliku i nie sięga do statku.
+ */
+const miniGry = utworzRejestr();
+
+/** Gdzie teraz jesteśmy — jedno miejsce, z którego gniazdo bierze prawdę o świecie. */
+function gdzieJestem(nrWyspy: number | null = null): MiejsceGry {
+  const nr = nrWyspy ?? ([...naLadzie][0] ?? null);
+  const w = nr === null ? null : wyspy.lista[nr];
+  return {
+    wyspa: nr,
+    odkryta: !!w?.odkryta,
+    ziarno: w?.ziarno ?? null,
+    zaloga: zalogaDoStolu()?.id ?? null,
+    zajete: oknoPlanszy.otwarty() || oknoStolu.otwarty() || oknoTunelu.otwarty(),
+  };
+}
+
+miniGry.zarejestruj({
+  id: 'stol-karciany',
+  nazwa: 'stół karciany',
+  znak: '🎴',
+  opis: 'Trzy rundy z obcą załogą. Cisza nie wygrywa i nie przegrywa — sprawia, że runda przestaje istnieć.',
+  // ⚠️ Czysta odpowiedź: nikogo w zasięgu albo okno otwarte = nie teraz. Nic tu nie otwieramy.
+  dostepna: (m) => !!m.zaloga && !m.zajete,
+  otworz: () => otworzStol(),
+});
+
+miniGry.zarejestruj({
+  id: 'plansza-wyspy',
+  nazwa: 'plansza wyspy',
+  znak: '🏝️',
+  opis: 'Pierścień 16 pól z ziarna wyspy, trzy rzuty 2k6, sztorm czeka na decyzję.',
+  dostepna: (m) => m.wyspa !== null && m.odkryta && !m.zajete,
+  otworz: (m) => { otworzPlansze(m.wyspa as number); return `plansza wyspy ${(m.wyspa as number) + 1}`; },
+});
+
 // 🎥 Kamera 2.5D: wisi nad statkiem i podąża MIĘKKO. Twarde przypięcie do statku
 // zamieniłoby kołysanie żaglowca w kołysanie całego świata.
 // Wyżej i dalej niż „za plecami bohatera": to ma być plansza oglądana z góry, a nie gra akcji.
@@ -587,6 +632,12 @@ if (import.meta.env.DEV) {
     stosDubli: () => Object.fromEntries(stosDubli),
     zeStolu: () => ({ ...zeStolu, naStol: { ...naStol }, tunele, mapa: `${fragmentyMapy}/${FRAGMENTOW_MAPY}` }),
     tunel: () => otworzTunel(),
+    // 🧪 Co gniazdo zna i co da się odpalić TU — bez zgadywania z ekranu.
+    minigry: () => ({
+      wszystkie: miniGry.wszystkie().map((g) => ({ id: g.id, nazwa: g.nazwa, znak: g.znak })),
+      tutaj: miniGry.dla(gdzieJestem()).map((g) => g.id),
+      miejsce: gdzieJestem(),
+    }),
     zapisz: () => { zapiszTeraz(); return localStorage.getItem('one-jo-puso:zapis')?.length ?? 0; },
     // 🧪 Wstrzymanie zapisu — żeby dało się sprawdzić, co gra robi ze ZEPSUTYM zapisem. Bez tego
     // każda podmiana w magazynie ginęła pod zapisem, który gra robi przy wychodzeniu ze strony.
@@ -777,7 +828,10 @@ function petla(teraz: number) {
     // dopóki nie odbijesz na morze, ta wyspa już nie pyta drugi raz.
     if (!naLadzie.has(nr)) {
       naLadzie.add(nr);
-      otworzPlansze(nr);
+      // 🔌 Wyspa odpala SWOJĄ mini-grę przez gniazdo. Dziś każda ma tę samą planszę; jutro
+      // wyspa z portem dostanie połów, a nikt nie będzie przepisywał tej pętli.
+      const w = miniGry.otworz('plansza-wyspy', gdzieJestem(nr));
+      if ('odmowa' in w) hud.dataset.wyspa = w.odmowa;
     }
     kadlub.x = w.x + (dx / d) * brzeg;   // wypychamy na linię brzegu, nie teleportujemy
     kadlub.z = w.z + (dz / d) * brzeg;
@@ -843,6 +897,8 @@ function petla(teraz: number) {
   window.__gra.uszkodzone = talia.stan.uszkodzone.size;
   window.__gra.mapa = fragmentyMapy;
   window.__gra.tunele = tunele;
+  // 🔌 Podpowiedź w HUD-zie idzie z gniazda: dopisana mini-gra pokaże się sama.
+  const tuMozna = miniGry.dla(gdzieJestem());
   const doKart = zalogaDoStolu();
   hud.textContent = `Prędkość: ${v.toFixed(1)}/${statek.maks().toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6`
     + (cel ? '  ·  🎯 kurs' : '')
@@ -851,7 +907,7 @@ function petla(teraz: number) {
     + (window.__gra.uszkodzone ? `  ·  ⚡ ${window.__gra.uszkodzone} połamane` : '')
     + (fragmentyMapy ? `  ·  🗺️ ${fragmentyMapy}/${FRAGMENTOW_MAPY}` : '')
     + (tunele ? `  ·  🌀 ${tunele} — Q tunel` : '')
-    + (doKart && !oknoStolu.otwarty() ? '  ·  🎴 T — stół karciany' : '');
+    + (tuMozna.some((g) => g.id === 'stol-karciany') ? '  ·  🎴 T — stół karciany' : '');
   window.__gra.doStolu = !!doKart;
 
   renderer.render(scena, kamera);

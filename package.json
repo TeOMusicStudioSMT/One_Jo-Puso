@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
-    "test": "node --experimental-strip-types src/karty/karty.test.mjs && node --experimental-strip-types src/karty/pakiet.test.mjs && node --experimental-strip-types src/stol/stol.test.mjs && node --experimental-strip-types src/wyspa/plansza.test.mjs && node --experimental-strip-types src/zapis/zapis.test.mjs",
+    "test": "node --experimental-strip-types src/karty/karty.test.mjs && node --experimental-strip-types src/karty/pakiet.test.mjs && node --experimental-strip-types src/stol/stol.test.mjs && node --experimental-strip-types src/wyspa/plansza.test.mjs && node --experimental-strip-types src/zapis/zapis.test.mjs && node --experimental-strip-types src/minigames/registry.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
