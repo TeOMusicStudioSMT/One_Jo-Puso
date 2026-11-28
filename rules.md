@@ -23,12 +23,19 @@ W grze wolno używać **wyłącznie nazw własnych tego projektu** i nazw rodzaj
 - Zakazane: marki, tytuły cudzych gier, imiona cudzych postaci, cytaty, logotypy, czcionki i grafiki
   na licencji, której nie mamy. Także „tylko na próbę" i „tylko w komentarzu".
 - Nasze i wolno ich używać: *One Jo-Puso*, *Jo-Puso*, *Teterhia*, *Rada 7*, *0.00G*, *HArCNe*,
-  *Aether*, *Materiał*, imiona załogi (Bella, Flash Bob, Wiesio, ISTed, Arkadiusz, Oddi, Jadziunia),
-  nazwy kart z paczek Rady.
-- Przejrzane 2026-11-28 — wszystkie nazwy kart w `src/dane/*.json`. Czysto poza **dwiema do
-  rozstrzygnięcia przez Suwerena**: *Mistrz Adamus* i *Kompas Shaumbry*. Oba słowa przyszły ze świata
-  Crimson Circle, a nie z tej gry. Nie zmieniam ich sam — to Twoje imiona w Twojej opowieści — ale
-  zanim gra pójdzie dalej niż na własny dysk, warto wiedzieć, że są pożyczone.
+  *Aether*, *Materiał*, ***Złota Pauza***, imiona załogi (Bella, Flash Bob, Wiesio, ISTed,
+  Arkadiusz, Oddi, Jadziunia), nazwy kart z paczek Rady.
+- **Rozstrzygnięte 2026-11-28 przez Suwerena: *Złota Pauza* ZOSTAJE.** Pytanie wracało przy każdym
+  przeglądzie nazw, bo słowo przyszło z tego samego świata, co przemianowane niżej. Stoi jednak
+  w fundamentach Katedry (`CLAUDE.md`, `SŁOWO_SUWERENA.md`) jako jedna z zasad 0.00G — jest nasze
+  i nie podnosimy tego drugi raz.
+- Przejrzane 2026-11-28 — wszystkie nazwy kart w `src/dane/*.json`. **Czysto.**
+- Przemianowane tego dnia (słowa były pożyczone ze świata Crimson Circle):
+  *Mistrz Adamus* → **Mistrz Pauzy**, *Kompas Shaumbry* → **Kompas Własnego Kursu**,
+  *Alchemia Adamusa* → **Alchemia Przetopu**, *załoga z Shaumbry* → **Załoga Przymierza**.
+- ⚠️ Przemianowanie karty NIE MA PRAWA zepsuć zapisu: stare id i stara nazwa dostają wpis w
+  `PRZEMIANOWANE` (`src/zapis/zapis.ts`) i wchodzą jako nowe. **Ten wpis zostaje na zawsze** —
+  skasowany za rok sprawi, że stary zapis po cichu zgubi kartę.
 - Asset z sieci wchodzi tylko z licencją pozwalającą na użycie komercyjne — i z zapisem **skąd jest**.
 
 ## 3. Każda mini-gra to osobny moduł
