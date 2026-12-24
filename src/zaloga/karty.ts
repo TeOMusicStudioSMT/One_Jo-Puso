@@ -93,7 +93,7 @@ export function utworzPasek(naUzycie: (k: KartaZalogi) => void): PasekZalogi {
       const pusta = document.createElement('div');
       pusta.className = 'karta pusta';
       pusta.title = 'Wolna koja — przyjmij kogoś na pokład z plecaka.';
-      pusta.innerHTML = '<span class="imie">⚓ wolna koja</span><span class="rola">Rada 7 jest do zebrania</span>';
+      pusta.innerHTML = '<span class="imie">Wolna koja</span><span class="rola">Rada 7 czeka na wyspach</span>';
       element.appendChild(pusta);
     }
   }
@@ -111,7 +111,7 @@ export function utworzPasek(naUzycie: (k: KartaZalogi) => void): PasekZalogi {
         const zostalo = Math.max(0, (odnowienia.get(k.id) ?? 0) - dt);
         odnowienia.set(k.id, zostalo);
         const pasek = paski.get(k.id);
-        if (pasek) pasek.style.width = `${Math.round(100 * (1 - zostalo / pelne))}%`;
+        if (pasek) { pasek.style.width = `${Math.round(100 * (1 - zostalo / pelne))}%`; pasek.closest('.karta')?.classList.toggle('odpoczywa', zostalo > 0); }
       }
     },
   };

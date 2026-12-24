@@ -14,6 +14,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { SWIAT } from '../oprawa/wspolne.ts';
 
 export interface Wyspa {
   x: number;
@@ -72,6 +73,7 @@ function rekwizyt(sciezka: string): Promise<THREE.Object3D | null> {
         const rozmiar = pudlo.getSize(new THREE.Vector3());
         // rekwizyty Tetherii mają swoje skale — sprowadzamy każdy do ~1,2 j wysokości
         glb.scene.scale.setScalar(1.2 / Math.max(0.001, rozmiar.y));
+        glb.scene.traverse((o) => { o.castShadow = o.receiveShadow = true; });
         wczytane.set(sciezka, glb.scene);
         gotowe(glb.scene.clone(true));
       },
@@ -81,20 +83,48 @@ function rekwizyt(sciezka: string): Promise<THREE.Object3D | null> {
   });
 }
 
-/** Niska bryła wyspy: stożek rozmyty szumem, żeby żadna nie wyglądała jak druga. */
-function ksztaltWyspy(promien: number, los: () => number): THREE.Mesh {
-  const geo = new THREE.ConeGeometry(promien, promien * 0.55, 12, 3);
-  const poz = geo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < poz.count; i++) {
-    const szum = 0.82 + los() * 0.36;
-    poz.setX(i, poz.getX(i) * szum);
-    poz.setZ(i, poz.getZ(i) * szum);
-    if (poz.getY(i) > 0) poz.setY(i, poz.getY(i) * (0.7 + los() * 0.6));
+/** Teren wyspy: plaża, łąka i skalne wzgórze z jednej funkcji wysokości. Ta sama funkcja stawia rekwizyty NA ziemi, nie w niej. */
+function ksztaltWyspy(promien: number, los: () => number): { mesh: THREE.Mesh; wysokosc: (x: number, z: number) => number; brzeg: (kat: number) => number } {
+  const f = Array.from({ length: 5 }, () => los() * Math.PI * 2), szczyt = 0.3 + los() * 0.34, kx = (los() - 0.5) * 0.5, kz = (los() - 0.5) * 0.5;
+  const brzeg = (a: number) => promien * (0.93 + 0.07 * Math.sin(a * 2 + f[0]) + 0.05 * Math.sin(a * 3 + f[1]) + 0.03 * Math.sin(a * 7 + f[2]));
+  const wysokosc = (x: number, z: number) => {
+    const r = Math.min(1.12, Math.hypot(x, z) / brzeg(Math.atan2(z, x))), plaza = 0.26 * (1 - r ** 3) - 0.34 * Math.max(0, r - 0.92) * 8;
+    const g = Math.max(0, 1 - Math.hypot(x / promien - kx, z / promien - kz) / 0.72), szum = Math.sin(x * 2.1 + f[3]) * Math.cos(z * 1.8 + f[4]) * 0.07;
+    return plaza + promien * szczyt * g * g * (3 - 2 * g) + szum * Math.min(1, (1 - r) * 4);
+  };
+  const R = 18, S = 56, poz: number[] = [], kol: number[] = [], idx: number[] = [], c = new THREE.Color();
+  for (let i = 0; i <= R; i++) for (let k = 0; k <= S; k++) {
+    const a = (k / S) * Math.PI * 2, r = brzeg(a) * 1.12 * (i / R) ** 0.85, x = Math.cos(a) * r, z = Math.sin(a) * r, y = wysokosc(x, z), e = 0.18;
+    const nach = Math.hypot(wysokosc(x + e, z) - y, wysokosc(x, z + e) - y) / e, zm = Math.sin(x * 5.3 + z * 3.1) * 0.5 + 0.5;
+    c.set(0xe2c48e); if (y < 0.03) c.lerp(new THREE.Color(0xa88860), 0.7);
+    c.lerp(new THREE.Color(zm > 0.5 ? 0x5d8f43 : 0x4a7c42), THREE.MathUtils.smoothstep(y, 0.17, 0.3)); c.lerp(new THREE.Color(0x8b7f86), THREE.MathUtils.smoothstep(nach, 0.62, 0.95) * 0.9);
+    poz.push(x, y, z); kol.push(c.r, c.g, c.b);
   }
-  geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x3f6b3a, roughness: 1, flatShading: true }));
-  mesh.position.y = promien * 0.2;
-  return mesh;
+  for (let i = 0; i < R; i++) for (let k = 0; k < S; k++) { const a = i * (S + 1) + k; idx.push(a, a + 1, a + S + 1, a + 1, a + S + 2, a + S + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(poz, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(kol, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); mesh.castShadow = mesh.receiveShadow = true;
+  return { mesh, wysokosc, brzeg };
+}
+
+/** 🏖️ Przybój: turkusowa płycizna i dwie fale piany, które idą do brzegu. */
+function przyboj(promien: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(promien * 1.75, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uCzas: SWIAT.uCzas, uSzum: SWIAT.uSzum, uR: { value: promien } },
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying vec2 vP; uniform sampler2D uSzum; uniform float uCzas, uR; void main(){ float r = length(vP) / uR, n = texture2D(uSzum, vP * .07 + uCzas * .006).r, d = r + (n - .5) * .22; float pl = smoothstep(1.62, .95, d); float f1 = fract(d * 2.6 + uCzas * .11), pi = smoothstep(.80, .97, f1) * smoothstep(1., .985, f1) * smoothstep(1.5, 1.02, d) * smoothstep(.36, .6, n + .06); float br = smoothstep(.10, .0, abs(d - .99)) * (.55 + .45 * n); gl_FragColor = vec4(mix(vec3(.05, .34, .38), vec3(.86, .9, .9), clamp(pi + br, 0., 1.)), max(pl * .62, clamp(pi * .8 + br, 0., .92))); }',
+  }));
+  m.position.y = 0.025; m.renderOrder = 1; m.raycast = () => {}; return m;
+}
+
+const PALMA = (() => {
+  const pien = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(), new THREE.Vector3(0.06, 0.5, 0), new THREE.Vector3(0.26, 1, 0)), 8, 0.035, 6), li = new THREE.PlaneGeometry(0.17, 0.72, 2, 6).translate(0, 0.36, 0), p = li.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 0.72, x = p.getX(i) * Math.sin(Math.min(1, y * 1.05 + 0.08) * Math.PI) ** 0.6; p.setXYZ(i, x, 0.1 * Math.sin(y * 2.2) * 1.6 - y * y * 0.34 - Math.abs(x) * 0.5, y * 0.62); } li.computeVertexNormals();
+  return { pien, li, mp: new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.95 }), ml: new THREE.MeshStandardMaterial({ color: 0x5c9a45, roughness: 0.8, side: THREE.DoubleSide }), skala: new THREE.DodecahedronGeometry(0.2, 0), ms: new THREE.MeshStandardMaterial({ color: 0x8a8296, roughness: 0.95, flatShading: true }) };
+})();
+function palma(los: () => number): THREE.Group {
+  const g = new THREE.Group(), t = new THREE.Mesh(PALMA.pien, PALMA.mp); t.castShadow = true; g.add(t); const n = 7, f = los() * 6;
+  for (let i = 0; i < n; i++) { const l = new THREE.Mesh(PALMA.li, PALMA.ml); l.position.set(0.26, 1, 0); l.rotation.y = f + (i / n) * Math.PI * 2; l.castShadow = true; g.add(l); }
+  g.rotation.y = los() * Math.PI * 2; return g;
 }
 
 export function utworzWyspy(scena: THREE.Scene, bok: number, ile: number, ziarno = 7): Wyspy {
@@ -124,22 +154,24 @@ export function utworzWyspy(scena: THREE.Scene, bok: number, ile: number, ziarno
     const g = new THREE.Group();
     g.position.set(w.x, 0, w.z);
     const los2 = losowanie(w.ziarno);
-    g.add(ksztaltWyspy(w.promien, los2));
-    // obsada: 3–6 rekwizytów Tetherii na brzegu i w środku
-    const ile = 3 + Math.floor(los2() * 4);
+    const teren = ksztaltWyspy(w.promien, los2);
+    g.add(teren.mesh);
+    const woda = przyboj(w.promien); woda.position.set(w.x, 0.025, w.z); grupa.add(woda);   // przybój zostaje na wodzie, gdy wyspa się wynurza
+    const postaw = (o: THREE.Object3D, kat: number, r: number, wDol = 0.02) => { const x = Math.cos(kat) * r, z = Math.sin(kat) * r; o.position.set(x, teren.wysokosc(x, z) - wDol, z); g.add(o); };
+    // obsada: 3–6 rekwizytów Tetherii; Targ stoi na palach przy wodzie, reszta na suchym lądzie
+    const ile = 3 + Math.floor(los2() * 4), kat0 = los2() * Math.PI * 2;
     for (let i = 0; i < ile; i++) {
-      const kat = los2() * Math.PI * 2;
-      const r = w.promien * 0.2 + los2() * w.promien * 0.55;
-      const sciezka = REKWIZYTY[Math.floor(los2() * REKWIZYTY.length)];
-      const skala = 0.7 + los2() * 0.8;
+      const sciezka = REKWIZYTY[Math.floor(los2() * REKWIZYTY.length)], targ = sciezka.includes('targ');
+      const kat = kat0 + (i / ile) * Math.PI * 2 + (los2() - 0.5) * 0.5, r = targ ? teren.brzeg(kat) * 0.96 : w.promien * (0.26 + los2() * 0.4), skala = 0.8 + los2() * 0.6, obrot = targ ? -kat : los2() * Math.PI * 2;
       void rekwizyt(sciezka).then((o) => {
         if (!o) return;
-        o.position.set(Math.cos(kat) * r, w.promien * 0.3, Math.sin(kat) * r);
-        o.rotation.y = los2() * Math.PI * 2;
-        o.scale.multiplyScalar(skala);
-        g.add(o);
+        o.rotation.y = obrot;
+        o.scale.multiplyScalar(targ ? 1.15 : sciezka.includes('trawa') ? skala * 0.55 : skala);
+        postaw(o, kat, r, targ ? 0.15 : 0.02);
       });
     }
+    for (let i = 0, n = 3 + Math.floor(w.promien); i < n; i++) { const p = palma(los2), kat = los2() * Math.PI * 2; p.scale.setScalar(0.75 + los2() * 0.6); postaw(p, kat, teren.brzeg(kat) * (0.68 + los2() * 0.16)); }
+    for (let i = 0; i < 7; i++) { const k = new THREE.Mesh(PALMA.skala, PALMA.ms), kat = los2() * Math.PI * 2; k.scale.set(0.6 + los2() * 1.2, 0.5 + los2() * 0.9, 0.6 + los2()); k.rotation.set(los2() * 3, los2() * 3, 0); k.castShadow = k.receiveShadow = true; postaw(k, kat, teren.brzeg(kat) * (0.84 + los2() * 0.22)); }
     g.position.y = -w.promien;   // wynurzanie zaczyna się pod wodą
     grupa.add(g);
     w.obiekt = g;
@@ -176,7 +208,7 @@ export function utworzWyspy(scena: THREE.Scene, bok: number, ile: number, ziarno
         w.postep = Math.min(1, w.postep + dt / 1.2);
         // łagodne wynurzenie zamiast wyskoku — wyspa ma się wyłonić, nie pojawić
         const t = 1 - (1 - w.postep) * (1 - w.postep);
-        w.w.obiekt!.position.y = -w.w.promien * (1 - t);
+        w.w.obiekt!.position.y = -w.w.promien * (1 - t);   // brzeg pieni się od pierwszej chwili
         if (w.postep >= 1) wynurzajace.splice(i, 1);
       }
     },

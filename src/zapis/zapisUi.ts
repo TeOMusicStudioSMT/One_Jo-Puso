@@ -6,6 +6,8 @@
  *
  * ⚠️ „OD NOWA" PYTA DRUGI RAZ. Jeden klik obok kasowałby godziny żeglugi bez odwrotu.
  */
+import { bezEmoji } from '../ui/ikony.ts';
+
 export interface PasekZapisu {
   element: HTMLDivElement;
   /** Zapisano — pokazujemy godzinę, bo „zapisano" bez godziny nie mówi nic. */
@@ -26,7 +28,7 @@ export function utworzPasekZapisu(odNowa: () => void): PasekZapisu {
   const przycisk = document.createElement('button');
   przycisk.type = 'button';
   przycisk.className = 'odnowa';
-  przycisk.textContent = '🗑️ Od nowa';
+  przycisk.textContent = 'Od nowa';
   element.append(tekst, przycisk);
   document.body.appendChild(element);
 
@@ -41,12 +43,12 @@ export function utworzPasekZapisu(odNowa: () => void): PasekZapisu {
     // ⚠️ Drugi klik musi paść świadomie, ale nie zostaje „uzbrojony" na zawsze: po 5 s wraca do siebie.
     if (!pyta || Date.now() - pyta > 5000) {
       pyta = Date.now();
-      przycisk.textContent = '🗑️ Na pewno? Stracisz wszystko';
+      przycisk.textContent = 'Na pewno? Stracisz wszystko';
       przycisk.classList.add('pyta');
       setTimeout(() => {
         if (!pyta || Date.now() - pyta < 5000) return;
         pyta = 0;
-        przycisk.textContent = '🗑️ Od nowa';
+        przycisk.textContent = 'Od nowa';
         przycisk.classList.remove('pyta');
       }, 5200);
       return;
@@ -60,16 +62,17 @@ export function utworzPasekZapisu(odNowa: () => void): PasekZapisu {
     zapisano(kiedy) {
       if (Date.now() < powitanieDo) return;
       tekst.className = 'stan';
-      tekst.textContent = `💾 zapisano ${CZAS(kiedy)}`;
+      tekst.textContent = `Zapisano o ${CZAS(kiedy)}`;
     },
     bledny(powod) {
       tekst.className = 'stan zle';
-      tekst.textContent = `⚠️ zapis się nie udał: ${powod}`;
+      tekst.textContent = `Zapis się nie udał: ${powod}`;
     },
     powitanie(t) {
       powitanieDo = Date.now() + 10000;
       tekst.className = 'stan';
-      tekst.textContent = t;
+      const c = bezEmoji(t);
+      tekst.textContent = c.charAt(0).toUpperCase() + c.slice(1);
     },
   };
 }

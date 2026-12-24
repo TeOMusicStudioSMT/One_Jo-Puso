@@ -30,23 +30,30 @@ import { type OpcjeStatku } from './statek/statek.ts';
 import pakietStartowy from './dane/karty-start.json';
 import { zapisz, wczytaj, skasuj, doBase64, zBase64, WERSJA, type Zapis, type SwiatZapisu } from './zapis/zapis.ts';
 import { utworzPasekZapisu } from './zapis/zapisUi.ts';
+import './oprawa/styl.css';
+import { utworzNiebo } from './oprawa/niebo.ts';
+import { utworzKamere } from './oprawa/kamera.ts';
+import { utworzSalwy } from './oprawa/salwa.ts';
+import { SWIAT as OPRAWA } from './oprawa/wspolne.ts';
+import { utworzPulpit } from './ui/hud.ts';
+import { utworzEkranStartu } from './start/ekran.ts';
 
 const kontener = document.getElementById('gra')!;
 const hud = document.getElementById('hud')!;
 
 const scena = new THREE.Scene();
-scena.background = new THREE.Color(0x05070d);
-scena.fog = new THREE.Fog(0x05070d, 40, 120);
-
-const kamera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 400);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const kamera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 400);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// ⚠️ Powyżej 1.5 obraz jest nie do odróżnienia, a karta liczy prawie dwa razy więcej pikseli.
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 kontener.appendChild(renderer.domElement);
 
-scena.add(new THREE.HemisphereLight(0x9ec8ff, 0x0a1a2a, 1.0));
-const ksiezyc = new THREE.DirectionalLight(0xdfe9ff, 0.8);
-ksiezyc.position.set(-20, 30, 10);
-scena.add(ksiezyc);
+// 🌅 Oprawa: niebo ze światłem, trzy ujęcia kamery i salwy świateł. Nic z tego nie rozstrzyga zasad.
+const niebo = utworzNiebo(renderer, scena);
+const rezyser = utworzKamere(kamera, renderer.domElement);
+const salwy = utworzSalwy(scena);
+const pulpit = utworzPulpit(hud);
 
 const morze = utworzMorze(scena);
 // 🗺️ Bok siatki w kafelkach. Zmierzone: przy 80 statek wypływał poza planszę w kilkanaście sekund
@@ -194,7 +201,9 @@ if (odrzuconeObce.length) console.warn('🃏 karty obcych odrzucone:', odrzucone
 // ale w ręce bota byłaby napisem, więc gra mówi o tym wprost.
 const jednostronne = jednostronneEfekty(pulaObcych);
 if (jednostronne.length) console.warn('🏴 karty obcych z efektem, którego bot nie wykona:', jednostronne.join(', '));
-const oknoStolu = utworzOknoStolu();
+// 🎥 Przy stole kamera schodzi do wody i pokazuje OBIE łodzie; po stole wraca nad planszę.
+let rywalStolu: string | null = null;
+const oknoStolu = utworzOknoStolu(() => { rywalStolu = null; document.body.classList.remove('przy-stole'); rezyser.przejdz('rejs', 1.8); });
 // ⚠️ Z JEDNĄ ZAŁOGĄ GRA SIĘ RAZ. Bez tego gracz zawracałby do tej samej łodzi po kolejną kartę
 // — stół przestałby być spotkaniem, a stałby się automatem do monet.
 const ograne = new Set<string>();
@@ -277,6 +286,12 @@ function otworzStol(): string {
   if (!stol.stan().rekaPrzeciwnika.length) return 'oni nie mają czym grać';
   naStol.silaNastepnej = 0;
   ograne.add(z.id);
+  const ichLodz = obce.lista.find((x) => x.id === z.id)!;
+  rywalStolu = z.id;
+  cel = null;
+  statek.zatrzymaj();
+  document.body.classList.add('przy-stole');
+  rezyser.przejdz('stol', 1.9, ichLodz.pozycja);
   oknoStolu.otworz(stol, nazwa, ({ zwyciezca, stawka }) => {
     if (stawka?.od === 'przeciwnik') talia.dodaj(stawka.karta);
     if (stawka?.od === 'gracz') talia.usun(stawka.karta.id);
@@ -345,7 +360,7 @@ function otworzStol(): string {
     // ✨ Promień Sojuszu · 0.00G: za spotkanie, które skończyło się pokojem, idzie karta Z PULI DNIA —
     // tą samą drogą co paczka, więc dubel trafia na stos do przetopu, a nie znika po cichu.
     if (p.dodatkowaKarta) dajPaczke('Za spotkanie, które skończyło się pokojem.', p.dodatkowaKarta);
-  });
+  }, (wynik) => salwy.pokaz(statek.pozycja(), ichLodz.pozycja, wynik, () => rezyser.wstrzas(wynik === 'przeciwnik' ? 0.9 : 0.45)));
   return `stół z ${nazwa}`;
 }
 
@@ -561,15 +576,6 @@ miniGry.zarejestruj({
   otworz: (m) => { otworzPlansze(m.wyspa as number); return `plansza wyspy ${(m.wyspa as number) + 1}`; },
 });
 
-// 🎥 Kamera 2.5D: wisi nad statkiem i podąża MIĘKKO. Twarde przypięcie do statku
-// zamieniłoby kołysanie żaglowca w kołysanie całego świata.
-// Wyżej i dalej niż „za plecami bohatera": to ma być plansza oglądana z góry, a nie gra akcji.
-// Zmierzone na ekranie: przy (0,14,10) statek zasłaniał pół widoku i kafelków prawie nie było widać.
-const ODSUNIECIE = new THREE.Vector3(0, 22, 15);
-const PATRZ_LERP = 0.08;
-const celKamery = new THREE.Vector3();
-const patrzenie = new THREE.Vector3();
-
 const klawisze: Record<string, boolean> = {};
 let cel: THREE.Vector3 | null = null;
 
@@ -589,7 +595,7 @@ addEventListener('resize', () => {
 const raycaster = new THREE.Raycaster();
 const mysz = new THREE.Vector2();
 renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || ekran.widoczny() || rywalStolu) return;
   mysz.x = (e.clientX / innerWidth) * 2 - 1;
   mysz.y = -(e.clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(mysz, kamera);
@@ -671,6 +677,8 @@ if (import.meta.env.DEV) {
   };
 }
 
+if (import.meta.env.DEV) (window as unknown as { __scena: unknown }).__scena = { scena, kamera, renderer, talia };
+
 let odslonietychBylo = 0;
 let rozbrojonychBylo = 0;
 
@@ -716,13 +724,14 @@ function zbierzZapis(): Zapis {
   };
 }
 
-const pasekZapisu = utworzPasekZapisu(() => {
+function odNowa() {
   // 🗑️ Od nowa: kasujemy zapis i PRZEŁADOWUJEMY stronę. Składanie świata od zera w locie
   // znaczyłoby drugą ścieżkę startu gry — a druga ścieżka startu to drugi zestaw błędów.
   skasuj(magazyn);
   wolnoZapisywac = false;
   location.reload();
-});
+}
+const pasekZapisu = utworzPasekZapisu(odNowa);
 let wolnoZapisywac = true;
 let ostatniTekst = '';
 
@@ -797,11 +806,33 @@ setInterval(zapiszTeraz, 3000);
 addEventListener('pagehide', zapiszTeraz);
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') zapiszTeraz(); });
 
+// 🌅 Ekran startowy to ten sam świat, tylko kamera stoi przy wodzie. Zapis jest już wczytany, więc statek czeka tam, gdzie stanął.
+const ekran = utworzEkranStartu({
+  zapis: 'zapis' in wczytany ? { kiedy: new Date(wczytany.zapis.zapisano).toLocaleString('pl-PL', { dateStyle: 'long', timeStyle: 'short' }), wyspy: odslonietychBylo, wysp: wyspy.lista.length, dublony: wczytany.zapis.dublony } : null,
+  naStart: () => rezyser.przejdz('rejs', 3),
+  odNowa,
+});
+const BEZ_STERU: Record<string, boolean> = {};
+
 let ostatni = performance.now();
 // 🧪 Krok „na rękę" (tylko DEV): przeglądarka dławi `requestAnimationFrame` w schowanym oknie — próba
 // „dopłyń do wyspy" stała w miejscu, bo zegar gry nie szedł. Z tym można przeliczyć świat bez okna.
 let bezRaf = false;
+let klatka = 0;
+// 🐢 Gdy karta nie nadąża (np. liczy film w tle), obraz schodzi o stopień z ostrości, zamiast szarpać. Tylko w dół i tylko trzy stopnie.
+const OSTROSCI = [Math.min(devicePixelRatio, 1.5), Math.min(devicePixelRatio, 1), 0.75];
+let ostrosc = 0;
+let wolnych = 0;
+function pilnujPlynnosci(ms: number) {
+  if (ms > 250 || bezRaf || ostrosc >= OSTROSCI.length - 1) return;   // > 250 ms = karta była w tle, to nie jest powolność
+  wolnych = Math.max(0, wolnych + (ms > 27 ? 1 : -2));
+  if (wolnych < 90) return;
+  wolnych = 0;
+  ostrosc += 1;
+  renderer.setPixelRatio(OSTROSCI[ostrosc]);
+}
 function petla(teraz: number) {
+  pilnujPlynnosci(teraz - ostatni);
   const dt = Math.min((teraz - ostatni) / 1000, 0.05);
   ostatni = teraz;
 
@@ -809,7 +840,9 @@ function petla(teraz: number) {
   const dtSwiata = window.__gra.czas < zlotaPauzaDo ? dt * 0.5 : dt;
   morze.krok(dtSwiata);
   // 💛 Kurs Serca Kapitana: przez 8 s statek trzyma kurs, choćby ręka zwolniła ster.
-  statek.krok(dt, window.__gra.czas < kursSercaDo ? { ...klawisze, w: true } : klawisze, cel);
+  // 🎴 Przy stole ster stoi: ręce są zajęte kartami, a łódź ma zostać w kadrze.
+  const ster = rywalStolu ? BEZ_STERU : klawisze;
+  statek.krok(dt, window.__gra.czas < kursSercaDo && !rywalStolu ? { ...ster, w: true } : ster, cel);
   // ⚓ Kraniec mapy: statek nie wypływa poza kafelki — inaczej gra pokazuje puste morze bez mgły.
   const poz = statek.pozycja();
   poz.x = Math.max(-KRANIEC, Math.min(KRANIEC, poz.x));
@@ -822,7 +855,7 @@ function petla(teraz: number) {
   wyspy.odsloń((wx, wz) => !!siatka.kafelek(wx, wz)?.odkryty);
   wyspy.krok(dtSwiata);
   zaloga.krok(dt);
-  obce.krok(dtSwiata, statek.pozycja());
+  obce.krok(dtSwiata, statek.pozycja(), rywalStolu);
   owoc.krok(dt);
   // 🪨 Brzegi i burty: ląd i cudzy kadłub zatrzymują statek, zamiast go przepuszczać.
   const kadlub = statek.pozycja();
@@ -835,7 +868,7 @@ function petla(teraz: number) {
     if (d >= brzeg || d === 0) continue;
     // ⚓ Dotknąłeś brzegu — schodzisz na wyspę i otwiera się jej plansza. Raz na przybicie:
     // dopóki nie odbijesz na morze, ta wyspa już nie pyta drugi raz.
-    if (!naLadzie.has(nr)) {
+    if (!naLadzie.has(nr) && !ekran.widoczny()) {
       naLadzie.add(nr);
       // 🔌 Wyspa odpala SWOJĄ mini-grę przez gniazdo. Dziś każda ma tę samą planszę; jutro
       // wyspa z portem dostanie połów, a nikt nie będzie przepisywał tej pętli.
@@ -881,10 +914,12 @@ function petla(teraz: number) {
   if (cel && statek.pozycja().distanceTo(cel) < 1) cel = null;
 
   const p = statek.pozycja();
-  celKamery.copy(p).add(ODSUNIECIE);
-  kamera.position.lerp(celKamery, PATRZ_LERP);
-  patrzenie.lerp(p, PATRZ_LERP);
-  kamera.lookAt(patrzenie);
+  OPRAWA.uStatek.value.copy(p);
+  niebo.krok(p);
+  salwy.krok(dt);
+  // 🎬 Na ekranie startowym żadna obca łódź nie przepływa przez sam obiektyw.
+  for (const z of obce.lista) z.obiekt.visible = !ekran.widoczny() || z.pozycja.distanceTo(kamera.position) > 8;
+  rezyser.krok(dt, p, rywalStolu ? obce.lista.find((z) => z.id === rywalStolu)?.pozycja ?? null : null);
 
   const v = statek.predkosc();
   window.__gra.pozycja = { x: p.x, z: p.z };
@@ -909,31 +944,29 @@ function petla(teraz: number) {
   // 🔌 Podpowiedź w HUD-zie idzie z gniazda: dopisana mini-gra pokaże się sama.
   const tuMozna = miniGry.dla(gdzieJestem());
   const doKart = zalogaDoStolu();
-  hud.textContent = `Prędkość: ${v.toFixed(1)}/${statek.maks().toFixed(1)}  ·  Odkryte: ${window.__gra.odkryte}  ·  🏝️ ${window.__gra.wyspy}/24  ·  🏴 ${window.__gra.rozbrojone}/6`
-    + (cel ? '  ·  🎯 kurs' : '')
-    + `  ·  💰 ${window.__gra.dublony}`
-    + `  ·  ⚪ ${window.__gra.swiatlo}`
-    + (window.__gra.uszkodzone ? `  ·  ⚡ ${window.__gra.uszkodzone} połamane` : '')
-    + (fragmentyMapy ? `  ·  🗺️ ${fragmentyMapy}/${FRAGMENTOW_MAPY}` : '')
-    + (tunele ? `  ·  🌀 ${tunele} — Q tunel` : '')
-    + (tuMozna.some((g) => g.id === 'stol-karciany') ? '  ·  🎴 T — stół karciany' : '');
+  pulpit.rysuj({
+    predkosc: v, maks: statek.maks(), wyspy: window.__gra.wyspy, wysp: wyspy.lista.length, cisi: window.__gra.rozbrojone, zalog: obce.lista.length,
+    dublony: window.__gra.dublony, swiatlo: window.__gra.swiatlo, zlamane: window.__gra.uszkodzone, mapa: fragmentyMapy, mapy: FRAGMENTOW_MAPY, tunele,
+    stol: tuMozna.some((g) => g.id === 'stol-karciany'), owocZa: owoc.doOdnowienia(), owocCaly: daneZalogi.owoc?.odnowienie_s ?? 45, kurs: !!cel,
+  });
   window.__gra.doStolu = !!doKart;
 
-  renderer.render(scena, kamera);
-  if (!bezRaf) requestAnimationFrame(petla);
+  if (!bezRaf) renderer.render(scena, kamera);
+  if (!bezRaf) klatka = requestAnimationFrame(petla);
 }
-requestAnimationFrame(petla);
+klatka = requestAnimationFrame(petla);
 
 if (import.meta.env.DEV) {
   (window as unknown as { __tik: (sekundy: number) => number }).__tik = (sekundy) => {
     bezRaf = true;
+    cancelAnimationFrame(klatka);   // inaczej każde wywołanie dokładało drugi, trzeci… łańcuch klatek
     const krokow = Math.max(1, Math.round(sekundy * 60));
     for (let i = 0; i < krokow; i++) petla(ostatni + 1000 / 60);
     bezRaf = false;
     // ⚠️ Trzeba ZNOWU zapalić łańcuch klatek: ostatni krok „na rękę" niczego nie zaplanował, więc bez
     // tej linii gra stawała na zawsze po pierwszym teście — obraz zostawał, a świat już nie szedł.
     ostatni = performance.now();
-    requestAnimationFrame(petla);
+    klatka = requestAnimationFrame(petla);
     return window.__gra.czas;
   };
 }

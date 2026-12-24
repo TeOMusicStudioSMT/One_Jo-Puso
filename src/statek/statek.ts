@@ -15,6 +15,9 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { poswiata, SWIAT } from '../oprawa/wspolne.ts';
+import { zbudujLodz, type Lodz } from './lodz.ts';
+import { utworzKilwater } from './kilwater.ts';
 
 const PRZYSPIESZENIE = 1.8;      // j/s² — jak szybko żagiel łapie wiatr
 const OPOR = 0.6;                // j/s² — ile wody zabiera prędkości, gdy nikt nie napiera
@@ -58,7 +61,8 @@ export function utworzStatek(
   grupa.add(kadlubGrupa);
   scena.add(grupa);
 
-  let latarnia: THREE.Mesh | null = null;
+  let latarnia: THREE.Mesh | null = null, lodz: Lodz | null = null, dl = 1.8;
+  const kilwater = utworzKilwater(scena); let droga = 0, skret = 0, bylKat = 0;
   let wczytanie = 0;   // numer bieżącej budowy — bryła, która doszła po wymianie karty, nie wskakuje na nowy kadłub
 
   function zbuduj(o: OpcjeStatku) {
@@ -68,59 +72,42 @@ export function utworzStatek(
     kadlubGrupa.clear();
     latarnia = null;
 
-    const kadlub = new THREE.Mesh(
-      new THREE.BoxGeometry(1.6 * s, 0.5 * s, dlugosc),
-      new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.8 }),
-    );
-    kadlub.position.y = 0.25 * s;
-    kadlubGrupa.add(kadlub);
-
-    const maszt = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12 * s, 2.2 * s, 0.12 * s),
-      new THREE.MeshStandardMaterial({ color: 0x3f2d1c, roughness: 0.9 }),
-    );
-    maszt.position.y = 1.6 * s;
-    kadlubGrupa.add(maszt);
-
-    const zagiel = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.2 * s, 1.4 * s),
-      new THREE.MeshStandardMaterial({ color: 0xf3e8d2, roughness: 1, side: THREE.DoubleSide }),
-    );
-    zagiel.position.set(0, 1.9 * s, 0.1 * s);
-    kadlubGrupa.add(zagiel);
-
+    lodz = zbudujLodz({ dlugosc, latarnia: o.latarnia });
+    kadlubGrupa.add(lodz.g);
+    dl = dlugosc;
     // 🔦 Latarnia to ZNAK, nie ozdoba: ma ją statek Rady 7, a nie łódź, którą gracz wypływa pierwszego ranka.
+    SWIAT.uLampa.value = o.latarnia ? 1 : 0.35;
     if (o.latarnia) {
-      const lampa = new THREE.Mesh(
-        new THREE.SphereGeometry(0.16 * s, 12, 12),
-        new THREE.MeshStandardMaterial({ color: 0xffe9b0, emissive: 0xffc24d, emissiveIntensity: 1.4 }),
-      );
-      lampa.position.y = 2.8 * s;
-      kadlubGrupa.add(lampa);
-      const swiatlo = new THREE.PointLight(0xffc24d, 2.2, 18, 2);
-      swiatlo.position.y = 2.8 * s;
+      latarnia = lodz.lampa;
+      const swiatlo = new THREE.PointLight(0xffb35c, 9, 15, 1.7);
+      swiatlo.position.set(0, 2.3 * s + 0.5, 0);
       kadlubGrupa.add(swiatlo);
-      latarnia = lampa;
     }
 
-    // 🗿 Prawdziwa bryła z Katedry (FLUX → TRELLIS). Klocki z Box/Plane ZOSTAJĄ jako zapas:
+    // 🗿 Prawdziwa bryła z Katedry (FLUX → TRELLIS → Meshy). Łódź z desek ZOSTAJE jako zapas:
     // gdy pliku nie ma albo się nie wczyta, gra dalej pływa czymś widocznym, zamiast pokazać puste morze.
     if (!o.bryla) return;
-    const klocki = [kadlub, maszt, zagiel];
+    const zapas = lodz.g;
     new GLTFLoader().load(
       `assety/${o.bryla}`,
       (glb) => {
         if (moja !== wczytanie) return;   // w międzyczasie gracz wymienił kartę statku
         const bryla = glb.scene;
+        // ⚠️ Bryły z Meshy leżą WZDŁUŻ X i pływały bokiem. Dłuższy bok ustawiamy w osi statku (dziób w -Z).
+        const przed = new THREE.Box3().setFromObject(bryla).getSize(new THREE.Vector3());
+        if (przed.x > przed.z * 1.2) bryla.rotation.y = o.bryla === 'zniwiarz-ciszy.glb' ? Math.PI / 2 : -Math.PI / 2;
+        bryla.updateMatrixWorld(true);
+        bryla.traverse((x) => { x.castShadow = x.receiveShadow = true; });
         // bryła z TRELLIS ma własną skalę i środek — sprowadzamy ją do długości kadłuba
         const pudlo = new THREE.Box3().setFromObject(bryla);
         const rozmiar = pudlo.getSize(new THREE.Vector3());
         const skalaBryly = dlugosc / Math.max(rozmiar.x, rozmiar.y, rozmiar.z);
         bryla.scale.setScalar(skalaBryly);
         const srodek = pudlo.getCenter(new THREE.Vector3()).multiplyScalar(skalaBryly);
-        bryla.position.set(-srodek.x, -pudlo.min.y * skalaBryly, -srodek.z);
+        bryla.position.set(-srodek.x, -(pudlo.min.y + rozmiar.y * 0.07) * skalaBryly, -srodek.z);   // zanurzenie: kadłub siedzi w wodzie, nie na niej
+        if (o.latarnia) { const b = poswiata(0xffa040, dlugosc * 0.5, 0.7); b.position.y = rozmiar.y * skalaBryly * 0.86; kadlubGrupa.add(b); }
         kadlubGrupa.add(bryla);
-        for (const k of klocki) k.visible = false;
+        zapas.visible = false;
       },
       undefined,
       () => { /* bryły nie ma — zostają klocki; nie udajemy, że statek się wczytał */ },
@@ -201,11 +188,19 @@ export function utworzStatek(
       grupa.position.x -= Math.sin(grupa.rotation.y) * predkosc * dt;
       grupa.position.z -= Math.cos(grupa.rotation.y) * predkosc * dt;
 
-      // kołysanie rośnie z prędkością — stojący statek stoi spokojnie
+      // kołysanie: długa fala zawsze, krótka z prędkością; w skręcie kadłub kładzie się na burtę, w pędzie unosi dziób
       const si = Math.min(1, Math.abs(predkosc) / m);
-      grupa.rotation.z = Math.sin(czas * 2.1) * 0.05 * (0.3 + si);
-      grupa.position.y = Math.sin(czas * 1.4) * 0.04 * (0.3 + si);
-      if (latarnia) (latarnia.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.2 + 0.3 * Math.sin(czas * 3);
+      skret += (roznicaKata(grupa.rotation.y, bylKat) / Math.max(dt, 0.001) - skret) * Math.min(1, dt * 4); bylKat = grupa.rotation.y;
+      kadlubGrupa.rotation.z = Math.sin(czas * 1.25) * 0.045 + Math.sin(czas * 2.7) * 0.02 * si + skret * 0.13 * si;
+      kadlubGrupa.rotation.x = Math.sin(czas * 0.95 + 1) * 0.03 + si * 0.035 + Math.sin(czas * 3.1) * 0.014 * si;
+      kadlubGrupa.position.y = Math.sin(czas * 1.1) * 0.05 - 0.02;
+      lodz?.krok(czas, 0.35 + 0.65 * si);
+      droga += Math.abs(predkosc) * dt;
+      if (droga > 0.26) {
+        droga = 0; const c = Math.cos(grupa.rotation.y), sn = Math.sin(grupa.rotation.y), w = (bok: number, tyl: number, r: number, z: number) => kilwater.dodaj(grupa.position.x + bok * c + tyl * sn, grupa.position.z - bok * sn + tyl * c, r, z);
+        w((Math.random() - 0.5) * 0.2 * dl, dl * 0.52, dl * 0.34, 3.2); w(dl * 0.2, dl * 0.1, dl * 0.2 * si, 2); w(-dl * 0.2, dl * 0.1, dl * 0.2 * si, 2);
+      }
+      if (latarnia) (latarnia.material as THREE.MeshStandardMaterial).emissiveIntensity = 2.1 + 0.4 * Math.sin(czas * 3);
     },
   };
 }

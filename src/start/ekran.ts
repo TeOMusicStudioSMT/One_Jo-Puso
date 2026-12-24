@@ -1,0 +1,26 @@
+/**
+ * 🌅 Ekran startowy: Twój statek kołysze się na świcie, a obok stoi menu. To nie jest osobna scena — to ten sam świat,
+ * tylko kamera zeszła do wody. „Wypływam” unosi ją nad planszę. ⚠️ Klawisz steru też zaczyna grę: kto zna drogę, nie musi klikać.
+ */
+export interface EkranStartu { widoczny(): boolean; wyplyn(): void }
+
+export function utworzEkranStartu(o: { zapis: { kiedy: string; wyspy: number; wysp: number; dublony: number } | null; naStart: () => void; odNowa: () => void }): EkranStartu {
+  const e = document.createElement('main'); e.id = 'start'; document.body.classList.add('na-starcie'); document.body.appendChild(e); let widac = true;
+  const el = (t: string, k = '', x = '') => { const n = document.createElement(t); if (k) n.className = k; n.textContent = x; return n; };
+  function wyplyn() { if (!widac) return; widac = false; removeEventListener('keydown', klawisz, true); e.classList.add('znika'); document.body.classList.remove('na-starcie'); setTimeout(() => e.remove(), 900); o.naStart(); }
+  const klawisz = (ev: KeyboardEvent) => { const k = ev.key.toLowerCase(); if ((ev.target as HTMLElement).tagName === 'BUTTON' && k === 'enter') return; if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'enter'].includes(k)) wyplyn(); else if (['f', 't', 'q'].includes(k)) ev.stopImmediatePropagation(); };
+  addEventListener('keydown', klawisz, true);
+
+  function menu() {
+    const m = document.createElement('nav'), b = (t: string, f: () => void, k = '') => { const x = el('button', k, t) as HTMLButtonElement; x.type = 'button'; x.onclick = f; m.appendChild(x); return x; };
+    const g = b(o.zapis ? 'Płynę dalej' : 'Wypływam', wyplyn, 'glowny'); b('Jak się w to gra', jakGrac);
+    if (o.zapis) { let pewny = false; const n = b('Zacznij od nowa', () => { if (!pewny) { pewny = true; n.textContent = 'Na pewno? Stracisz całą wyprawę'; n.classList.add('pewny'); setTimeout(() => { pewny = false; n.textContent = 'Zacznij od nowa'; n.classList.remove('pewny'); }, 5000); return; } o.odNowa(); }); }
+    e.replaceChildren(el('h1', '', 'One Jo-Puso'), el('p', 'podtytul', 'Piraci Latarni'), el('p', 'opis', 'Archipelag śpi pod mgłą. Płyń z latarnią, zbierz Radę 7 i zamień każde starcie w ciszę.'), m);
+    if (o.zapis) e.appendChild(el('p', 'zapis-startu', `Ostatnia wyprawa: ${o.zapis.kiedy}. Wyspy ${o.zapis.wyspy} z ${o.zapis.wysp}, dublony ${o.zapis.dublony}.`)); setTimeout(() => g.focus({ preventScroll: true }), 60);
+  }
+  function jakGrac() {
+    const l = document.createElement('dl'); for (const [a, c] of [['Żegluga', 'Kliknij morze, a statek tam popłynie. Ster ręczny: W, A, S, D albo strzałki. Kółkiem przybliżasz.'], ['Mgła i wyspy', 'Dopłyń do brzegu, żeby zejść na ląd i rzucić kośćmi. Za każdą nową wyspę dostajesz paczkę kart.'], ['Obce załogi', 'Owoc (F) sprawia, że starcie przestaje być starciem, a zostaje po nim Światło. Do stołu (T) siadacie do kart.'], ['Karty', 'Karta na pokładzie działa na morzu. Karta w plecaku czeka na stół albo na Targ.']]) l.append(el('dt', '', a), el('dd', '', c));
+    const w = el('button', 'glowny', 'Rozumiem') as HTMLButtonElement; w.type = 'button'; w.onclick = menu; e.replaceChildren(el('h2', '', 'Jak się w to gra'), l, w); w.focus();
+  }
+  menu(); return { widoczny: () => widac, wyplyn };
+}

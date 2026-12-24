@@ -1,122 +1,52 @@
 /**
- * 🃏 Karta kolekcjonerska One Jo-Puso — ramka, rzadkość, żywioł, siła, miejsce na ilustrację.
+ * 🃏 Karta kolekcjonerska One Jo-Puso — ilustracja, medalion siły, żywioł, kamienie rzadkości.
  *
- * ⚠️ STYL JEDZIE Z KOMPONENTEM, nie z `index.html`. Karta ma być przenośna w całości: wrzucasz
+ * ⚠️ STYL JEDZIE Z KOMPONENTEM, nie z arkusza gry. Karta ma być przenośna w całości: wrzucasz
  * `CardComponent.ts` do nowej mini-gry i wygląda tak samo, bez doklejania reguł gdzie indziej.
+ * Rozmiar ustawia JEDNA zmienna `--jp-w` (szerokość); reszta liczy się z niej.
  *
  * ⚠️ Prefiks `jp-` na każdej klasie. Bez niego `.karta` zderzyłaby się z klasami paneli gry.
  */
-
 .jp-karta {
-  --jp-ramka: rgba(255, 255, 255, 0.18);
-  --jp-poswiata: transparent;
-  --jp-tlo: linear-gradient(170deg, rgba(26, 36, 54, 0.98), rgba(12, 18, 30, 0.98));
-  --jp-napis: #e6ecff;
-
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 104px;
-  padding: 7px 7px 8px;
-  border-radius: 11px;
-  font: inherit;
-  color: var(--jp-napis);
-  text-align: left;
-  background: var(--jp-tlo);
-  border: 1.5px solid var(--jp-ramka);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.3) inset, var(--jp-poswiata);
-  overflow: hidden;
+  --jp-w: 150px; --jp-metal: #9aa2b8; --jp-metal2: #59617a; --jp-poswiata: 0 0 0 transparent; --jp-barwa: #35507a; --jp-barwa2: #141b33;
+  position: relative; flex: none; display: flex; flex-direction: column; box-sizing: border-box; width: var(--jp-w); height: calc(var(--jp-w) * 1.48); padding: calc(var(--jp-w) * .045);
+  border: 0; border-radius: calc(var(--jp-w) * .06); font: 500 calc(var(--jp-w) * .088)/1.22 'Alegreya Sans', 'Segoe UI', sans-serif; color: #efe2c6; text-align: left;
+  background: linear-gradient(155deg, var(--jp-metal), var(--jp-metal2) 45%, var(--jp-metal)); box-shadow: 0 calc(var(--jp-w) * .05) calc(var(--jp-w) * .16) #04071699, inset 0 0 0 1px #0a0e1b, var(--jp-poswiata);
 }
+button.jp-karta { cursor: pointer; } button.jp-karta:focus-visible { outline: 3px solid #ffd884; outline-offset: 3px; }
 
-/* klikalna karta jest przyciskiem — i ma się tak zachowywać także dla klawiatury */
-button.jp-karta { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
-button.jp-karta:hover,
-button.jp-karta:focus-visible { transform: translateY(-4px); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), var(--jp-poswiata); }
-button.jp-karta:focus-visible { outline: 2px solid #ffc24d; outline-offset: 2px; }
+/* 💠 Cztery rzadkości — oprawa mówi, co trzymasz, zanim przeczytasz nazwę */
+.jp-karta--szlachetna { --jp-metal: #f0cd84; --jp-metal2: #94682a; }
+.jp-karta--neonowa { --jp-metal: #9ff0ff; --jp-metal2: #2f7fa8; --jp-poswiata: 0 0 calc(var(--jp-w) * .14) #58cfff66; }
+.jp-karta--suwerenna { --jp-metal: #ffe3a0; --jp-metal2: #8f6ad8; --jp-poswiata: 0 0 calc(var(--jp-w) * .2) #b794ff77; }
+.jp-karta--woda { --jp-barwa: #2b7196; --jp-barwa2: #0f2440; } .jp-karta--ogien { --jp-barwa: #a8502f; --jp-barwa2: #33131f; } .jp-karta--powietrze { --jp-barwa: #6f8bb4; --jp-barwa2: #232c50; } .jp-karta--ziemia { --jp-barwa: #6d7c3f; --jp-barwa2: #232a1c; } .jp-karta--cisza { --jp-barwa: #6a54b0; --jp-barwa2: #1d1640; }
 
-/* 🏷️ Cztery rzadkości — ramka ma mówić, co trzymasz, zanim przeczytasz nazwę. */
-.jp-karta--zwykla { --jp-ramka: rgba(200, 212, 234, 0.35); }
-.jp-karta--szlachetna {
-  --jp-ramka: rgba(255, 194, 77, 0.8);
-  --jp-poswiata: 0 0 14px rgba(255, 194, 77, 0.18);
-  --jp-tlo: linear-gradient(170deg, rgba(48, 38, 18, 0.98), rgba(16, 14, 10, 0.98));
-}
-.jp-karta--neonowa {
-  --jp-ramka: rgba(126, 224, 255, 0.9);
-  --jp-poswiata: 0 0 18px rgba(126, 224, 255, 0.35);
-  --jp-tlo: linear-gradient(170deg, rgba(10, 44, 56, 0.98), rgba(8, 18, 28, 0.98));
-  animation: jp-puls 2.6s ease-in-out infinite;
-}
-.jp-karta--suwerenna {
-  --jp-ramka: rgba(255, 215, 140, 0.95);
-  --jp-poswiata: 0 0 22px rgba(168, 156, 255, 0.4);
-  --jp-tlo: linear-gradient(150deg, rgba(58, 40, 14, 0.98), rgba(30, 22, 64, 0.98) 55%, rgba(14, 12, 32, 0.98));
-}
-/* 0.00G: holografia przesuwa się po karcie — jeden pas światła, nie dyskoteka */
-.jp-karta--suwerenna::after {
-  content: '';
-  position: absolute;
-  inset: -40% -120%;
-  background: linear-gradient(72deg, transparent 42%, rgba(255, 255, 255, 0.22) 50%, transparent 58%);
-  animation: jp-holo 5.5s linear infinite;
-  pointer-events: none;
-}
+.jp-karta__obraz { position: relative; display: grid; place-items: center; flex: none; height: 41%; overflow: hidden; border-radius: calc(var(--jp-w) * .035) calc(var(--jp-w) * .035) 0 0; color: #fff1d0; background: radial-gradient(ellipse at 50% 30%, var(--jp-barwa), var(--jp-barwa2) 82%); box-shadow: inset 0 0 0 1px #0a0e1b66; }
+.jp-karta__obraz.portret { background: radial-gradient(ellipse at 50% 25%, #f7e6c0, #cda873 75%, #8a6640); }
+.jp-karta__obraz img { position: absolute; left: 50%; top: 2%; width: 190%; max-width: none; transform: translateX(-50%); mix-blend-mode: multiply; }
+.jp-karta__znak { display: grid; opacity: .92; filter: drop-shadow(0 2px 6px #0006); } .jp-karta__znak svg { width: calc(var(--jp-w) * .47); }
+.jp-karta__sila { position: absolute; left: calc(var(--jp-w) * -.035); top: calc(var(--jp-w) * -.035); display: grid; place-items: center; width: calc(var(--jp-w) * .285); height: calc(var(--jp-w) * .285); border-radius: 50%; font: 700 calc(var(--jp-w) * .2)/1 'Alegreya', Georgia, serif; color: #14192b; background: radial-gradient(circle at 35% 28%, #fff6dc, #e9c67c 62%, #b98436); box-shadow: 0 0 0 calc(var(--jp-w) * .016) #14192b, 0 2px 6px #000a; font-variant-numeric: lining-nums; }
+.jp-karta__sila.wyzej { color: #0d2a14; background: radial-gradient(circle at 35% 28%, #f2ffe4, #9fe08a 60%, #4d9a4a); }
+.jp-karta__zywiol { position: absolute; right: calc(var(--jp-w) * -.02); top: calc(var(--jp-w) * -.02); display: grid; place-items: center; width: calc(var(--jp-w) * .215); height: calc(var(--jp-w) * .215); border-radius: 50%; color: #fff6e0; background: radial-gradient(circle at 35% 28%, var(--jp-barwa), var(--jp-barwa2)); box-shadow: 0 0 0 calc(var(--jp-w) * .014) #14192b, 0 0 0 calc(var(--jp-w) * .026) var(--jp-metal), 0 2px 6px #000a; } .jp-karta__zywiol svg { width: 66%; }
+.jp-karta__nazwa { display: flex; align-items: center; min-height: 2.05em; padding: .15em calc(var(--jp-w) * .055) .2em; font: 700 calc(var(--jp-w) * .102)/1.02 'Alegreya', Georgia, serif; color: #fff3d8; background: linear-gradient(90deg, #232c4c, #18203a); box-shadow: inset 0 1px 0 #ffffff22, 0 1px 0 #0a0e1b; text-wrap: balance; }
+.jp-karta__efekt { flex: 1; min-height: 0; overflow: hidden; padding: calc(var(--jp-w) * .03) calc(var(--jp-w) * .055) 0; line-height: 1.16; color: #ffe2a4; background: #131a2e; } .jp-karta__efekt .tekst { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; text-wrap: pretty; } .jp-karta__efekt.opis { font-style: italic; color: #b9b2a6; } .jp-karta__efekt.opis .tekst { -webkit-line-clamp: 3; }
+.jp-karta__rzadkosc { display: flex; align-items: center; gap: .5em; padding: calc(var(--jp-w) * .02) calc(var(--jp-w) * .055) calc(var(--jp-w) * .035); font-size: .86em; color: #b3a994; background: #131a2e; border-radius: 0 0 calc(var(--jp-w) * .035) calc(var(--jp-w) * .035); white-space: nowrap; overflow: hidden; }
+.jp-karta__rzadkosc .kamienie { display: flex; gap: .24em; } .jp-karta__rzadkosc .k { width: .52em; height: .52em; transform: rotate(45deg); background: #333c5a; } .jp-karta__rzadkosc .k.swieci { background: var(--jp-metal); box-shadow: 0 0 .5em var(--jp-metal2); }
+.jp-karta__podpis { position: absolute; left: 50%; bottom: calc(var(--jp-w) * -.09); transform: translateX(-50%); padding: .3em .9em .35em; white-space: nowrap; font-weight: 700; color: #14192b; background: linear-gradient(#f3d28c, #cf9d48); border-radius: 3px; }
 
-@keyframes jp-puls {
-  0%, 100% { box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 10px rgba(126, 224, 255, .22); }
-  50%      { box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 22px rgba(126, 224, 255, .5); }
-}
-@keyframes jp-holo { from { transform: translateX(-35%); } to { transform: translateX(35%); } }
+/* ✨ Suwerenna: jeden pas światła przechodzi przez oprawę co kilka sekund */
+.jp-karta--suwerenna::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 42%, #fff6 50%, transparent 58%) 160% 0 / 260% 100% no-repeat; animation: jp-holo 6s ease-in-out infinite; }
+@keyframes jp-holo { 0%, 55% { background-position: 160% 0; } 85%, 100% { background-position: -80% 0; } }
 
-/* ⚠️ Kto prosi system o spokój, ma go dostać — ramka zostaje, ruch znika. */
-@media (prefers-reduced-motion: reduce) {
-  .jp-karta--neonowa { animation: none; }
-  .jp-karta--suwerenna::after { animation: none; opacity: .25; }
-  button.jp-karta { transition: none; }
-}
+.jp-karta--uszkodzona { filter: grayscale(.6) brightness(.8); }
+.jp-karta--przewaga { --jp-poswiata: 0 0 calc(var(--jp-w) * .16) #8fe07a88; }
 
-.jp-karta__gora { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
-.jp-karta__zywiol { font-size: 14px; line-height: 1; }
-.jp-karta__sila {
-  min-width: 20px; padding: 1px 5px; border-radius: 6px; text-align: center;
-  font-size: 12px; font-weight: 700; color: #05070d; background: #e6ecff;
-}
-.jp-karta--cisza .jp-karta__sila { color: #e8dcff; background: rgba(168, 156, 255, .3); }
+/* 🂠 Rewers: granat, mosiężna ramka i znak Latarni — nie zdradza ani nazwy, ani rzadkości */
+.jp-karta--rewers { --jp-metal: #c9a05a; --jp-metal2: #6d5120; } .jp-karta--rewers::before { content: ''; position: absolute; inset: calc(var(--jp-w) * .045); border-radius: calc(var(--jp-w) * .035); background: radial-gradient(circle at 50% 50%, #35437a 0 18%, #1b2445 19% 60%, #121931); box-shadow: inset 0 0 0 calc(var(--jp-w) * .02) #c9a05a55; }
+.jp-karta--rewers .jp-karta__znak { position: absolute; inset: 0; place-items: center; color: #e9c67c; opacity: .9; } .jp-karta--rewers .jp-karta__znak svg { width: 46%; }
 
-/* 🖼️ Miejsce na ilustrację. Nie ma obrazu? Zostaje znak rodzaju — karta bez obrazu gra od razu. */
-.jp-karta__obraz {
-  position: relative; display: flex; align-items: center; justify-content: center;
-  height: 58px; margin-bottom: 5px; border-radius: 7px; overflow: hidden;
-  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08);
-}
-.jp-karta__obraz img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.jp-karta__znak { font-size: 24px; opacity: .5; }
+/* mała karta: ta sama karta, bez opisu */
+.jp-karta--mala { --jp-w: 88px; } .jp-karta--mala:not(.jp-karta--rewers) { height: calc(var(--jp-w) * 1.2); } .jp-karta--mala .jp-karta__obraz { height: auto; flex: 1; } .jp-karta--mala .jp-karta__nazwa { font-size: calc(var(--jp-w) * .125); } .jp-karta--mala .jp-karta__efekt, .jp-karta--mala .slowo { display: none; } .jp-karta--mala .jp-karta__sila { font-size: calc(var(--jp-w) * .22); }
 
-.jp-karta__nazwa { font-size: 10.5px; font-weight: 700; line-height: 1.22; margin-bottom: 3px; }
-.jp-karta__rzadkosc { font-size: 8.5px; letter-spacing: .04em; text-transform: uppercase; opacity: .62; }
-.jp-karta__efekt { margin-top: 4px; font-size: 9px; line-height: 1.25; color: #7ee08a; }
-.jp-karta__podpis { margin-top: 4px; font-size: 9.5px; color: #ffc24d; }
-
-/* ⚡ Połamana sztormem: widać to na karcie, a nie tylko w liczbach. */
-.jp-karta--uszkodzona { filter: grayscale(.55); }
-.jp-karta--uszkodzona .jp-karta__obraz::after {
-  content: '⚡'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 22px; background: rgba(10, 6, 2, .55);
-}
-
-/* ⬆ Przewaga żywiołu w rozstrzygniętej rundzie */
-.jp-karta--przewaga { --jp-ramka: rgba(126, 224, 138, .9); --jp-poswiata: 0 0 14px rgba(126, 224, 138, .3); }
-
-/* 🂠 Rewers — karta przeciwnika, której jeszcze nie widać */
-.jp-karta--rewers { align-items: center; justify-content: center; min-height: 128px; }
-.jp-karta--rewers .jp-karta__znak { font-size: 30px; opacity: .35; }
-
-/* mała karta do historii rund — ta sama karta, mniej miejsca */
-.jp-karta--mala { width: 76px; padding: 5px; }
-.jp-karta--mala .jp-karta__obraz { height: 36px; }
-.jp-karta--mala .jp-karta__nazwa { font-size: 9px; }
-.jp-karta--mala .jp-karta__rzadkosc,
-.jp-karta--mala .jp-karta__efekt { display: none; }
-
-/* rząd kart: zawija się i nie ucieka poza okno */
-.jp-rzad { display: flex; flex-wrap: wrap; gap: 8px; }
+.jp-rzad { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { .jp-karta--suwerenna::after { animation: none; opacity: 0; } }

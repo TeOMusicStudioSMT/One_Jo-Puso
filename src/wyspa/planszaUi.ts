@@ -10,11 +10,12 @@
  */
 import type { Karta } from '../karty/model.ts';
 import type { Plansza, Pole, Rzut } from './plansza.ts';
+import { bezEmoji, ikona, kostka, type Ikona } from '../ui/ikony.ts';
 
-const ZNAKI: Record<string, string> = {
-  start: '⚓', cisza: '🤫', wrak: '💰', port: '🏛️', targ: '🎪', spotkanie: '🤝', sztorm: '🌪️',
+const ZNAKI: Record<string, Ikona> = {
+  start: 'kotwica', cisza: 'cisza', wrak: 'dublony', port: 'budynek', targ: 'targ', spotkanie: 'spotkanie', sztorm: 'sztorm',
 };
-const KOSTKI = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+const NAZWY: Record<string, string> = { start: 'Pomost', cisza: 'Cisza', wrak: 'Wrak', port: 'Port', targ: 'Targ', spotkanie: 'Spotkanie', sztorm: 'Sztorm' };
 
 /** Czym plansza dotyka gry. Wszystko, co zmienia stan świata, przechodzi tędy. */
 export interface SwiatPlanszy {
@@ -50,11 +51,13 @@ export interface OknoPlanszy {
 export function utworzOknoPlanszy(): OknoPlanszy {
   const element = document.createElement('div');
   element.id = 'plansza';
+  element.className = 'okno';
   element.hidden = true;
   document.body.appendChild(element);
 
   let biezaca: Plansza | null = null;
   let wiadomosc = '';
+  let swiezy = false;   // kości lecą tylko w chwili rzutu, nie przy każdym przerysowaniu okna
   // ⚠️ Jedno wyjście z wyspy. `naKoniec` wołamy RAZ, przy zamknięciu okna — wcześniej gra myślałaby,
   // że gracz jest już na morzu, kiedy on jeszcze stawia latarnię.
   let poZamknieciu: (() => void) | null = null;
@@ -73,8 +76,14 @@ export function utworzOknoPlanszy(): OknoPlanszy {
     for (const p of pola) {
       const pole = document.createElement('span');
       pole.className = `pole ${p.rodzaj}${p.nr === pionek ? ' pionek' : ''}`;
-      pole.title = p.rodzaj === 'wrak' ? `Wrak — ${p.dublony} dublonów` : p.rodzaj;
-      pole.textContent = ZNAKI[p.rodzaj] ?? '·';
+      pole.title = p.rodzaj === 'wrak' ? `Wrak: ${p.dublony} dublonów` : NAZWY[p.rodzaj] ?? p.rodzaj;
+      // 🔄 Szesnaście pól po obwodzie 5×5: pierścień wygląda jak pierścień, a w środku zostaje miejsce na kości.
+      const [k, w] = p.nr < 4 ? [p.nr + 1, 1] : p.nr < 8 ? [5, p.nr - 3] : p.nr < 12 ? [13 - p.nr, 5] : [1, 17 - p.nr];
+      pole.style.gridColumn = String(k);
+      pole.style.gridRow = String(w);
+      const podpis = document.createElement('small');
+      podpis.textContent = NAZWY[p.rodzaj] ?? p.rodzaj;
+      pole.append(ikona(ZNAKI[p.rodzaj] ?? 'cisza'), podpis);
       ring.appendChild(pole);
     }
     return ring;
@@ -98,7 +107,7 @@ export function utworzOknoPlanszy(): OknoPlanszy {
         b.type = 'button';
         b.className = 'wybor';
         b.title = o.karta.opis;
-        b.textContent = `🏛️ ${o.karta.nazwa} — ${o.cena} dublonów`;
+        b.textContent = `Postaw: ${o.karta.nazwa} (${o.cena} dublonów)`;
         b.addEventListener('click', () => {
           // ⚠️ Odmowa MA POWÓD. Przycisk, który nic nie robi i nic nie mówi, wygląda na zepsuty.
           if (swiat.dublony() < o.cena) { wiadomosc = `Brakuje ${o.cena - swiat.dublony()} dublonów.`; odswiez(); return; }
@@ -119,7 +128,7 @@ export function utworzOknoPlanszy(): OknoPlanszy {
       b.type = 'button';
       b.className = 'wybor';
       b.title = za.opis;
-      b.textContent = `🌊 weź ${za.nazwa} (podwójny zysk)`;
+      b.textContent = `Weź: ${za.nazwa} (nic nie oddajesz)`;
       b.addEventListener('click', () => {
         swiat.przyjmij(za);
         swiat.zabierz(za.id);
@@ -142,7 +151,7 @@ export function utworzOknoPlanszy(): OknoPlanszy {
         b.type = 'button';
         b.className = 'wybor';
         b.title = k.opis;
-        b.textContent = `oddaj: ${k.nazwa}`;
+        b.textContent = `Oddaj: ${k.nazwa}`;
         b.addEventListener('click', () => {
           if (!swiat.oddaj(k.id)) { wiadomosc = 'Tej karty już nie ma w plecaku.'; odswiez(); return; }
           swiat.przyjmij(za);
@@ -164,39 +173,57 @@ export function utworzOknoPlanszy(): OknoPlanszy {
     element.replaceChildren();
 
     const h = document.createElement('h2');
-    h.textContent = `🏝️ ${tytul}`;
+    const [wyspa, ...reszta] = tytul.split(' · ');
+    h.textContent = wyspa;
     element.appendChild(h);
+    const przybicie = document.createElement('p');
+    przybicie.className = 'za-co';
+    przybicie.textContent = reszta.map(bezEmoji).map((x) => x.replace(/^./, (c) => c.toUpperCase())).join('. ');
+    element.appendChild(przybicie);
 
-    const pasek = document.createElement('p');
+    const pasek = document.createElement('div');
     pasek.className = 'pasek';
-    pasek.textContent = `💰 ${swiat.dublony()} dublonów · ⚪ ${swiat.swiatlo()} Światła · 🎲 rzuty: ${stan.zostalo}`
-      // 🧭 Kierunek widać ZAWSZE, nie tylko po zawróceniu: inaczej gracz nie wie, skąd wyszło pole.
-      + ` · 🧭 ${stan.kierunek === 1 ? 'w przód' : 'wstecz'}`
-      + (stan.skoki ? ` · ⚓ przeskoki: ${stan.skoki}` : '')
-      + (stan.zwroty ? ` · 🧭 zwroty: ${stan.zwroty}` : '');
+    const liczba = (ik: Ikona, t: string) => { const e = document.createElement('span'); e.append(ikona(ik), document.createTextNode(t)); pasek.appendChild(e); };
+    liczba('dublony', `${swiat.dublony()} dublonów`);
+    liczba('swiatlo', `${swiat.swiatlo()} Światła`);
+    liczba('kosc', `rzuty: ${stan.zostalo}`);
+    // 🧭 Kierunek widać ZAWSZE, nie tylko po zawróceniu: inaczej gracz nie wie, skąd wyszło pole.
+    liczba('mapa', stan.kierunek === 1 ? 'idziesz w przód' : 'idziesz wstecz');
+    if (stan.skoki) liczba('kotwica', `przeskoki: ${stan.skoki}`);
+    if (stan.zwroty) liczba('tunel', `zwroty: ${stan.zwroty}`);
     element.appendChild(pasek);
 
-    element.appendChild(pierscien(stan.pola, stan.pionek));
+    const ring = pierscien(stan.pola, stan.pionek);
+    const srodek = document.createElement('div');
+    srodek.className = 'srodek';
+    ring.appendChild(srodek);
+    element.appendChild(ring);
 
     const ostatni = stan.rzuty[stan.rzuty.length - 1];
     if (ostatni) {
       const r = document.createElement('p');
       r.className = `rzut ${ostatni.pole.rodzaj}`;
-      const zeStolu = ostatni.dodatek ? ` (+${ostatni.dodatek} z karty)` : '';
       // ⚠️ Przeskok nie miał kości i nie udajemy, że miał — pokazujemy, SKĄD i DOKĄD.
-      const ruch = ostatni.przeskok
-        ? `⚓ przeskok z pola ${ostatni.z} na ${ostatni.na}`
-        : `${ostatni.kosci.map((k) => KOSTKI[k] ?? k).join(' ')}${zeStolu} = ${ostatni.suma}`;
-      r.textContent = `${ruch} → ${ZNAKI[ostatni.pole.rodzaj]} ${ostatni.skutek.opis}`;
-      element.appendChild(r);
+      if (ostatni.przeskok) r.textContent = `Przeskok z pola ${ostatni.z} na ${ostatni.na}. ${ostatni.skutek.opis}`;
+      else {
+        const kosci = document.createElement('div');
+        kosci.className = `kostki${swiezy ? ' leca' : ''}`;
+        for (const k of ostatni.kosci) kosci.appendChild(kostka(k));
+        srodek.appendChild(kosci);
+        r.textContent = ostatni.dodatek ? `${ostatni.suma} z kartą (+${ostatni.dodatek}). ${ostatni.skutek.opis}` : ostatni.skutek.opis;
+      }
+      swiezy = false;
+      srodek.appendChild(r);
       const w = wybory(ostatni, swiat, () => rysuj(tytul, swiat));
       if (w) element.appendChild(w);
     }
 
+    if (!ostatni) { const r = document.createElement('p'); r.className = 'rzut'; r.textContent = 'Rzuć kośćmi i zobacz, co jest na wyspie.'; srodek.appendChild(r); }
+
     if (wiadomosc) {
       const m = document.createElement('p');
       m.className = 'wiadomosc';
-      m.textContent = wiadomosc;
+      m.textContent = bezEmoji(wiadomosc);
       element.appendChild(m);
     }
 
@@ -210,7 +237,7 @@ export function utworzOknoPlanszy(): OknoPlanszy {
       const przyjmij = document.createElement('button');
       przyjmij.type = 'button';
       przyjmij.className = 'wybor sztorm';
-      przyjmij.textContent = '🌪️ Przyjmij sztorm';
+      przyjmij.textContent = 'Przyjmij sztorm';
       przyjmij.addEventListener('click', () => {
         const w = plansza.przyjmijSztorm();
         if ('odmowa' in w) { wiadomosc = w.odmowa; odswiez(); return; }
@@ -233,7 +260,7 @@ export function utworzOknoPlanszy(): OknoPlanszy {
         const ucisz = document.createElement('button');
         ucisz.type = 'button';
         ucisz.className = 'wybor ucisz';
-        ucisz.textContent = stan.uciszenia > 0 ? '⚪ Ucisz sztorm (z karty)' : '⚪ Ucisz sztorm (1 Światło)';
+        ucisz.textContent = stan.uciszenia > 0 ? 'Ucisz sztorm (z karty)' : 'Ucisz sztorm (1 Światło)';
         ucisz.addEventListener('click', () => {
           const w = plansza.uciszSztorm(swiat.swiatlo() > 0);
           if ('odmowa' in w) { wiadomosc = w.odmowa; odswiez(); return; }
@@ -268,7 +295,7 @@ export function utworzOknoPlanszy(): OknoPlanszy {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'wybor skok';
-          b.textContent = `⚓ Przeskocz na Port (pole ${nr})`;
+          b.textContent = `Przeskocz na Port (pole ${nr})`;
           b.addEventListener('click', () => {
             const w = plansza.skocz(nr);
             if ('odmowa' in w) { wiadomosc = w.odmowa; odswiez(); return; }
@@ -281,7 +308,7 @@ export function utworzOknoPlanszy(): OknoPlanszy {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'wybor zwrot';
-          b.textContent = stan.kierunek === 1 ? '🧭 Zawróć (wstecz po pierścieniu)' : '🧭 Zawróć (w przód po pierścieniu)';
+          b.textContent = stan.kierunek === 1 ? 'Zawróć (wstecz po pierścieniu)' : 'Zawróć (w przód po pierścieniu)';
           b.addEventListener('click', () => {
             const w = plansza.zawroc();
             if ('odmowa' in w) { wiadomosc = w.odmowa; odswiez(); return; }
@@ -296,12 +323,13 @@ export function utworzOknoPlanszy(): OknoPlanszy {
       }
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'kosci';
-      b.textContent = '🎲 Rzuć kośćmi';
+      b.className = 'glowny';
+      b.textContent = 'Rzuć kośćmi';
       b.addEventListener('click', () => {
         const w = plansza.rzuc();
         if ('odmowa' in w) { wiadomosc = w.odmowa; rysuj(tytul, swiat); return; }
         wiadomosc = '';
+        swiezy = true;
         // 💰 i 🤝 dzieją się same — nikt nie pyta pirata, czy chce skrzynię i czy chce kogoś poznać.
         const s = w.rzut.skutek;
         if (s.dublony) swiat.dodajDublony(s.dublony);
@@ -312,20 +340,20 @@ export function utworzOknoPlanszy(): OknoPlanszy {
         }
         rysuj(tytul, swiat);
       });
-      element.appendChild(b);
+      srodek.appendChild(b);
       return;
     }
 
     const koniec = document.createElement('p');
     koniec.className = 'koniec';
-    koniec.textContent = 'Wizyta skończona. Wyspa zostaje — z tym, co na niej postawiłeś.';
-    element.appendChild(koniec);
+    koniec.textContent = 'Wizyta skończona. Co tu postawiłeś, zostaje.';
+    srodek.appendChild(koniec);
     const wroc = document.createElement('button');
     wroc.type = 'button';
-    wroc.className = 'kosci';
-    wroc.textContent = '⛵ Wracam na morze';
+    wroc.className = 'glowny';
+    wroc.textContent = 'Wracam na morze';
     wroc.addEventListener('click', zamknij);
-    element.appendChild(wroc);
+    srodek.appendChild(wroc);
   }
 
   return {

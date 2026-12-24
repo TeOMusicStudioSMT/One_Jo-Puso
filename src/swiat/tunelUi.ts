@@ -24,6 +24,7 @@ export interface OknoTunelu {
 export function utworzOknoTunelu(): OknoTunelu {
   const element = document.createElement('div');
   element.id = 'tunel';
+  element.className = 'okno';
   element.hidden = true;
   document.body.appendChild(element);
 
@@ -40,17 +41,17 @@ export function utworzOknoTunelu(): OknoTunelu {
       element.replaceChildren();
 
       const h = document.createElement('h2');
-      h.textContent = `🌀 Kwantowy Tunel · ${ile} ${ile === 1 ? 'przejście' : 'przejścia'}`;
+      h.textContent = 'Kwantowy Tunel';
       element.appendChild(h);
 
       const skadP = document.createElement('p');
       skadP.className = 'skad';
-      skadP.textContent = `Ten koniec: ${skad}.`;
+      skadP.textContent = `Ten koniec: ${skad}. Zostało przejść: ${ile}.`;
       element.appendChild(skadP);
 
       const cena = document.createElement('p');
       cena.className = 'cena';
-      cena.textContent = 'Mgła po drodze zostaje zamglona — wychodzisz tam, nie płyniesz tam.';
+      cena.textContent = 'Mgła po drodze zostaje. Wychodzisz po drugiej stronie, nie płyniesz tam.';
       element.appendChild(cena);
 
       const lista = document.createElement('div');
@@ -59,7 +60,7 @@ export function utworzOknoTunelu(): OknoTunelu {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'wybor tunelCel';
-        b.textContent = `🌀 ${c.nazwa} — ${c.dystans} stąd`;
+        b.textContent = `${c.nazwa}, ${c.dystans} stąd`;
         b.addEventListener('click', () => { zamknij(); wybierz(c.nr); });
         lista.appendChild(b);
       }
@@ -67,8 +68,8 @@ export function utworzOknoTunelu(): OknoTunelu {
 
       const nie = document.createElement('button');
       nie.type = 'button';
-      nie.className = 'kosci';
-      nie.textContent = '⛵ Zostaję i płynę sam';
+      nie.className = 'glowny';
+      nie.textContent = 'Zostaję i płynę sam';
       nie.addEventListener('click', zamknij);
       element.appendChild(nie);
 

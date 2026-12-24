@@ -1,0 +1,44 @@
+/** ✒️ Znaki gry rysowane jedną kreską (SVG w kodzie). Emoji wygląda inaczej na każdym systemie, a żywioł na karcie ma być zawsze ten sam. */
+const S = (d: string, w = 1.7) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+export const IKONY = {
+  woda: S('<path d="M12 3c3.6 4.6 6 7.6 6 11a6 6 0 0 1-12 0c0-3.400 2.400-6.400 6-11z"/><path d="M9 14.500c.2 1.700 1.300 2.700 3 2.900"/>'),
+  ogien: S('<path d="M12 3c.8 3.600 5.600 5.500 5.600 11.200A5.600 5.600 0 0 1 12 20.500a5.600 5.600 0 0 1-5.600-6.100c0-2.300 1.200-3.700 2.300-5 .3 1.500 1 2.300 1.900 2.600C10.200 8.800 10.600 5.800 12 3z"/>'),
+  powietrze: S('<path d="M3 9h10.500a2.700 2.700 0 1 0-2.600-3.500M3 13h15a2.700 2.700 0 1 1-2.600 3.500M3 17h7.500a2 2 0 1 1-1.900 2.600"/>'),
+  ziemia: S('<path d="M2.500 19 9 7l4 7 2.500-4 6 9z"/><path d="m7.300 10.200 1.900 1.500 1.700-1.300"/>'),
+  cisza: S('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500a4.500 4.500 0 1 0 4.500 4.500A3 3 0 0 1 12 9"/>'),
+  dublony: S('<ellipse cx="12" cy="7" rx="7" ry="3.200"/><path d="M5 7v5c0 1.800 3.100 3.200 7 3.200s7-1.400 7-3.200V7M5 12v5c0 1.800 3.100 3.200 7 3.200s7-1.400 7-3.200v-5"/>'),
+  swiatlo: S('<circle cx="12" cy="12" r="3.600"/><path d="M12 3v2.600M12 18.400V21M3 12h2.600M18.400 12H21M5.600 5.600l1.900 1.900M16.500 16.500l1.900 1.900M5.600 18.400l1.900-1.900M16.500 7.500l1.900-1.900"/>'),
+  wyspa: S('<path d="M3 18c2-2.600 5-4 9-4s7 1.400 9 4zM12 14c-.2-3 .3-5.400 1.300-7.400M13.300 6.600C11 4.700 8.400 4.900 6.800 6.800c2.400-.6 4.500-.5 6.500-.2zM13.300 6.600c2.700-1.500 5-1 6.400 1.200-2.300-1-4.300-1.200-6.400-1.200z"/>'),
+  zaloga: S('<path d="M6 21V3.500M6 4.500c4-2 7 2 12 0v8.500c-5 2-8-2-12 0"/>'),
+  predkosc: S('<path d="M4 18h16l-2.500 3h-11zM11 15.500V3c-3.500 3.500-5 7.500-5 12.500zM13.500 15.500V6c3 2.800 4.300 5.800 4.500 9.500z"/>'),
+  zlamane: S('<path d="M13 3 6 13h5l-1 8 7.500-11h-5z"/>'),
+  mapa: S('<path d="m3 6 6-2.500 6 2.500 6-2.500v14.500L15 20.500 9 18l-6 2.500zM9 3.500V18M15 6v14.500"/>'),
+  tunel: S('<path d="M12 12a2 2 0 1 0 2 2c0-3-6-3-6 1 0 5 9 5 9-2 0-7-12-7-12 2"/>'),
+  owoc: S('<path d="M12 8c-2-2-7-1.400-7 4 0 4.500 3.500 8.500 7 8.500s7-4 7-8.500c0-5.400-5-6-7-4zM12 8c0-2 .8-3.700 3-4.500"/><path d="M9 13a3 3 0 0 0 5.500 1.500A2 2 0 0 0 11.500 13"/>'),
+  karty: S('<rect x="8.500" y="4" width="10" height="14.500" rx="1.600" transform="rotate(9 13.500 11)"/><path d="M7 6.800 4.800 7.500a1.500 1.500 0 0 0-1 1.900l3 9.300a1.500 1.500 0 0 0 1.900 1l1.500-.5"/>'),
+  plecak: S('<path d="M6 10a6 6 0 0 1 12 0v9a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 6 19zM9 4.500V3h6v1.500M9 14h6M9 14v3h6v-3"/>'),
+  kosc: S('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" stroke-width="2.600"/>'),
+  kotwica: S('<circle cx="12" cy="5" r="2.200"/><path d="M12 7.200V21M8 10.500h8M4 14c.5 4.500 4 7 8 7s7.500-2.500 8-7M4 14l-1.500 2.500M4 14l2.500 1.500M20 14l1.500 2.500M20 14l-2.500 1.500"/>'),
+  sztorm: S('<path d="M4 6h16M6 10h13M9 14h8M11 18h4M12 21.500h1.500"/>', 2),
+  targ: S('<path d="M4 10v10.500h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20.500V15h4v5.500"/>'),
+  spotkanie: S('<circle cx="8" cy="8" r="3"/><circle cx="16.500" cy="9" r="2.600"/><path d="M2.500 19.500c.4-4 2.500-6 5.500-6s5 2 5.500 6M14.500 14c3.500-.8 6.300 1.200 7 5"/>'),
+  zapis: S('<path d="M5 4h11l3.500 3.500V20H5zM8 4v5h7V4M8 20v-6.500h8.500V20"/>'),
+  // ── postacie rodzajów: ilustracja karty bez obrazu ──
+  postac: S('<circle cx="12" cy="8" r="4"/><path d="M4.500 21c.6-4.600 3.500-7 7.500-7s6.900 2.400 7.500 7"/>', 1.1),
+  ekwipunek: S('<circle cx="12" cy="13" r="8"/><path d="M10.500 5V3h3v2M15.500 9.500 13.500 14.500 8.500 16.500 10.500 11.500zM12 5.800v1M12 19.200v1M4.800 13h1M18.200 13h1"/>', 1.1),
+  statek: S('<path d="M3 16.500h18c-1 2.800-2.600 4.500-5 4.500H8c-2.400 0-4-1.700-5-4.500zM12 16.500V2.500M12 4c4 1.500 6 5 6.300 10H12M12 6.500C9.300 8 7.500 10.500 7 14h5"/>', 1.1),
+  budynek: S('<path d="M8.500 21 10 9h4l1.500 12M6 21h12M9 9V5.500h6V9M12 5.500V3M10.500 3h3M9.400 14h5.200M4 6l2.500 1M20 6l-2.500 1"/>', 1.1),
+  skarb: S('<path d="M3.500 11h17v8.500h-17zM3.500 11V9.500a5 5 0 0 1 5-5h7a5 5 0 0 1 5 5V11M10 11v3h4v-3M7 4.900V19.500M17 4.900V19.500"/>', 1.1),
+  mapaDuza: S('<path d="m3 6 6-2.500 6 2.500 6-2.500v14.500L15 20.500 9 18l-6 2.500zM9 3.500V18M15 6v14.500M5 13l2 2M7 13l-2 2M11 9.500c1.500 0 1.500 3 3 3s1-3 4-3.500" />', 1.1),
+  owocDuzy: S('<path d="M12 8c-2-2-7-1.400-7 4 0 4.500 3.500 8.500 7 8.500s7-4 7-8.500c0-5.400-5-6-7-4zM12 8c0-2 .8-3.700 3-4.500M9 13a3 3 0 0 0 5.500 1.500A2 2 0 0 0 11.500 13M7.500 16.500c1.500 1.600 4 2 6 .8"/>', 1.1),
+} as const;
+export type Ikona = keyof typeof IKONY;
+/** Rysuje znak w nowym `<span>`. Treść pochodzi TYLKO z tej tablicy, nigdy z karty. */
+export function ikona(n: Ikona, klasa = 'ik'): HTMLSpanElement { const s = document.createElement('span'); s.className = klasa; s.innerHTML = IKONY[n]; return s; }
+export const IKONA_RODZAJU: Record<string, Ikona> = { postac: 'postac', ekwipunek: 'ekwipunek', statek: 'statek', budynek: 'budynek', skarb: 'skarb', mapa: 'mapaDuza', owoc: 'owocDuzy' };
+export const NAZWA_ZYWIOLU: Record<string, string> = { woda: 'woda', ogien: 'ogień', powietrze: 'powietrze', ziemia: 'ziemia', cisza: 'cisza' };
+
+/** Tekst z rejestrów i danych nosi emoji na początku słów; na pulpicie zastępują je własne znaki, więc emoji zdejmujemy. */
+export const bezEmoji = (t: string): string => t.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/gu, '').replace(/\s{2,}/g, ' ').trim();
+/** 🎲 Kostka z oczkami (1–6). */
+export function kostka(n: number): HTMLSpanElement { const s = document.createElement('span'); s.className = 'kostka'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', String(n)); const p: Record<number, number[]> = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }; for (let i = 0; i < 9; i++) { const o = document.createElement('i'); if (p[n]?.includes(i)) o.className = 'oczko'; s.appendChild(o); } return s; }

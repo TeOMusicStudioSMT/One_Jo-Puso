@@ -13,7 +13,9 @@
  */
 import './CardComponent.css';
 import type { Karta } from '../karty/model.ts';
-import { etykietaRzadkosci, znakZywiolu, znakRodzaju, tytulKarty, opisEfektu } from './kartaOpis.ts';
+import { RZADKOSCI } from '../karty/model.ts';
+import { etykietaRzadkosci, tytulKarty, opisEfektu } from './kartaOpis.ts';
+import { ikona, IKONA_RODZAJU, NAZWA_ZYWIOLU, type Ikona } from './ikony.ts';
 
 export * from './kartaOpis.ts';
 
@@ -59,67 +61,46 @@ export function zbudujKarte(k: Karta, o: OpcjeKarty = {}): HTMLElement {
   if (o.rewers) {
     // 🂠 Rewers nie zdradza ANI nazwy, ani rzadkości — inaczej zakryta karta nie byłaby zakryta.
     el.title = 'Karta przeciwnika — zakryta.';
-    const znak = document.createElement('span');
-    znak.className = 'jp-karta__znak';
-    znak.textContent = '🂠';
-    el.appendChild(znak);
+    el.appendChild(ikona('swiatlo', 'jp-karta__znak'));
     return el;
   }
 
   el.title = tytulKarty(k);
 
-  const gora = document.createElement('span');
-  gora.className = 'jp-karta__gora';
-  const zyw = document.createElement('span');
-  zyw.className = 'jp-karta__zywiol';
-  zyw.textContent = znakZywiolu(k);
-  const sila = document.createElement('span');
-  sila.className = 'jp-karta__sila';
-  const liczba = o.sila ?? k.przyStole?.sila ?? null;
-  sila.textContent = liczba === null ? '–' : `${liczba}${o.przewaga ? ' ⬆' : ''}`;
-  gora.append(zyw, sila);
-  el.appendChild(gora);
+  const span = (klasa: string, tekst?: string) => { const x = document.createElement('span'); x.className = klasa; if (tekst !== undefined) x.textContent = tekst; return x; };
 
-  const obraz = document.createElement('span');
-  obraz.className = 'jp-karta__obraz';
+  // 🖼️ Ilustracja: portret z paczki na pergaminie albo — gdy obrazu nie ma — znak rodzaju na barwie żywiołu.
+  const obraz = span('jp-karta__obraz');
+  const zastepczy = () => { obraz.classList.remove('portret'); obraz.appendChild(ikona(IKONA_RODZAJU[k.rodzaj] ?? 'karty', 'jp-karta__znak')); };
   if (k.obraz) {
     const img = document.createElement('img');
     img.src = k.obraz;
     img.alt = '';
+    obraz.classList.add('portret');
     // ⚠️ Brak pliku = znak rodzaju, nie połamana ikonka. Karta bez obrazu gra od razu.
-    img.addEventListener('error', () => {
-      img.remove();
-      const znak = document.createElement('span');
-      znak.className = 'jp-karta__znak';
-      znak.textContent = znakRodzaju(k);
-      obraz.appendChild(znak);
-    });
+    img.addEventListener('error', () => { img.remove(); zastepczy(); });
     obraz.appendChild(img);
-  } else {
-    const znak = document.createElement('span');
-    znak.className = 'jp-karta__znak';
-    znak.textContent = znakRodzaju(k);
-    obraz.appendChild(znak);
-  }
+  } else zastepczy();
   el.appendChild(obraz);
 
-  const nazwa = document.createElement('span');
-  nazwa.className = 'jp-karta__nazwa';
-  nazwa.textContent = k.nazwa;
-  el.appendChild(nazwa);
+  const liczba = o.sila ?? k.przyStole?.sila ?? null;
+  const sila = span('jp-karta__sila', liczba === null ? '–' : String(liczba));
+  if (o.przewaga) sila.classList.add('wyzej');
+  el.appendChild(sila);
+  if (zywiol) { const z = ikona(zywiol as Ikona, 'jp-karta__zywiol'); z.title = `żywioł: ${NAZWA_ZYWIOLU[zywiol] ?? zywiol}`; el.appendChild(z); }
 
-  const rzadkosc = document.createElement('span');
-  rzadkosc.className = 'jp-karta__rzadkosc';
-  rzadkosc.textContent = etykietaRzadkosci(k.rzadkosc);
+  el.appendChild(span('jp-karta__nazwa', k.nazwa));
+  const tekstEfektu = o.mala ? null : opisEfektu(k)?.replace(/^✨ /, '');
+  const efekt = span('jp-karta__efekt');
+  efekt.appendChild(span('tekst', tekstEfektu ?? (o.mala ? '' : k.opis)));
+  if (!tekstEfektu) efekt.classList.add('opis');
+  el.appendChild(efekt);
+
+  // 💠 Rzadkość dwa razy: ile kamieni świeci (z daleka) i jak się nazywa (z bliska).
+  const rzadkosc = span('jp-karta__rzadkosc');
+  const kamienie = span('kamienie'); for (let i = 0; i < RZADKOSCI.length; i++) kamienie.appendChild(span(i <= RZADKOSCI.indexOf(k.rzadkosc) ? 'k swieci' : 'k'));
+  rzadkosc.append(kamienie, span('slowo', etykietaRzadkosci(k.rzadkosc)));
   el.appendChild(rzadkosc);
-
-  const tekstEfektu = o.mala ? null : opisEfektu(k);
-  if (tekstEfektu) {
-    const efekt = document.createElement('span');
-    efekt.className = 'jp-karta__efekt';
-    efekt.textContent = tekstEfektu;
-    el.appendChild(efekt);
-  }
 
   if (o.podpis) {
     const p = document.createElement('span');

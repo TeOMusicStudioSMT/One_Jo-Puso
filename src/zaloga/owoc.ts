@@ -14,6 +14,7 @@
  * Wygląd fali wprost z karty owocu: głęboki indygo i złoto, miękko, bez wybuchu.
  */
 import * as THREE from 'three';
+import { SWIAT } from '../oprawa/wspolne.ts';
 
 const ZASIEG_BAZOWY = 14;
 const CZAS_FALI = 1.6;
@@ -30,12 +31,14 @@ export interface Owoc {
 
 export function utworzOwoc(scena: THREE.Scene, odnowienieS: number): Owoc {
   // fala: pierścień, który rośnie i gaśnie — miękko, bo to nie wybuch
-  const fala = new THREE.Mesh(
-    new THREE.RingGeometry(0.6, 1, 48),
-    new THREE.MeshBasicMaterial({ color: 0x4b3a8f, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }),
-  );
-  fala.rotation.x = -Math.PI / 2;
-  fala.position.y = 0.3;
+  // Rysuje ją shader na jednym kwadracie: krawędź fali, za nią spirale indygo i złota, przed nią spokojne morze.
+  const uT = { value: 0 };
+  const fala = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT, uSzum: SWIAT.uSzum, uCzas: SWIAT.uCzas },
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying vec2 vP; uniform float uT, uCzas; uniform sampler2D uSzum; void main(){ float r = length(vP), a = atan(vP.y, vP.x), n = texture2D(uSzum, vP * .35 + uCzas * .02).r; float cz = 1. - smoothstep(0., .035, abs(r - uT + (n - .5) * .04)); float za = smoothstep(uT, uT - .55, r) * step(r, uT); za = step(r, uT) * exp(-(uT - r) * 3.2); float sp = pow(.5 + .5 * sin(a * 5. + r * 15. - uT * 16. + n * 3.), 5.); vec3 c = mix(vec3(.34, .22, .95), vec3(1., .68, .34), clamp(uT * .8 + sp * .5, 0., 1.)); float g = (1. - uT) * (1. - uT * .3); gl_FragColor = vec4(c * (cz * 1.6 + za * (.22 + sp * .75)) * g, 1.); if (r > 1.12) discard; }',
+  }));
+  fala.position.y = 1.55; fala.renderOrder = 8; fala.raycast = () => {};
   fala.visible = false;
   scena.add(fala);
 
@@ -58,7 +61,7 @@ export function utworzOwoc(scena: THREE.Scene, odnowienieS: number): Owoc {
       odnowienie = odnowienieS;
       zasiegFali = Math.max(1, zasieg ?? ZASIEG_BAZOWY);
       postepFali = 0;
-      fala.position.set(srodek.x, 0.3, srodek.z);
+      fala.position.set(srodek.x, 1.55, srodek.z);
       blask.position.set(srodek.x, 1.5, srodek.z);
       fala.visible = true;
       let ile = 0;
@@ -82,11 +85,9 @@ export function utworzOwoc(scena: THREE.Scene, odnowienieS: number): Owoc {
         return;
       }
       const t = postepFali;
-      const r = 0.6 + t * zasiegFali;
-      fala.scale.setScalar(r);
-      (fala.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - t) * (1 - t);
-      (fala.material as THREE.MeshBasicMaterial).color.setRGB(0.29 + 0.5 * t, 0.23 + 0.35 * t, 0.56 + 0.2 * t);  // indygo → złoto
-      blask.intensity = 3 * (1 - t);
+      fala.scale.setScalar(zasiegFali);
+      uT.value = 1 - (1 - t) * (1 - t);   // szybko rusza, miękko dochodzi do granicy zasięgu
+      blask.intensity = 26 * (1 - t);
     },
   };
 }

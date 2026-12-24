@@ -6,7 +6,9 @@
  * bo inaczej gracz myśli, że go okradziono.
  */
 import type { Karta } from './model.ts';
-import { ODBICIA } from './pakiet.ts';
+import { zbudujKarte } from '../ui/CardComponent.ts';
+import { iskryKarty } from '../ui/iskryKarty.ts';
+import { bezEmoji } from '../ui/ikony.ts';
 
 /** Co się stało z dublem — tekst mówi gracz, nie kod. */
 export interface WierszDubla {
@@ -22,19 +24,10 @@ export interface OknoPaczki {
   otwarty(): boolean;
 }
 
-function wiersz(k: Karta, podpis: string, klasa = ''): HTMLDivElement {
-  const w = document.createElement('div');
-  w.className = `karta-paczki ${k.rzadkosc}${klasa ? ` ${klasa}` : ''}`;
-  w.title = k.opis;
-  w.innerHTML = '<b></b><i></i>';
-  (w.querySelector('b') as HTMLElement).textContent = k.nazwa;
-  (w.querySelector('i') as HTMLElement).textContent = podpis;
-  return w;
-}
-
 export function utworzOknoPaczki(): OknoPaczki {
   const element = document.createElement('div');
   element.id = 'paczka';
+  element.className = 'okno';
   element.hidden = true;
   document.body.appendChild(element);
 
@@ -44,38 +37,66 @@ export function utworzOknoPaczki(): OknoPaczki {
     pokaz(karty, duble, powod) {
       element.replaceChildren();
       const h = document.createElement('h2');
-      h.textContent = '📦 Paczka kart';
-      element.appendChild(h);
+      h.textContent = 'Paczka kart';
       const za = document.createElement('p');
       za.className = 'za-co';
       za.textContent = powod;
-      element.appendChild(za);
+      element.append(h, za);
 
-      for (const k of karty) {
-        element.appendChild(wiersz(k, `${ODBICIA[k.rzadkosc].nazwa} · siła ${k.przyStole?.sila ?? 0}`));
-      }
+      // 🂠 Nowe karty leżą zakryte i odwracają się po kolei. Klik odwraca od razu — nikt nie ma czekać na swoją nagrodę.
+      const rzad = document.createElement('div');
+      rzad.className = 'nowe';
+      const spokoj = matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden;
+      karty.forEach((k, i) => {
+        const miejsce = document.createElement('div');
+        miejsce.className = 'odkrywana';
+        const odkryj = () => {
+          if (miejsce.dataset.odkryta) return;
+          miejsce.dataset.odkryta = '1';
+          const przod = zbudujKarte(k);
+          miejsce.replaceChildren(przod);
+          if (spokoj) return;
+          przod.animate([{ transform: 'rotateY(-88deg) scale(.96)' }, { transform: 'rotateY(0) scale(1.06)', offset: 0.7 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+          iskryKarty(miejsce, k.rzadkosc, { zwykla: 8, szlachetna: 18, neonowa: 30, suwerenna: 46 }[k.rzadkosc] ?? 8);
+        };
+        if (spokoj) odkryj();
+        else { miejsce.appendChild(zbudujKarte(k, { rewers: true })); miejsce.addEventListener('click', odkryj); setTimeout(odkryj, 550 + i * 480); }
+        rzad.appendChild(miejsce);
+      });
+      if (karty.length) element.appendChild(rzad);
 
-      for (const d of duble) {
-        const w = wiersz(d.karta, d.tekst, 'dubel');
-        if (d.zloto) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'na-zloto';
-          b.textContent = `weź złoto (+${d.zloto.dublony})`;
-          b.addEventListener('click', () => {
-            d.zloto!.wez();
-            b.remove();
-            (w.querySelector('i') as HTMLElement).textContent = `oddane w złocie: +${d.zloto!.dublony} dublonów`;
-          });
-          w.appendChild(b);
+      if (duble.length) {
+        const lista = document.createElement('div');
+        lista.className = 'duble';
+        for (const d of duble) {
+          const w = document.createElement('div');
+          w.className = 'dubel';
+          const t = document.createElement('p'), b = document.createElement('b'), i = document.createElement('i');
+          b.textContent = d.karta.nazwa;
+          i.textContent = `Masz już tę kartę. ${bezEmoji(d.tekst).replace(/^./, (c) => c.toUpperCase())}`;
+          t.append(b, i);
+          w.append(zbudujKarte(d.karta, { mala: true }), t);
+          if (d.zloto) {
+            const z = document.createElement('button');
+            z.type = 'button';
+            z.className = 'na-zloto';
+            z.textContent = `Weź złoto (+${d.zloto.dublony})`;
+            z.addEventListener('click', () => {
+              d.zloto!.wez();
+              z.remove();
+              i.textContent = `Oddane w złocie: +${d.zloto!.dublony} dublonów.`;
+            });
+            w.appendChild(z);
+          }
+          lista.appendChild(w);
         }
-        element.appendChild(w);
+        element.appendChild(lista);
       }
 
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'zamknij-paczke';
-      b.textContent = 'Biorę';
+      b.className = 'glowny';
+      b.textContent = karty.length ? 'Biorę do plecaka' : 'Płynę dalej';
       b.addEventListener('click', () => { element.hidden = true; });
       element.appendChild(b);
       element.hidden = false;

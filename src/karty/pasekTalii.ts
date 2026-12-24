@@ -9,10 +9,7 @@
  */
 import { type Karta } from './model.ts';
 import { type Talia } from './talia.ts';
-
-const IKONY: Record<string, string> = {
-  postac: '🧭', ekwipunek: '🧰', statek: '⛵', budynek: '🏛️', skarb: '💰', mapa: '🗺️', owoc: '🍑',
-};
+import { ikona as znak, IKONA_RODZAJU } from '../ui/ikony.ts';
 
 /** Krótka linijka „co ta karta robi" — z pól karty, nie z opisu literackiego. */
 export function czymDziala(k: Karta): string {
@@ -37,6 +34,7 @@ export interface PanelTalii {
 export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii {
   const element = document.createElement('div');
   element.id = 'talia';
+  if (innerWidth < 900) element.classList.add('zwinieta');
   document.body.appendChild(element);
 
   let powod = '';
@@ -55,16 +53,17 @@ export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii
       img.src = k.obraz;
       img.alt = '';
       img.loading = 'lazy';
-      img.addEventListener('error', () => { img.replaceWith(document.createTextNode(IKONY[k.rodzaj] ?? '🃏')); });
+      img.addEventListener('error', () => { img.replaceWith(znak(IKONA_RODZAJU[k.rodzaj] ?? 'karty')); });
       ikona.appendChild(img);
-    } else ikona.textContent = IKONY[k.rodzaj] ?? '🃏';
+    } else ikona.appendChild(znak(IKONA_RODZAJU[k.rodzaj] ?? 'karty'));
+    b.classList.add(k.rzadkosc, `z-${k.przyStole?.zywiol ?? 'brak'}`);
     // ⚡ Karta połamana przez sztorm leży dalej na pokładzie, ale nie liczy się ani jedną liczbą —
     // i musi to być widać TUTAJ, bo inaczej gracz szuka w grze błędu, którego nie ma.
     const zlamana = talia.uszkodzona(k.id);
     if (zlamana) b.classList.add('uszkodzona');
-    (b.querySelector('b') as HTMLElement).textContent = `${zlamana ? '⚡ ' : ''}${k.nazwa}`;
+    (b.querySelector('b') as HTMLElement).textContent = k.nazwa;
     (b.querySelector('i') as HTMLElement).textContent = zlamana ? `połamana sztormem — ${czymDziala(k)} nie działa` : czymDziala(k);
-    (b.querySelector('.ruch') as HTMLElement).textContent = gdzie === 'pokład' ? '↓' : '↑';
+    (b.querySelector('.ruch') as HTMLElement).textContent = gdzie === 'pokład' ? 'zdejmij' : 'załóż';
     b.addEventListener('click', () => {
       if (gdzie === 'pokład') { talia.zdejmij(k.id); powod = ''; }
       // ⚠️ Odmowa MA POWÓD. Karta, która nie wchodzi w ciszy, wygląda jak zepsuty przycisk.
@@ -80,7 +79,7 @@ export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii
     const s = document.createElement('div');
     s.className = 'sekcja';
     const h = document.createElement('h3');
-    h.textContent = `${tytul} (${karty.length})`;
+    h.textContent = tytul;
     s.appendChild(h);
     if (!karty.length) {
       const p = document.createElement('p');
@@ -95,11 +94,20 @@ export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii
   function odswiez() {
     element.replaceChildren();
     const b = talia.bonusy();
-    const naglowek = document.createElement('h2');
-    naglowek.textContent = `🎒 Talia · ${talia.zaloga().length}/${talia.stan.miejscZalogi + b.miejsceZalogi} koi`;
+    // 🎒 Nagłówek zwija panel: morze ma być widać, a talia ma być o jedno kliknięcie stąd.
+    const naglowek = document.createElement('button');
+    naglowek.type = 'button';
+    naglowek.className = 'naglowek';
+    naglowek.setAttribute('aria-expanded', String(!element.classList.contains('zwinieta')));
+    const napis = document.createElement('b');
+    napis.textContent = 'Talia';
+    const ile = document.createElement('span');
+    ile.textContent = `na pokładzie ${talia.stan.pokład.length}, w plecaku ${talia.stan.plecak.length}, koje ${talia.zaloga().length} z ${talia.stan.miejscZalogi + b.miejsceZalogi}`;
+    naglowek.append(znak('plecak'), napis, ile);
+    naglowek.addEventListener('click', () => { element.classList.toggle('zwinieta'); odswiez(); naglowek.blur(); });
     element.appendChild(naglowek);
-    sekcja('⚓ Pokład', talia.stan.pokład, 'pokład', 'Pusty pokład.');
-    sekcja('🎒 Plecak', talia.stan.plecak, 'plecak', 'Plecak pusty — wszystko jest w robocie.');
+    sekcja('Na pokładzie: działa', talia.stan.pokład, 'pokład', 'Pusty pokład.');
+    sekcja('W plecaku: czeka', talia.stan.plecak, 'plecak', 'Plecak pusty — wszystko jest w robocie.');
     if (powod) {
       const p = document.createElement('p');
       p.className = 'powod';

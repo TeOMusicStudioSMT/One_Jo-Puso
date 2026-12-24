@@ -5,13 +5,11 @@
  * co już widzieliśmy. Nieodkryty kafelek to płyta mgły unosząca się nad wodą; odkrycie opuszcza ją
  * i gasi w 0,4 s. To ma być przyjemne, bo odkrywanie jest nagrodą tej gry.
  *
- * ⚠️ WSZYSTKIE PŁYTY TO JEDEN `InstancedMesh`. Przy boku 80 to 6400 kafelków — jako osobne siatki
- * byłoby 6400 wywołań rysowania na klatkę i gra stanęłaby na starcie. Tu jest jedno.
- *
- * ⚠️ W każdej klatce ruszamy macierze TYLKO tych płyt, które właśnie znikają. Przepisywanie 6400 macierzy
- * co klatkę kosztowałoby więcej niż samo rysowanie.
+ * ⚠️ MGŁA TO TRZY WARSTWY CHMUR, NIE 25 600 PŁYT. Każda czyta jedną małą teksturę „ile mgły stoi nad kafelkiem”;
+ * odkrycie zmienia w niej jeden piksel, a karta graficzna sama go rozmywa. Kafelek dalej jest kafelkiem — miękki jest obraz.
  */
 import * as THREE from 'three';
+import { SWIAT } from '../oprawa/wspolne.ts';
 
 export type RodzajKafelka = 'ocean' | 'wyspa' | 'rafa';
 
@@ -40,9 +38,7 @@ export interface Siatka {
   wczytajBity(b: Uint8Array): number;
 }
 
-const WYSOKOSC_MGLY = 0.15;
-const OPADANIE = 0.6;
-const CZAS_ZNIKANIA = 0.4;
+const CZAS_ZNIKANIA = 0.7;
 
 export function utworzSiatke(scena: THREE.Scene, bok: number): Siatka {
   const ile = bok * bok;
@@ -50,27 +46,42 @@ export function utworzSiatke(scena: THREE.Scene, bok: number): Siatka {
   const grupa = new THREE.Group();
   grupa.name = 'siatka';
 
-  const geometria = new THREE.BoxGeometry(0.98, 0.3, 0.98);
-  const material = new THREE.MeshStandardMaterial({
-    color: 0x0a1420,
-    roughness: 0.95,
-    transparent: true,
-    opacity: 0.92,
-  });
-  const plyty = new THREE.InstancedMesh(geometria, material, ile);
-  plyty.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  plyty.frustumCulled = false;
-  plyty.name = 'mgla';
+  const gestosc = new Uint8Array(ile).fill(255);
+  const mapa = new THREE.DataTexture(gestosc, bok, bok, THREE.RedFormat);
+  mapa.magFilter = mapa.minFilter = THREE.LinearFilter; mapa.unpackAlignment = 1; mapa.needsUpdate = true;
+  SWIAT.uOdkryte.value = mapa;
+  const WARSTWY = [0.32, 0.85, 1.4];
+  for (const [i, y] of WARSTWY.entries()) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(bok * 2.4, bok * 2.4).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: false,
+      uniforms: { ...SWIAT, uBok: { value: bok }, uW: { value: i } },
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); vP.y = modelMatrix[3].y; }',
+      fragmentShader: /* glsl */ `
+        varying vec3 vP; uniform sampler2D uOdkryte, uSzum; uniform float uBok, uW, uCzas, uLampa; uniform vec3 uStatek;
+        void main(){
+          vec2 q = vP.xz * .03; float t = uCzas * .004, n = texture2D(uSzum, q + vec2(t, uW * .37)).r * .6 + texture2D(uSzum, q * 2.7 - vec2(t * 1.6, uW * .21)).r * .4;
+          vec2 u = vP.xz / uBok + .5; vec2 poza = max(abs(u - .5) - .5, 0.);
+          float g = max(texture2D(uOdkryte, u + (n - .5) * .011).r, step(1e-5, poza.x + poza.y));
+          float a = smoothstep(.22 + uW * .1, .82, g);
+          if (a < .004) discard;
+          float dal = length(cameraPosition - vP), brzeg = a * (1. - a) * 4., ks = smoothstep(.34, .72, n);
+          vec3 c = mix(vec3(.030, .034, .088), vec3(.17, .16, .32), ks * (.4 + uW * .3));
+          c += vec3(.52, .30, .24) * pow(ks, 2.) * .22 * uW;                                   // świt muska tylko górne kłęby
+          c += vec3(1., .66, .34) * brzeg * (.10 + .10 * ks);                                  // brzeg odkrytego morza zbiera światło
+          c += vec3(1., .58, .24) * uLampa * smoothstep(8.5, .5, length(vP.xz - uStatek.xz)) * (.1 + .25 * ks);
+          c = mix(c, vec3(.16, .13, .25), smoothstep(45., 150., dal));
+          gl_FragColor = vec4(c, a * (uW < .5 ? .97 : smoothstep(.3, .75, n) * .72));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    }));
+    w.position.y = y; w.renderOrder = 2 + i; w.raycast = () => {}; w.name = 'mgla'; w.frustumCulled = false; grupa.add(w);
+  }
 
   const kafelki: Kafelek[] = new Array(ile);
   const postep = new Float32Array(ile);   // 0 = mgła stoi, > 0 = znika, >= 1 = zniknęła
   const znikajace: number[] = [];
   let odkrytych = 0;
-
-  const m = new THREE.Matrix4();
-  const pozycja = new THREE.Vector3();
-  const skala = new THREE.Vector3(1, 1, 1);
-  const obrot = new THREE.Quaternion();
 
   const swiatX = (gx: number) => gx - polowa + 0.5;
   const swiatZ = (gz: number) => gz - polowa + 0.5;
@@ -80,23 +91,12 @@ export function utworzSiatke(scena: THREE.Scene, bok: number): Siatka {
     for (let gx = 0; gx < bok; gx++) {
       const i = indeks(gx, gz);
       kafelki[i] = { x: swiatX(gx), z: swiatZ(gz), rodzaj: 'ocean', odkryty: false };
-      pozycja.set(kafelki[i].x, WYSOKOSC_MGLY, kafelki[i].z);
-      plyty.setMatrixAt(i, m.compose(pozycja, obrot, skala));
     }
   }
-  plyty.instanceMatrix.needsUpdate = true;
-  grupa.add(plyty);
   scena.add(grupa);
 
-  /** Płyta w trakcie znikania: opada i maleje; po czasie chowa się na dobre (skala 0). */
-  const ustawPlyte = (i: number, p: number) => {
-    const k = kafelki[i];
-    const t = Math.min(1, p);
-    const s = Math.max(0.0001, 1 - t);
-    pozycja.set(k.x, WYSOKOSC_MGLY - OPADANIE * t, k.z);
-    skala.set(s, s, s);
-    plyty.setMatrixAt(i, m.compose(pozycja, obrot, skala));
-  };
+  /** Mgła nad kafelkiem w trakcie znikania: gęstość schodzi do zera miękko, bez skoku na końcu. */
+  const ustawPlyte = (i: number, p: number) => { const t = Math.min(1, p); gestosc[i] = Math.round(255 * (1 - t * t * (3 - 2 * t))); };
 
   return {
     grupa,
@@ -123,7 +123,7 @@ export function utworzSiatke(scena: THREE.Scene, bok: number): Siatka {
         odkrytych += 1;
         nowe += 1;
       }
-      if (nowe) plyty.instanceMatrix.needsUpdate = true;
+      if (nowe) mapa.needsUpdate = true;
       return nowe;
     },
     odkryj(x, z, promien) {
@@ -155,7 +155,7 @@ export function utworzSiatke(scena: THREE.Scene, bok: number): Siatka {
         ustawPlyte(i, postep[i]);
         if (postep[i] >= 1) znikajace.splice(n, 1);
       }
-      plyty.instanceMatrix.needsUpdate = true;
+      mapa.needsUpdate = true;
     },
   };
 }
