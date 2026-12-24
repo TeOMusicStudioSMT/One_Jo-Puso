@@ -73,6 +73,56 @@ export function zBase64(s: string): Uint8Array {
   return out;
 }
 
+/**
+ * 🔁 KARTY PRZEMIANOWANE. Zapis niesie CAŁE karty, więc po zmianie nazwy w grze stary plik
+ * trzymałby stare id i starą nazwę — Mistrz Adamus wróciłby na pokład po przemianowaniu go na
+ * Mistrza Pauzy. Zamiast odmawiać wczytania, podmieniamy je przy wejściu: `WERSJA` zostaje 1,
+ * bo kształt zapisu się nie zmienił — zmieniły się imiona.
+ *
+ * ⚠️ WPIS ZOSTAJE TU NA ZAWSZE. Skasowany za rok = czyjś stary zapis przestaje wchodzić,
+ * i to po cichu: karta po prostu nie przejdzie widełek i zniknie z plecaka.
+ */
+export const PRZEMIANOWANE: { stare: string; nowe: string; staraNazwa: string; nowaNazwa: string }[] = [
+  { stare: 'adamus', nowe: 'mistrz-pauzy', staraNazwa: 'Mistrz Adamus', nowaNazwa: 'Mistrz Pauzy' },
+  { stare: 'kompas_shaumbry', nowe: 'kompas_wlasnego_kursu', staraNazwa: 'Kompas Shaumbry', nowaNazwa: 'Kompas Własnego Kursu' },
+];
+
+/** Nowe id dla starego — razem z odbiciem z paczki (`kompas_shaumbry#neonowa`). */
+export function noweId(id: string): string {
+  const [baza, odbicie] = String(id).split('#');
+  const m = PRZEMIANOWANE.find((x) => x.stare === baza);
+  if (!m) return id;
+  return odbicie ? `${m.nowe}#${odbicie}` : m.nowe;
+}
+
+/** Karta ze starego zapisu dostaje nowe id, nową nazwę i nową ścieżkę obrazu. */
+export function przemianujKarte(k: Karta): Karta {
+  const [baza] = String(k.id).split('#');
+  const m = PRZEMIANOWANE.find((x) => x.stare === baza);
+  if (!m) return k;
+  return {
+    ...k,
+    id: noweId(k.id),
+    // ⚠️ `replace`, nie podmiana całości: odbicie z paczki nosi ogon („· HArCNe"), który zostaje.
+    nazwa: String(k.nazwa).replace(m.staraNazwa, m.nowaNazwa),
+    obraz: k.obraz ? k.obraz.replace(`${m.stare}.png`, `${m.nowe}.png`) : k.obraz,
+  };
+}
+
+/** Przepuszcza cały zapis przez przemianowania. Niczego poza nazwami kart nie rusza. */
+export function przemianuj(z: Zapis): Zapis {
+  return {
+    ...z,
+    talia: {
+      poklad: (z.talia.poklad ?? []).map(przemianujKarte),
+      plecak: (z.talia.plecak ?? []).map(przemianujKarte),
+      uszkodzone: (z.talia.uszkodzone ?? []).map(noweId),
+    },
+    zabrane: (z.zabrane ?? []).map(noweId),
+    stosDubli: (z.stosDubli ?? []).map(([id, ile]) => [noweId(id), ile] as [string, number]),
+  };
+}
+
 /** Ten sam świat? Porównujemy WPROST, bo „prawie ten sam" nie istnieje. */
 export function tenSamSwiat(a: SwiatZapisu, b: SwiatZapisu): boolean {
   return a.bok === b.bok && a.ziarnoWysp === b.ziarnoWysp && a.ziarnoObcych === b.ziarnoObcych;
@@ -113,5 +163,6 @@ export function wczytaj(magazyn: Magazyn, swiat: SwiatZapisu): { zapis: Zapis } 
   if (!z.swiat || !tenSamSwiat(z.swiat, swiat)) return { odmowa: 'zapis z innego świata — wyspy leżałyby gdzie indziej' };
   if (!z.talia || !Array.isArray(z.talia.poklad) || !Array.isArray(z.talia.plecak)) return { odmowa: 'zapis bez talii' };
   if (typeof z.mgla !== 'string') return { odmowa: 'zapis bez mgły' };
-  return { zapis: z };
+  // 🔁 Przemianowane karty podmieniamy TU, żeby reszta gry nigdy nie zobaczyła starych imion.
+  return { zapis: przemianuj(z) };
 }

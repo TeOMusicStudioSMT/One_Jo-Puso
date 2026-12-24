@@ -1,7 +1,7 @@
 {
   "packId": "pack_01_przebudzenie_latarni",
   "dzien": "2026-11-27",
-  "opis": "Pierwsza paczka Rady 7 — domknięta 2026-11-27: dziesięć kart, w tym dwie od zaprzyjaźnionej załogi z Shaumbry. Każda karta działa przy stole i daje coś na planszy wyspy albo na morzu.",
+  "opis": "Pierwsza paczka Rady 7 — domknięta 2026-11-27: dziesięć kart, w tym dwie od Załogi Przymierza. Każda karta działa przy stole i daje coś na planszy wyspy albo na morzu.",
   "zrodlo": "Rada 7, nagranie z 2026-11-27 (Gemini). Przepisane do formatu gry przez Klaudiusza.",
   "doUstalenia": [
     "Nic. Rada uzupełniła wszystkie pięć braków 2026-11-27 — paczka 01 jest zamknięta.",
@@ -210,8 +210,8 @@
       }
     },
     {
-      "id": "kompas_shaumbry",
-      "name": "Kompas Shaumbry",
+      "id": "kompas_wlasnego_kursu",
+      "name": "Kompas Własnego Kursu",
       "element": "powietrze",
       "rodzaj": "ekwipunek",
       "opis": "Zaprzyjaźniona załoga nie wskazuje drogi. Wskazuje, że droga jest.",

@@ -1,0 +1,78 @@
+{
+  "pakiet": "2026-12-03",
+  "opis": "Trzy kadłuby z projektów Katedry (bryły Meshy z konceptów FLUX, 2026-12-03). To TA talia stawia statek na wodzie: `bryla.plik` nosi tylko pełny model karty, paczka dnia go nie przenosi. Statki trafiają na TARG wyspy — tam karta wchodzi do plecaka, a na pokład wkłada ją gracz w panelu talii (stary statek wraca wtedy do plecaka).",
+  "karty": [
+    {
+      "id": "latarniowiec-obecnosc",
+      "rodzaj": "statek",
+      "nazwa": "Latarniowiec „Obecność”",
+      "opis": "Flagowiec bez dział: zamiast luf dzwon i soczewka. Widzi najdalej, mieści całą załogę, a przy stole nie bije — każe ucichnąć.",
+      "rzadkosc": "suwerenna",
+      "obraz": null,
+      "efekt": "cancel_round",
+      "naMorzu": {
+        "predkosc": 1,
+        "miejsceZalogi": 3,
+        "promienOdkrycia": 3
+      },
+      "przyStole": {
+        "sila": 0,
+        "zywiol": "cisza"
+      },
+      "pakiet": "2026-12-03",
+      "bryla": {
+        "plik": "latarniowiec-obecnosc.glb",
+        "dlugosc": 5,
+        "latarnia": true
+      }
+    },
+    {
+      "id": "zniwiarz-ciszy",
+      "rodzaj": "statek",
+      "nazwa": "Żniwiarz Ciszy",
+      "opis": "Smukły zwiadowca Oddi. Najszybszy z trójki, jedna koja, oczy do mgły — po wygranej rundzie odsłania dwa kafelki.",
+      "rzadkosc": "szlachetna",
+      "obraz": null,
+      "efekt": "reveal_fog_2_on_win",
+      "naMorzu": {
+        "predkosc": 3,
+        "miejsceZalogi": 1,
+        "promienOdkrycia": 2
+      },
+      "przyStole": {
+        "sila": 3,
+        "zywiol": "powietrze"
+      },
+      "pakiet": "2026-12-03",
+      "bryla": {
+        "plik": "zniwiarz-ciszy.glb",
+        "dlugosc": 3,
+        "latarnia": false
+      }
+    },
+    {
+      "id": "rdzawy-mlyn",
+      "rodzaj": "statek",
+      "nazwa": "Rdzawy Młyn",
+      "opis": "Kadłub z wraków, koło młyńskie zamiast steru. Dwie koje, wolny i uparty — ujemne pola Wraku i Sztormu go nie ruszają.",
+      "rzadkosc": "zwykla",
+      "obraz": null,
+      "efekt": "ignore_negative_fields",
+      "naMorzu": {
+        "predkosc": 1,
+        "miejsceZalogi": 2,
+        "promienOdkrycia": 0
+      },
+      "przyStole": {
+        "sila": 3,
+        "zywiol": "ziemia"
+      },
+      "pakiet": "2026-12-03",
+      "bryla": {
+        "plik": "rdzawy-mlyn.glb",
+        "dlugosc": 2,
+        "latarnia": false
+      }
+    }
+  ]
+}

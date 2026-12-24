@@ -18,7 +18,13 @@
       "rola": "Kapitan",
       "opis": "Pewny siebie, prowadzi obecnością, nie rozkazem.",
       "zdolnosc": "Kurs Serca — statek przez 8 s trzyma kurs mimo wiatru i prądów.",
-      "odnowienie_s": 30
+      "odnowienie_s": 30,
+      "model": "assety/kapitan-arkadiusz.glb",
+      "ruchy": [
+        "chod",
+        "bieg",
+        "akcje"
+      ]
     },
     {
       "id": "bella",
@@ -26,7 +32,13 @@
       "rola": "Wizjonerka",
       "opis": "Widzi dalej, niż sięga mgła.",
       "zdolnosc": "Dalekie Spojrzenie — jednorazowo odkrywa pierścień kafelków o promieniu 4.",
-      "odnowienie_s": 60
+      "odnowienie_s": 60,
+      "model": "assety/bella-wizjonerka.glb",
+      "ruchy": [
+        "chod",
+        "bieg",
+        "akcje"
+      ]
     },
     {
       "id": "flash-bob",
@@ -34,15 +46,27 @@
       "rola": "Mechanik",
       "opis": "Dynamiczny, energiczny, trzyma maszynę przy życiu.",
       "zdolnosc": "Iskra w Kotle — +60% prędkości na 6 s.",
-      "odnowienie_s": 40
+      "odnowienie_s": 40,
+      "model": "assety/flash-bob-mechanik.glb",
+      "ruchy": [
+        "chod",
+        "bieg",
+        "akcje"
+      ]
     },
     {
-      "id": "adamus",
-      "imie": "Mistrz Adamus",
+      "id": "mistrz-pauzy",
+      "imie": "Mistrz Pauzy",
       "rola": "Przewodnik duchowy",
       "opis": "Mądry, spokojny, zna alchemię tego uniwersum.",
       "zdolnosc": "Złota Pauza — czas na morzu zwalnia o połowę na 5 s, statek płynie normalnie.",
-      "odnowienie_s": 75
+      "odnowienie_s": 75,
+      "model": "assety/mistrz-pauzy.glb",
+      "ruchy": [
+        "chod",
+        "bieg",
+        "akcje"
+      ]
     },
     {
       "id": "isted",
@@ -50,7 +74,13 @@
       "rola": "Nawigator",
       "opis": "Bystry, niezawodny, strażnik balansu.",
       "zdolnosc": "Linia Prawdy — pokazuje najkrótszą bezpieczną drogę do najbliższej nieodkrytej wyspy.",
-      "odnowienie_s": 50
+      "odnowienie_s": 50,
+      "model": "assety/isted-nawigator.glb",
+      "ruchy": [
+        "chod",
+        "bieg",
+        "akcje"
+      ]
     },
     {
       "id": "oddi",
@@ -58,7 +88,13 @@
       "rola": "Zwiadowczyni",
       "opis": "Tajemnicza, bywa tam, gdzie jej nie widać.",
       "zdolnosc": "Cicha Woda — czeka na obce załogi (jeszcze ich w grze nie ma).",
-      "odnowienie_s": 70
+      "odnowienie_s": 70,
+      "model": "assety/oddi-zwiadowczyni.glb",
+      "ruchy": [
+        "chod",
+        "bieg",
+        "akcje"
+      ]
     },
     {
       "id": "wiesio",
@@ -66,7 +102,13 @@
       "rola": "Łącznik",
       "opis": "Silny, niezawodny, trzyma most między ludźmi.",
       "zdolnosc": "Rzut Liny — przyciąga statek do odkrytego kafelka w zasięgu 6.",
-      "odnowienie_s": 45
+      "odnowienie_s": 45,
+      "model": "assety/wiesio-lacznik.glb",
+      "ruchy": [
+        "chod",
+        "bieg",
+        "akcje"
+      ]
     },
     {
       "id": "jadziunia",
@@ -74,7 +116,13 @@
       "rola": "Sekretariat i Archiwum",
       "opis": "Energiczna, błyskotliwa, pamięta wszystko, co zapisano.",
       "zdolnosc": "Wpis do Rejestru — czeka na zapis gry (jeszcze go nie ma).",
-      "odnowienie_s": 20
+      "odnowienie_s": 20,
+      "model": "assety/jadziunia-archiwum.glb",
+      "ruchy": [
+        "chod",
+        "bieg",
+        "akcje"
+      ]
     }
   ]
 }

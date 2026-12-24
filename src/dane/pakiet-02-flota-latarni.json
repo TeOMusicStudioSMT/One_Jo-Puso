@@ -1,0 +1,138 @@
+{
+  "packId": "flota_latarni",
+  "dzien": "2026-12-03",
+  "opis": "Flota Latarni — pięć kart z projektów statków i budowli, których gra jeszcze nie miała. Rzadkość z projektu to miejsce, w którym siedzi efekt-podpis karty (Latarniowiec na suwerennej, Rdzawy Młyn na zwykłej), a nie jedyne jej odbicie. Latarniowiec i Port Pauzy mają siłę 0 we wszystkich odbiciach — celowo: w projekcie nasze jednostki nie mają dział, mają dzwony i soczewki, a cisza nie bije.",
+  "zrodlo": "Projekty własne Katedry z 2026-12-03 (bryły Meshy z konceptów FLUX), opisane w src/dane/projekty-statkow-i-budowli.md. Zlecenie Suwerena: „plus pare statków i budowli… zaprojektuj jakies”. Przepisane do formatu paczki dnia przez Klaudiusza.",
+  "doUstalenia": [
+    "Kadłuby: paczka dnia NIE przenosi pola `bryla` — `doKarty` sprasowuje kartę do `przyStole`, więc trzy statki wchodzą tu jako karty stołu, a bryły latarniowiec-obecnosc.glb, zniwiarz-ciszy.glb i rdzawy-mlyn.glb zostają na dysku. Kadłub na wodzie stawia karta `statek` z talii typu karty-start.json — to osobna decyzja Suwerena, nie ta paczka.",
+    "Pola budowli (budynek.odkryjWokol / przerzut / dublonyNaWizyte): ten sam powód — paczka dnia ich nie niesie. Port Pauzy i Targ Pływów są tu kartami stołu; ich bryły port-pauzy.glb i targ-plywow.glb już stoją na wyspach jako rekwizyty.",
+    "Obrazy kart zostawione na null. Koncepty FLUX są w Pracowni, ale żeby karta pokazała swój obraz, plik musi wylądować w public/karty/ — paczka nie obiecuje pliku, którego w grze nie ma."
+  ],
+  "cards": [
+    {
+      "id": "latarniowiec_obecnosc",
+      "name": "Latarniowiec „Obecność”",
+      "element": "cisza",
+      "rodzaj": "statek",
+      "opis": "Flagowiec bez dział: zamiast luf niesie dzwon i soczewkę. Nie bije — świeci i każe ucichnąć.",
+      "versions": {
+        "zwykla": {
+          "power": 0,
+          "effect": "reveal_fog_1"
+        },
+        "szlachetna": {
+          "power": 0,
+          "effect": "reveal_island_secret"
+        },
+        "neonowa": {
+          "power": 0,
+          "effect": "cancel_round_light_1"
+        },
+        "suwerenna": {
+          "power": 0,
+          "effect": "cancel_round"
+        }
+      }
+    },
+    {
+      "id": "zniwiarz_ciszy",
+      "name": "Żniwiarz Ciszy",
+      "element": "powietrze",
+      "rodzaj": "statek",
+      "opis": "Smukły zwiadowca Oddi. Żnie mgłę zamiast wrogów: wraca z kafelkami, z lepszym rzutem i z wiedzą, gdzie leży nieodkryta wyspa.",
+      "versions": {
+        "zwykla": {
+          "power": 2,
+          "effect": "dice_bonus_1"
+        },
+        "szlachetna": {
+          "power": 3,
+          "effect": "reveal_fog_2_on_win"
+        },
+        "neonowa": {
+          "power": 4,
+          "effect": "dice_bonus_1_and_fog_2"
+        },
+        "suwerenna": {
+          "power": 5,
+          "effect": "quantum_tunnel"
+        }
+      }
+    },
+    {
+      "id": "rdzawy_mlyn",
+      "name": "Rdzawy Młyn",
+      "element": "ziemia",
+      "rodzaj": "statek",
+      "opis": "Kadłub z wraków, koło młyńskie zamiast steru. Jedyny z trójki, który naprawdę bije — i jedyny, któremu sztorm nie szkodzi.",
+      "versions": {
+        "zwykla": {
+          "power": 3,
+          "effect": "ignore_negative_fields"
+        },
+        "szlachetna": {
+          "power": 4,
+          "effect": "negative_to_bonus_2"
+        },
+        "neonowa": {
+          "power": 5,
+          "effect": "repair_and_extra_move"
+        },
+        "suwerenna": {
+          "power": 6,
+          "effect": "choose_board_direction"
+        }
+      }
+    },
+    {
+      "id": "port_pauzy",
+      "name": "Port Pauzy",
+      "element": "cisza",
+      "rodzaj": "budynek",
+      "opis": "Przystań, w której nikt nie krzyczy. Cumowanie bez opłaty, przeskok do portu, a w najwyższym odbiciu rozbrojone całe spotkanie.",
+      "versions": {
+        "zwykla": {
+          "power": 0,
+          "effect": "free_mooring"
+        },
+        "szlachetna": {
+          "power": 0,
+          "effect": "jump_to_port"
+        },
+        "neonowa": {
+          "power": 0,
+          "effect": "clear_anal_shiza"
+        },
+        "suwerenna": {
+          "power": 0,
+          "effect": "peaceful_trade_and_map_piece"
+        }
+      }
+    },
+    {
+      "id": "targ_plywow",
+      "name": "Targ Pływów",
+      "element": "woda",
+      "rodzaj": "budynek",
+      "opis": "Kramy na palach handlują dwa razy dziennie — wtedy, gdy woda odejdzie. Zysk z Targu podwójny, a przy równych pływach ręce wyrównują się same.",
+      "versions": {
+        "zwykla": {
+          "power": 1,
+          "effect": "double_market_gain"
+        },
+        "szlachetna": {
+          "power": 2,
+          "effect": "draw_resource_on_win"
+        },
+        "neonowa": {
+          "power": 3,
+          "effect": "extra_card_on_peace"
+        },
+        "suwerenna": {
+          "power": 4,
+          "effect": "equalize_hand"
+        }
+      }
+    }
+  ]
+}

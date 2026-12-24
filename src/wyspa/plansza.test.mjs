@@ -267,7 +267,7 @@ wBurzy.rzuc();
 assert.equal(wBurzy.stan().sztorm.nr, 2);
 assert.ok('odmowa' in wBurzy.skocz(3) && wBurzy.skocz(3).odmowa.includes('sztorm'));
 
-// 🧭 Kompas Shaumbry · HArCNe: zawrócenie zmienia KIERUNEK ruchu po pierścieniu
+// 🧭 Kompas Własnego Kursu · HArCNe: zawrócenie zmienia KIERUNEK ruchu po pierścieniu
 const kompas = zPortem({ wyborKierunku: 1 });
 assert.equal(kompas.stan().kierunek, 1);
 assert.deepEqual(kompas.zawroc(), { kierunek: -1 });

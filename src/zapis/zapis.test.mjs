@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { zapisz, wczytaj, skasuj, doBase64, zBase64, tenSamSwiat, KLUCZ, WERSJA } from './zapis.ts';
+import { zapisz, wczytaj, skasuj, doBase64, zBase64, tenSamSwiat, przemianuj, przemianujKarte, noweId, PRZEMIANOWANE, KLUCZ, WERSJA } from './zapis.ts';
 
 /** Magazyn na niby — ten sam kształt, co `localStorage`, bez przeglądarki. */
 const magazyn = (start = {}) => {
@@ -103,5 +103,55 @@ const mKasuj = magazyn();
 zapisz(pelny(), mKasuj);
 skasuj(mKasuj);
 assert.ok('odmowa' in wczytaj(mKasuj, SWIAT));
+
+
+// 🔁 PRZEMIANOWANE KARTY — staraKarta zapis ma dalej WCHODZIĆ, a nie odmawiać
+// Dwie nazwy („Mistrz Adamus", „Kompas Shaumbry") były pożyczone z cudzego świata i zmieniły się
+// na własne. Zapis niesie CAŁE karty, więc bez tego Mistrz Adamus wracałby na pokład po zmianie.
+
+assert.equal(noweId('adamus'), 'mistrz-pauzy');
+assert.equal(noweId('kompas_shaumbry#neonowa'), 'kompas_wlasnego_kursu#neonowa', 'odbicie z paczki zostaje');
+assert.equal(noweId('bella'), 'bella', 'karty nieprzemianowanej nie ruszamy');
+assert.equal(noweId('mistrz-pauzy'), 'mistrz-pauzy', 'nowa nazwa przechodzi bez zmian — migracja się nie zapętla');
+
+const staraKarta = { ...karta('adamus'), nazwa: 'Mistrz Adamus', obraz: 'karty/adamus.png', rzadkosc: 'suwerenna' };
+const nowaKarta = przemianujKarte(staraKarta);
+assert.equal(nowaKarta.id, 'mistrz-pauzy');
+assert.equal(nowaKarta.nazwa, 'Mistrz Pauzy');
+assert.equal(nowaKarta.obraz, 'karty/mistrz-pauzy.png', 'portret też zmienił nazwę pliku');
+assert.equal(nowaKarta.przyStole, staraKarta.przyStole, 'reszta karty nietknięta');
+
+// ⚠️ Odbicie z paczki nosi ogon („· HArCNe") — podmieniamy PRZEDROSTEK, nie całą nazwę
+const odbicie = przemianujKarte({ ...karta('kompas_shaumbry#neonowa'), nazwa: 'Kompas Shaumbry · HArCNe' });
+assert.equal(odbicie.id, 'kompas_wlasnego_kursu#neonowa');
+assert.equal(odbicie.nazwa, 'Kompas Własnego Kursu · HArCNe');
+
+// cały zapis: ręka, połamane, zabrane z wysp i stos dubli
+const przedZmiana = {
+  ...pelny(),
+  talia: { poklad: [staraKarta], plecak: [karta('bella'), karta('kompas_shaumbry#zwykla')], uszkodzone: ['adamus', 'bella'] },
+  zabrane: ['adamus', 'oddi'],
+  stosDubli: [['kompas_shaumbry#zwykla', 2], ['most_wiesia#zwykla', 1]],
+};
+const po = przemianuj(przedZmiana);
+assert.deepEqual(po.talia.poklad.map((k) => k.id), ['mistrz-pauzy']);
+assert.deepEqual(po.talia.plecak.map((k) => k.id), ['bella', 'kompas_wlasnego_kursu#zwykla']);
+assert.deepEqual(po.talia.uszkodzone, ['mistrz-pauzy', 'bella'], 'połamana karta zostaje połamana');
+assert.deepEqual(po.zabrane, ['mistrz-pauzy', 'oddi'], 'kto zszedł z wyspy, nie wraca na nią pod nowym imieniem');
+assert.deepEqual(po.stosDubli, [['kompas_wlasnego_kursu#zwykla', 2], ['most_wiesia#zwykla', 1]], 'stos do przetopu nie gubi dubli');
+assert.equal(po.dublony, przedZmiana.dublony, 'poza nazwami nic się nie rusza');
+assert.equal(po.mgla, przedZmiana.mgla);
+
+// ⚠️ WERSJA zostaje 1: kształt zapisu się nie zmienił, więc staraKarta plik ma WEJŚĆ, a nie odmówić
+const mPrzedZmiana = magazyn();
+zapisz(przedZmiana, mPrzedZmiana);
+const wczytany = wczytaj(mPrzedZmiana, SWIAT);
+assert.ok('zapis' in wczytany, JSON.stringify(wczytany));
+assert.deepEqual(wczytany.zapis.talia.poklad.map((k) => k.nazwa), ['Mistrz Pauzy'], 'wczytanie samo przemianowuje');
+
+// ⚠️ Wpis o przemianowaniu zostaje na zawsze — skasowany, staraKarta zapis po cichu gubi kartę
+assert.ok(PRZEMIANOWANE.some((x) => x.stare === 'adamus'));
+assert.ok(PRZEMIANOWANE.some((x) => x.stare === 'kompas_shaumbry'));
+assert.ok(PRZEMIANOWANE.every((x) => x.stare && x.nowe && x.staraNazwa && x.nowaNazwa));
 
 console.log('zapis: wszystkie sprawdzenia przeszły');

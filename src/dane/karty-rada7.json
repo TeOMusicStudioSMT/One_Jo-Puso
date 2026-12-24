@@ -23,12 +23,12 @@
       "przyStole": { "sila": 3, "zywiol": "ogien" }
     },
     {
-      "id": "adamus",
+      "id": "mistrz-pauzy",
       "rodzaj": "postac",
-      "nazwa": "Mistrz Adamus",
+      "nazwa": "Mistrz Pauzy",
       "opis": "Przewodnik duchowy. Mądry, spokojny, zna alchemię tego uniwersum.",
       "rzadkosc": "suwerenna",
-      "obraz": "karty/adamus.png",
+      "obraz": "karty/mistrz-pauzy.png",
       "naMorzu": { "zasiegOwocu": 2 },
       "przyStole": { "sila": 2, "zywiol": "cisza" }
     },

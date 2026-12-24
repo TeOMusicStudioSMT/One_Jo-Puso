@@ -118,7 +118,7 @@ export interface PremieWizyty {
   ujemneNaPremie?: number;
   /** ⚓ Ile razy można przeskoczyć na wybrany Port bez rzutu (Most Wiesia · HArCNe). */
   skokDoPortu?: number;
-  /** 🧭 Ile razy można zawrócić ruch po pierścieniu (Kompas Shaumbry · HArCNe). */
+  /** 🧭 Ile razy można zawrócić ruch po pierścieniu (Kompas Własnego Kursu · HArCNe). */
   wyborKierunku?: number;
 }
 
@@ -181,7 +181,7 @@ export interface Plansza {
    * obiecuje przeskok, nie celowanie kośćmi.
    */
   skocz(nr: number): { rzut: Rzut } | { odmowa: string };
-  /** 🧭 Kompas Shaumbry · HArCNe: zawraca ruch po pierścieniu. Sztorm też zacznie cofać w drugą stronę. */
+  /** 🧭 Kompas Własnego Kursu · HArCNe: zawraca ruch po pierścieniu. Sztorm też zacznie cofać w drugą stronę. */
   zawroc(): { kierunek: 1 | -1 } | { odmowa: string };
   /** Numery pól Portu na tym pierścieniu — gracz widzi cały pierścień, więc nie ma tu nic ukrytego. */
   porty(): number[];

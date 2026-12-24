@@ -22,6 +22,7 @@ import { ktoNaWyspie } from './wyspa/spotkania.ts';
 import { ulozPierscien, utworzPlansze, cenaBudynku, oplataZaCumowanie, RZUTY_NA_WIZYTE } from './wyspa/plansza.ts';
 import { utworzOknoPlanszy, type SwiatPlanszy } from './wyspa/planszaUi.ts';
 import pakietBudynkow from './dane/karty-budynki.json';
+import pakietStatkow from './dane/karty-statki.json';
 import { otworzPaczke, spioceEfekty, sprawdzPakiet, przetop, zIdOdbicia, doKarty, daSiePrzetopic, DO_PRZETOPU, DUBEL_NA_DUBLONY, KART_W_PACZCE, type Pakiet } from './karty/pakiet.ts';
 import { utworzOknoPaczki, type WierszDubla } from './karty/paczkaUi.ts';
 import paczkaDnia from './dane/pakiet-01-przebudzenie-latarni.json';
@@ -87,7 +88,7 @@ const zaloga = utworzPasek((k) => {
   if (k.id === 'wiesio') { const w = wyspy.najblizsza(statek.pozycja().x, statek.pozycja().z); if (w) cel = new THREE.Vector3(w.x, 0, w.z); }
   if (k.id === 'isted') { const w = wyspy.lista.find((x) => !x.odkryta); if (w) cel = new THREE.Vector3(w.x, 0, w.z); }  // Linia Prawdy
   if (k.id === 'arkadiusz') kursSercaDo = window.__gra.czas + 8;                           // Kurs Serca
-  if (k.id === 'adamus') zlotaPauzaDo = window.__gra.czas + 5;                             // Złota Pauza
+  if (k.id === 'mistrz-pauzy') zlotaPauzaDo = window.__gra.czas + 5;                             // Złota Pauza
   // ⚠️ Oddi i Jadziunia czekają na systemy, których jeszcze nie ma (zapis gry, stół karciany).
   // Ich karty NIC nie robią i mówią to wprost w podpowiedzi — zamiast udawać, że działają.
   hud.dataset.zdolnosc = k.zdolnosc ?? '';
@@ -137,7 +138,7 @@ else {
 }
 const oknoPaczki = utworzOknoPaczki();
 
-// ⚗️ Alchemia Adamusa: duble leżą na stosie, a trzy z nich przetapiają się w jedną sztukę
+// ⚗️ Alchemia Przetopu: duble leżą na stosie, a trzy z nich przetapiają się w jedną sztukę
 // odbicie wyżej. Dubel nie jest śmieciem — jest rudą. Suwerenny nie ma dokąd iść, więc idzie w złoto.
 const stosDubli = new Map<string, number>();
 
@@ -362,6 +363,14 @@ if (odrzuconaRada.length) console.warn('🃏 karty Rady odrzucone:', odrzuconaRa
 const { karty: pulaBudynkow, odrzucone: odrzuconeBudynki } = przyjmijKarty(pakietBudynkow.karty, pakietBudynkow.pakiet);
 if (odrzuconeBudynki.length) console.warn('🃏 budynki odrzucone:', odrzuconeBudynki);
 
+// ⛵ KADŁUBY NA SPRZEDAŻ. Statek z `bryla.plik` może przyjść TYLKO z pełnego modelu karty —
+// paczka dnia (`doKarty`) sprasowuje kartę do `przyStole` i pole `bryla` po drodze ginie.
+// Targ to jedyne pole planszy, które wkłada kartę do PLECAKA; port stawia budynki na wyspie,
+// więc statku nie ma gdzie indziej kupić. Na pokład wkłada go potem gracz w panelu talii.
+// ⚠️ Te karty NIE wchodzą do `pulaObcych`: obca załoga trzymałaby wtedy nasz flagowiec w ręce.
+const { karty: pulaStatkow, odrzucone: odrzuconeStatki } = przyjmijKarty(pakietStatkow.karty, pakietStatkow.pakiet);
+if (odrzuconeStatki.length) console.warn('🃏 statki odrzucone:', odrzuconeStatki);
+
 // 🏝️ Plansza wyspy. `naLadzie` to wyspy, na których WŁAŚNIE stoimy — wyjście w morze je zwalnia,
 // więc tu się WRACA. `postawione` i `zabrane` zostają na zawsze: budynek stoi, a kto odpłynął, odpłynął.
 const oknoPlanszy = utworzOknoPlanszy();
@@ -453,7 +462,7 @@ function otworzPlansze(nr: number) {
     {
       spotkanie: kto,
       budynki: pulaBudynkow.map((k) => ({ karta: k, cena: cenaBudynku(k) })),
-      targ: pulaObcych,
+      targ: [...pulaObcych, ...pulaStatkow],
       postawione: stoi,
       zabrane,
     },
@@ -796,7 +805,7 @@ function petla(teraz: number) {
   const dt = Math.min((teraz - ostatni) / 1000, 0.05);
   ostatni = teraz;
 
-  // ⏳ Złota Pauza Mistrza Adamusa: świat zwalnia o połowę, statek płynie normalnie.
+  // ⏳ Złota Pauza Mistrza Pauzy: świat zwalnia o połowę, statek płynie normalnie.
   const dtSwiata = window.__gra.czas < zlotaPauzaDo ? dt * 0.5 : dt;
   morze.krok(dtSwiata);
   // 💛 Kurs Serca Kapitana: przez 8 s statek trzyma kurs, choćby ręka zwolniła ster.

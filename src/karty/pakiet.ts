@@ -219,7 +219,7 @@ export function wylosujOdbicie(los: () => number = Math.random): Rzadkosc {
 export const KART_W_PACZCE = 3;
 
 /**
- * ⚗️ ALCHEMIA ADAMUSA (Rada 7, 2026-11-27). Trzy duble tej samej karty w tej samej rzadkości
+ * ⚗️ ALCHEMIA PRZETOPU (Rada 7, 2026-11-27). Trzy duble tej samej karty w tej samej rzadkości
  * przetapiają się w JEDNĄ sztukę tej karty o odbicie wyżej. Dubel nie jest śmieciem — jest rudą.
  *
  * Suwerennego odbicia nie ma w co przetopić (wyżej już nic nie ma), więc idzie w złoto od razu.

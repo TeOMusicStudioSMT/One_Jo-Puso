@@ -11,7 +11,7 @@
 | Statek z karty `statek`, załoga = pokład | `src/statek/`, `src/karty/talia.ts` | ✅ |
 | 🎴 Stół karciany (bot na tych samych zasadach) | `src/stol/` | ✅ mini-gra |
 | 🏝️ Plansza wyspy (pierścień 16 pól, 2k6, sztorm) | `src/wyspa/` | ✅ mini-gra |
-| Paczki Rady 7, 32 efekty, Alchemia Adamusa | `src/karty/pakiet.ts` | ✅ |
+| Paczki Rady 7, 32 efekty, Alchemia Przetopu | `src/karty/pakiet.ts` | ✅ |
 | 💾 Zapis gry | `src/zapis/` | ✅ |
 | 🔌 Gniazdo mini-gier | `src/minigames/registry.ts` | ✅ |
 | 🃏 Karta kolekcjonerska (wizualna) | `src/ui/CardComponent.ts` | ✅ |

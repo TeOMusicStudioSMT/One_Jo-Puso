@@ -155,7 +155,7 @@ ta sama wyspa bierze zawsze tyle samo i da się policzyć, czy warto tam wracać
 zamyka wyspy**: cumujesz na dziko, wyspa bierze, co masz, i masz **o jeden rzut mniej**. Gra, która
 nie wpuszcza spłukanego gracza na brzeg, zatrzymuje się na dobre.
 
-**🧭 Pierścień ma dwie strony.** Pionek domyślnie idzie zgodnie z numerami pól; Kompas Shaumbry
+**🧭 Pierścień ma dwie strony.** Pionek domyślnie idzie zgodnie z numerami pól; Kompas Własnego Kursu
 pozwala **zawrócić**. Wtedy sztorm też zdmuchuje w drugą stronę — przeciw Twojemu kursowi, a nie
 „w dół numerów". Inaczej zawrócenie byłoby sposobem na to, żeby sztorm podwoził w stronę portu.
 
@@ -203,7 +203,7 @@ zbudowanie Księgozbioru — czeka.
 
 W paczce są **3 karty**.
 
-### ⚗️ Alchemia Adamusa — co z dublami
+### ⚗️ Alchemia Przetopu — co z dublami
 
 Dubel nie jest śmieciem, jest rudą. **Trzy duble tej samej karty w tej samej rzadkości przetapiają
 się w jedną sztukę odbicie wyżej**: 3 Materiały → 1 Aether, 3 Aethery → 1 HArCNe, 3 HArCNe → 1 0.00G.
@@ -215,7 +215,7 @@ niż mieć lepiej. To WYBÓR gracza, nie domyślna droga.
 
 ## Droga paczki do gry
 
-0. Paczka 01 „Przebudzenie Latarni" jest **zamknięta**: 10 kart (8 Rady + Kompas Shaumbry i Promień Sojuszu).
+0. Paczka 01 „Przebudzenie Latarni" jest **zamknięta**: 10 kart (8 Rady + Kompas Własnego Kursu i Promień Sojuszu).
 1. **Katedra składa szkic** — `POST /api/jo-puso/szkic` (`services/PaczkaJoPuso.js`): kompletny szkielet
    z kodami efektów **z tego rejestru**, który gra naprawdę wykonuje. Szkic nosi znacznik `DO NAPISANIA`
    i sam z siebie **nie wejdzie** do gry.

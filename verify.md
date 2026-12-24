@@ -45,6 +45,8 @@ Konsola przy starcie ma być **cicha**: ostrzeżenie o kartach albo efektach zna
    „💾 wczytano grę z …".
 5. Zmieniłeś kształt zapisu? Sprawdź też STARY zapis: ma wejść albo **odmówić z powodem**
    (`⛵ zapis z innej wersji gry …`). Cicha, krzywa gra = błąd najgorszego rodzaju.
+6. **Przemianowałeś kartę?** Dopisz ją do `PRZEMIANOWANE` w `src/zapis/zapis.ts` i sprawdź na
+   starym zapisie: karta ma wrócić pod NOWYM imieniem, a nie zniknąć z plecaka.
 
 ## 4. Mini-gra — dodatkowo
 

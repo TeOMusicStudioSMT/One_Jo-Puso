@@ -8,7 +8,7 @@ assert.equal(RZADKOSCI.reduce((a, r) => a + ODBICIA[r].szansa, 0), 100);
 
 // pierwsza paczka Rady przechodzi widełki w całości
 assert.deepEqual(sprawdzPakiet(pierwsza), [], 'paczka 01 odrzucona');
-assert.equal(pierwsza.cards.length, 10, 'paczka 01 domknięta: 8 kart Rady + 2 z Shaumbry');
+assert.equal(pierwsza.cards.length, 10, 'paczka 01 domknięta: 8 kart Rady + 2 od Załogi Przymierza');
 
 // ...a każda jej wersja daje KARTĘ, którą przyjmuje reszta gry
 for (const k of pierwsza.cards) {
@@ -80,7 +80,7 @@ assert.ok(zDublami.duble.length >= 1, 'ten sam los ma dać tę samą kartę');
 assert.equal(zDublami.dublony, zDublami.duble.reduce((s, d) => s + d.dublony, 0));
 assert.equal(zDublami.duble[0].dublony, DUBEL_NA_DUBLONY[zDublami.duble[0].karta.rzadkosc]);
 
-// ⚗️ Alchemia Adamusa: trzy duble = jedna sztuka odbicie wyżej
+// ⚗️ Alchemia Przetopu: trzy duble = jedna sztuka odbicie wyżej
 assert.deepEqual(przetop(3, 'zwykla'), { sztuk: 1, reszta: 0, na: 'szlachetna' });
 assert.deepEqual(przetop(7, 'szlachetna'), { sztuk: 2, reszta: 1, na: 'neonowa' });
 assert.deepEqual(przetop(2, 'zwykla'), { sztuk: 0, reszta: 2, na: 'szlachetna' });
@@ -101,8 +101,8 @@ assert.equal(rozlozone.rzadkosc, 'neonowa');
 assert.equal(zIdOdbicia(pierwsza, 'nie_ma_takiej#neonowa'), null);
 assert.equal(zIdOdbicia(pierwsza, 'luneta_belli#zlota'), null);
 
-// karty z Shaumbry są w puli i przechodzą jak każda inna
-for (const id of ['kompas_shaumbry', 'promien_sojuszu']) {
+// karty Załogi Przymierza są w puli i przechodzą jak każda inna
+for (const id of ['kompas_wlasnego_kursu', 'promien_sojuszu']) {
   const k = pierwsza.cards.find((c) => c.id === id);
   assert.ok(k, `brak karty ${id}`);
   assert.equal(k.versions.suwerenna.power, 6);

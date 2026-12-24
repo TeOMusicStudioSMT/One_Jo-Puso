@@ -46,7 +46,17 @@ function losowanie(ziarno: number) {
   };
 }
 
-const REKWIZYTY = ['assety/drzewo.glb', 'assety/trawa.glb', 'assety/sanktuarium.glb'];
+// Trzy pierwsze to pożyczki z Teterhii. Dwie ostatnie są WŁASNE (2026-12-03, Meshy image-to-3D
+// z konceptów FLUX) i niosą pola planszy: Port Pauzy = `port`, Targ Pływów = `targ`.
+// Statki (Latarniowiec, Żniwiarz Ciszy, Rdzawy Młyn) tu NIE wchodzą — kadłub stawia karta
+// rodzaju `statek` przez `bryla.plik`, a kart Katedra sama nie wymyśla (idą przez Izbę zgód).
+const REKWIZYTY = [
+  'assety/drzewo.glb',
+  'assety/trawa.glb',
+  'assety/sanktuarium.glb',
+  'assety/port-pauzy.glb',
+  'assety/targ-plywow.glb',
+];
 const wczytane = new Map<string, THREE.Object3D>();
 const ladowarka = new GLTFLoader();
 

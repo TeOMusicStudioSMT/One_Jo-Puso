@@ -286,8 +286,8 @@ export function utworzOknoPlanszy(): OknoPlanszy {
             const w = plansza.zawroc();
             if ('odmowa' in w) { wiadomosc = w.odmowa; odswiez(); return; }
             wiadomosc = w.kierunek === 1
-              ? 'Kompas Shaumbry: znowu w przód po pierścieniu.'
-              : 'Kompas Shaumbry: teraz idziesz wstecz — i sztorm też będzie Cię zdmuchiwał w drugą stronę.';
+              ? 'Kompas Własnego Kursu: znowu w przód po pierścieniu.'
+              : 'Kompas Własnego Kursu: teraz idziesz wstecz — i sztorm też będzie Cię zdmuchiwał w drugą stronę.';
             odswiez();
           });
           rzad.appendChild(b);
