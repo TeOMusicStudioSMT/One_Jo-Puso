@@ -1,3 +1,13 @@
-import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vite';
+import { przyjmijKarty } from './src/karty/model.ts';
+import { katalogPrzedmiotow } from './src/karty/przedmiot.ts';
+
+/** 🔏 Karty dla Mostu (`dist/grv/przedmioty.json`): z tego pliku Katedra bierze treść, którą pieczętuje. Lista plików = ta, którą wczytuje main.ts. */
+const katalogGrv = (): Plugin => ({ name: 'katalog-grv', apply: 'build', generateBundle() {
+  const dane = (n: string) => JSON.parse(readFileSync(new URL(`./src/dane/${n}.json`, import.meta.url), 'utf8'));
+  const karty = ['karty-start', 'karty-rada7', 'karty-statki', 'karty-budynki', 'karty-obce'].flatMap((n) => { const d = dane(n), { karty, odrzucone } = przyjmijKarty(d.karty, d.pakiet); if (odrzucone.length) throw new Error(`${n}: ${odrzucone.map((o) => o.id).join(', ')}`); return karty; });
+  this.emitFile({ type: 'asset', fileName: 'grv/przedmioty.json', source: JSON.stringify(katalogPrzedmiotow(karty, [dane('pakiet-01-przebudzenie-latarni')], dane('przedmioty-en')), null, 1) });
+} });
 // base './' — gra działa pod /apki/<id>/ na moście i z USB.
-export default defineConfig({ base: './' });
+export default defineConfig({ base: './', plugins: [katalogGrv()] });

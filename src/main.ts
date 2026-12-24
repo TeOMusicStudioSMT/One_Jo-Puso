@@ -806,10 +806,12 @@ setInterval(zapiszTeraz, 3000);
 addEventListener('pagehide', zapiszTeraz);
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') zapiszTeraz(); });
 
+// 🎴 Adres `?miejsce=stol` (gałąź na Drzewie Gier): po wypłynięciu od razu siadasz do kart, o ile obca załoga jest w pobliżu.
+let prostoDoStolu = new URLSearchParams(location.search).get('miejsce') === 'stol' ? Infinity : 0;
 // 🌅 Ekran startowy to ten sam świat, tylko kamera stoi przy wodzie. Zapis jest już wczytany, więc statek czeka tam, gdzie stanął.
 const ekran = utworzEkranStartu({
   zapis: 'zapis' in wczytany ? { kiedy: new Date(wczytany.zapis.zapisano).toLocaleString('pl-PL', { dateStyle: 'long', timeStyle: 'short' }), wyspy: odslonietychBylo, wysp: wyspy.lista.length, dublony: wczytany.zapis.dublony } : null,
-  naStart: () => rezyser.przejdz('rejs', 3),
+  naStart: () => { rezyser.przejdz('rejs', 3); if (prostoDoStolu) prostoDoStolu = window.__gra.czas + 1.6; },
   odNowa,
 });
 const BEZ_STERU: Record<string, boolean> = {};
@@ -943,6 +945,11 @@ function petla(teraz: number) {
   window.__gra.tunele = tunele;
   // 🔌 Podpowiedź w HUD-zie idzie z gniazda: dopisana mini-gra pokaże się sama.
   const tuMozna = miniGry.dla(gdzieJestem());
+  if (prostoDoStolu && window.__gra.czas > prostoDoStolu) {
+    prostoDoStolu = 0;
+    if (tuMozna.some((g) => g.id === 'stol-karciany')) otworzStol();
+    else pulpit.powiedz('Podpłyń do obcej załogi i usiądź do stołu.', 'karty');
+  }
   const doKart = zalogaDoStolu();
   pulpit.rysuj({
     predkosc: v, maks: statek.maks(), wyspy: window.__gra.wyspy, wysp: wyspy.lista.length, cisi: window.__gra.rozbrojone, zalog: obce.lista.length,
