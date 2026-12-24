@@ -1,0 +1,9 @@
+{
+  "wersja": 1,
+  "utwory": [
+    { "plik": "echa-w-pustce.mp3", "tytul": "Echoes in the Void", "nastroj": "rejs", "album": "RooM Companion" },
+    { "plik": "kuznia-kuli.mp3", "tytul": "Kuźnia Kuli", "nastroj": "rejs", "album": "ACH SQUER" },
+    { "plik": "calm.mp3", "tytul": "Calm", "nastroj": "wyspa", "album": "ACH SQUER" },
+    { "plik": "kosc-i-kamien.mp3", "tytul": "Kość i Kamień", "nastroj": "stol", "album": "ACH SQUER" }
+  ]
+}

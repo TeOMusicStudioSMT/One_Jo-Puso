@@ -37,6 +37,19 @@ import { utworzSalwy } from './oprawa/salwa.ts';
 import { SWIAT as OPRAWA } from './oprawa/wspolne.ts';
 import { utworzPulpit } from './ui/hud.ts';
 import { utworzEkranStartu } from './start/ekran.ts';
+import { utworzRadio } from './muzyka/radio.ts';
+import { AI_DOSTEPNE, czytajSilnik, type Silnik } from './ai/silnik.ts';
+import { Towarzysz, type Decyzja } from './ai/towarzysz.ts';
+import { Sternik, type Powod } from './ai/sternik.ts';
+import { utworzPanelTowarzysza } from './ai/panel.ts';
+import type { Stol } from './stol/stol.ts';
+
+// 🏃 `?bieg=1` — Bieg Sprawnościowy mostu: model gra sam, bez cudzego zapisu, z kośćmi z ziarna, żeby każdy dostał to samo morze.
+const PAR = new URLSearchParams(location.search);
+const BIEG = PAR.has('bieg') && AI_DOSTEPNE;
+function losZZiarna(ziarno: number): () => number { let a = ziarno >>> 0; return () => { a += 0x6d2b79f5; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/** Kości, paczki i karty rywala. Obraz (iskry, fale) losuje sobie osobno i nie przesuwa tej kolejki. */
+const los = BIEG ? losZZiarna(Number(PAR.get('ziarno')) || 7) : Math.random;
 
 const kontener = document.getElementById('gra')!;
 const hud = document.getElementById('hud')!;
@@ -54,6 +67,7 @@ const niebo = utworzNiebo(renderer, scena);
 const rezyser = utworzKamere(kamera, renderer.domElement);
 const salwy = utworzSalwy(scena);
 const pulpit = utworzPulpit(hud);
+const radio = utworzRadio((t) => pulpit.powiedz(t, 'nuta'));
 
 const morze = utworzMorze(scena);
 // 🗺️ Bok siatki w kafelkach. Zmierzone: przy 80 statek wypływał poza planszę w kilkanaście sekund
@@ -185,7 +199,7 @@ function obslugaDubla(karta: Karta): WierszDubla {
 function dajPaczke(powod: string, ile = KART_W_PACZCE) {
   if (!pakietDnia) return;
   const mam = new Set([...talia.stan.plecak, ...talia.stan.pokład].map((k) => k.id));
-  const paczka = otworzPaczke(pakietDnia, mam, Math.random, ile);
+  const paczka = otworzPaczke(pakietDnia, mam, los, ile);
   for (const k of paczka.karty) talia.dodaj(k);
   const duble = paczka.duble.map((d) => obslugaDubla(d.karta));
   poZmianieTalii();
@@ -203,7 +217,10 @@ const jednostronne = jednostronneEfekty(pulaObcych);
 if (jednostronne.length) console.warn('🏴 karty obcych z efektem, którego bot nie wykona:', jednostronne.join(', '));
 // 🎥 Przy stole kamera schodzi do wody i pokazuje OBIE łodzie; po stole wraca nad planszę.
 let rywalStolu: string | null = null;
-const oknoStolu = utworzOknoStolu(() => { rywalStolu = null; document.body.classList.remove('przy-stole'); rezyser.przejdz('rejs', 1.8); });
+let stolTeraz: Stol | null = null;
+/** 📊 Wynik wyprawy do Biegu: zdobyte przy stołach i na wyspach w tej sesji. */
+const licznik = { stoly: 0, wygrane: 0, pokoje: 0, wizyty: 0, budynki: 0 };
+const oknoStolu = utworzOknoStolu(() => { rywalStolu = null; stolTeraz = null; radio.nastroj('rejs'); document.body.classList.remove('przy-stole'); rezyser.przejdz('rejs', 1.8); });
 // ⚠️ Z JEDNĄ ZAŁOGĄ GRA SIĘ RAZ. Bez tego gracz zawracałby do tej samej łodzi po kolejną kartę
 // — stół przestałby być spotkaniem, a stałby się automatem do monet.
 const ograne = new Set<string>();
@@ -281,18 +298,21 @@ function otworzStol(): string {
   // ⚪ Premia przyniesiona z wyspy wchodzi do stołu i tu się zużywa — nie wraca na następny.
   // 🂠 Ręka obcej załogi ma SWÓJ rozmiar (3–5 z jej ziarna) — przy jednych stołach jest ciaśniej
   // niż przy innych, a karty od równoważenia zasobów mają co wyrównywać.
-  const stol = utworzStol(moja, rekaObcych(pulaObcych, z.id, ileKartObcych(z.id)), Math.random, { silaNastepnej: naStol.silaNastepnej });
+  const stol = utworzStol(moja, rekaObcych(pulaObcych, z.id, ileKartObcych(z.id)), los, { silaNastepnej: naStol.silaNastepnej });
   // ⚠️ Zużywamy ją dopiero wtedy, gdy stół NAPRAWDĘ staje. Stół, którego nie ma, nie bierze premii.
   if (!stol.stan().rekaPrzeciwnika.length) return 'oni nie mają czym grać';
   naStol.silaNastepnej = 0;
   ograne.add(z.id);
   const ichLodz = obce.lista.find((x) => x.id === z.id)!;
   rywalStolu = z.id;
+  stolTeraz = stol;
+  radio.nastroj('stol');
   cel = null;
   statek.zatrzymaj();
   document.body.classList.add('przy-stole');
   rezyser.przejdz('stol', 1.9, ichLodz.pozycja);
   oknoStolu.otworz(stol, nazwa, ({ zwyciezca, stawka }) => {
+    licznik.stoly += 1; if (zwyciezca === 'gracz') licznik.wygrane += 1; else if (zwyciezca === 'cisza') licznik.pokoje += 1;
     if (stawka?.od === 'przeciwnik') talia.dodaj(stawka.karta);
     if (stawka?.od === 'gracz') talia.usun(stawka.karta.id);
     // ✨ Dopiero teraz wykonujemy to, co karty obiecały poza stołem — stół liczy, gra robi.
@@ -400,7 +420,7 @@ const swiatPlanszy: SwiatPlanszy = {
   przyjmij: (k) => { talia.dodaj(k); poZmianieTalii(); },
   oddaj: (id) => { const k = talia.usun(id); poZmianieTalii(); return k; },
   plecak: () => talia.stan.plecak,
-  postaw: (k) => { postawione.get(biezacaWyspa)?.add(k.id); },
+  postaw: (k) => { licznik.budynki += 1; postawione.get(biezacaWyspa)?.add(k.id); },
   stoi: (id) => !!postawione.get(biezacaWyspa)?.has(id),
   zabierz: (id) => { zabrane.add(id); },
   swiatlo: () => window.__gra.swiatlo,
@@ -414,6 +434,8 @@ function otworzPlansze(nr: number) {
   const w = wyspy.lista[nr];
   if (!w || oknoPlanszy.otwarty()) return;
   biezacaWyspa = nr;
+  licznik.wizyty += 1;
+  radio.nastroj('wyspa');
   const stoi = postawione.get(nr) ?? new Set<string>();
   postawione.set(nr, stoi);
 
@@ -481,7 +503,7 @@ function otworzPlansze(nr: number) {
       postawione: stoi,
       zabrane,
     },
-    Math.random,
+    los,
     RZUTY_NA_WIZYTE + dodatkoweRzuty + rzutyZeStolu - mniejRzutow,
     premieWizyty,
   );
@@ -494,6 +516,7 @@ function otworzPlansze(nr: number) {
     zeStolu.ignorujUjemne += t.ignorujUjemne;
     zeStolu.ujemneNaPremie += t.ujemneNaPremie;
     poZmianieTalii();
+    radio.nastroj('rejs');
     hud.dataset.wyspa = `wizyta na wyspie ${nr + 1} skończona`;
   });
 }
@@ -582,7 +605,8 @@ let cel: THREE.Vector3 | null = null;
 addEventListener('keydown', (e) => {
   klawisze[e.key.toLowerCase()] = true;
   // ⚠️ Ręka człowieka zawsze wygrywa z autopilotem — inaczej statek szarpałby się z klikniętym celem.
-  if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase())) cel = null;
+  if (['w', 's', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase()) && !(e.target as HTMLElement).closest?.('dialog')) { cel = null; if (sternik?.dziala && e.isTrusted) sternik.stoj(); }
+  if (e.key.toLowerCase() === 'p' && AI_DOSTEPNE && !ekran.widoczny() && !(e.target as HTMLElement).closest?.('dialog')) { if (sternik?.dziala) sternik.stoj(); else panelAI?.wybierz(); }
 });
 addEventListener('keyup', (e) => { klawisze[e.key.toLowerCase()] = false; });
 addEventListener('resize', () => {
@@ -600,7 +624,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   mysz.y = -(e.clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(mysz, kamera);
   const trafienia = raycaster.intersectObject(morze.tafla, false);
-  if (trafienia.length) cel = trafienia[0].point.clone();
+  if (trafienia.length) { if (sternik?.dziala) sternik.stoj(); cel = trafienia[0].point.clone(); }
 });
 
 window.__gra = { wynik: 0, pozycja: { x: 0, z: 0 }, monety: 0, czas: 0, x: 0, z: 0, predkosc: 0, cel: null, odkryte: 0, wyspy: 0, rozbrojone: 0, obceBlisko: 0, naPokladzie: 0, wPlecaku: 0, zaloga: 0, promien: 0, maksPredkosc: 0, koi: 0, doStolu: false, spotkani: 0, dublony: 0, paczki: 0, swiatlo: 0, uszkodzone: 0, mapa: 0, tunele: 0 };
@@ -732,7 +756,7 @@ function odNowa() {
   location.reload();
 }
 const pasekZapisu = utworzPasekZapisu(odNowa);
-let wolnoZapisywac = true;
+let wolnoZapisywac = !BIEG;
 let ostatniTekst = '';
 
 function zapiszTeraz() {
@@ -790,7 +814,8 @@ function wlozZapis(z: Zapis): string {
   return `💾 wczytano grę z ${Number.isNaN(kiedy.getTime()) ? 'poprzedniej sesji' : kiedy.toLocaleString('pl-PL')}`;
 }
 
-const wczytany = wczytaj(magazyn, SWIAT);
+if (BIEG) document.body.classList.add('bieg');
+const wczytany = BIEG ? { odmowa: 'Bieg Sprawnościowy zaczyna od pustej mapy.' } : wczytaj(magazyn, SWIAT);
 if ('zapis' in wczytany) {
   pasekZapisu.powitanie(wlozZapis(wczytany.zapis));
 } else {
@@ -811,10 +836,36 @@ let prostoDoStolu = new URLSearchParams(location.search).get('miejsce') === 'sto
 // 🌅 Ekran startowy to ten sam świat, tylko kamera stoi przy wodzie. Zapis jest już wczytany, więc statek czeka tam, gdzie stanął.
 const ekran = utworzEkranStartu({
   zapis: 'zapis' in wczytany ? { kiedy: new Date(wczytany.zapis.zapisano).toLocaleString('pl-PL', { dateStyle: 'long', timeStyle: 'short' }), wyspy: odslonietychBylo, wysp: wyspy.lista.length, dublony: wczytany.zapis.dublony } : null,
-  naStart: () => { rezyser.przejdz('rejs', 3); if (prostoDoStolu) prostoDoStolu = window.__gra.czas + 1.6; },
+  naStart: () => { radio.start(); rezyser.przejdz('rejs', 3); if (prostoDoStolu) prostoDoStolu = window.__gra.czas + 1.6; },
   odNowa,
 });
 const BEZ_STERU: Record<string, boolean> = {};
+
+// 🤖 Towarzysz AI przy sterze (tylko w Katedrze gospodarza: gość z internetu nie wydaje cudzych tokenów).
+let sternik: Sternik | null = null, ostatniaMysl: Decyzja | undefined;
+const mostGry = {
+  poz: () => statek.pozycja(), predkosc: () => statek.maks(), kraniec: KRANIEC, plynie: () => cel !== null,
+  plyn: (x: number, z: number) => { cel = new THREE.Vector3(x, 0, z); }, stoj: () => { cel = null; statek.zatrzymaj(); },
+  wyspy: () => wyspy.lista.map((w, nr) => ({ nr, x: w.x, z: w.z, promien: w.promien, odkryta: w.odkryta })), odkryte: (x: number, z: number) => !!siatka.kafelek(x, z)?.odkryty,
+  zalogi: () => obce.lista.map((z) => ({ id: z.id, x: z.pozycja.x, z: z.pozycja.z, obca: !z.rozbrojona, doKart: !z.rozbrojona && !ograne.has(z.id) })),
+  owoc: () => ({ za: owoc.doOdnowienia(), zasieg: owoc.zasiegBazowy() + talia.bonusy().zasiegOwocu }), uzyjOwocu: () => { dispatchEvent(new KeyboardEvent('keydown', { key: daneZalogi.owoc?.klawisz ?? 'f' })); },
+  siadz: () => otworzStol(), stol: () => stolTeraz, plecak: () => talia.stan.plecak, wolnaKoja: () => talia.zaloga().length < talia.stan.miejscZalogi + talia.bonusy().miejsceZalogi,
+  naPoklad: (id: string) => { const ok = talia.zaladuj(id); poZmianieTalii(); return ok; },
+  fakty: () => ({ wyspy: wyspy.ileOdslonietych(), wysp: wyspy.lista.length, cisi: obce.ileRozbrojonych(), zalog: obce.lista.length, dublony: window.__gra.dublony, swiatlo: window.__gra.swiatlo, poklad: talia.stan.pokład.map((k) => k.nazwa) }),
+};
+const panelAI = AI_DOSTEPNE ? utworzPanelTowarzysza({ wlacz: (s) => oddajSter(s), wylacz: () => sternik?.stoj() }) : null;
+function oddajSter(s: Silnik, limit = Infinity) {
+  sternik?.stoj(); const t = new Towarzysz(s, los); sternik = new Sternik(mostGry, t, limit, BIEG ? 0.7 : 1);
+  const pokaz = (d?: Decyzja) => { if (d) ostatniaMysl = d; panelAI?.rysuj({ dziala: !!sternik?.dziala, mysli: !!sternik?.mysli, ostatnia: ostatniaMysl, ile: t.dziennik.length }); if (BIEG) zglosBieg(t, 'gra'); };
+  sternik.naZmiane = pokaz; sternik.naKoniec = (p) => { if (BIEG) zglosBieg(t, p); else if (p === 'koniec') pulpit.powiedz('Towarzysz nie widzi już, dokąd płynąć. Ster jest Twój.', 'towarzysz'); }; ostatniaMysl = undefined; sternik.ruszaj();
+}
+/** Wspólny kontrakt Biegu Sprawnościowego: te same pola oddaje każda gra, punkty liczy most. */
+function zglosBieg(t: Towarzysz, stan: 'gra' | Powod) {
+  const g = window.__gra, m = { wyspy: wyspy.ileOdslonietych(), cisi: obce.ileRozbrojonych(), ...licznik, dublony: g.dublony, swiatlo: g.swiatlo, spotkani: g.spotkani };
+  (window as unknown as { __bieg: unknown }).__bieg = { wersja: 1, gra: 'one-jo-puso', stan: stan === 'gra' ? 'gra' : 'koniec', powod: stan === 'gra' ? null : stan, kroki: t.dziennik.length, sam: t.dziennik.filter((d) => d.zrodlo !== 'zapas').length, metryki: m, muzyka: radio.teraz()?.plik ?? null, ...(stan === 'gra' ? {} : { zdarzenia: t.zdarzenia(stan, `Wyspy ${m.wyspy}, rozbrojone załogi ${m.cisi}, wygrane stoły ${m.wygrane}, dublony ${m.dublony}.`) }) };
+}
+if (BIEG) setTimeout(() => { ekran.wyplyn(); setTimeout(() => oddajSter(czytajSilnik(), Math.min(120, Math.max(5, Number(PAR.get('limit')) || 40))), 3200); }, 1500);
+
 
 let ostatni = performance.now();
 // 🧪 Krok „na rękę" (tylko DEV): przeglądarka dławi `requestAnimationFrame` w schowanym oknie — próba
@@ -903,9 +954,10 @@ function petla(teraz: number) {
   // 📦 Za co jest paczka (Rada 7): odkrycie nowej wyspy i pokojowe rozwiązanie spotkania.
   // Liczymy ZMIANĘ, nie stan — inaczej paczka sypałaby się co klatkę.
   const wysp = wyspy.ileOdslonietych();
-  if (wysp > odslonietychBylo) { odslonietychBylo = wysp; dajPaczke('Za odkrycie nowej wyspy.'); }
+  if (wysp > odslonietychBylo) { odslonietychBylo = wysp; sternik?.t.odkrycie(`Nowa wyspa, już ${wysp}.`); dajPaczke('Za odkrycie nowej wyspy.'); }
   const cichych = obce.ileRozbrojonych();
   if (cichych > rozbrojonychBylo) {
+    sternik?.t.odkrycie('Obca załoga rozbrojona bez walki.');
     // ⚪ Żywa cisza daje ŚWIATŁO. To jedyna waluta w tej grze, której nie zdobywa się wygrywaniem —
     // rodzi się tam, gdzie starcie przestało być starciem. Potem ucisza sztorm na wyspie.
     window.__gra.swiatlo += cichych - rozbrojonychBylo;

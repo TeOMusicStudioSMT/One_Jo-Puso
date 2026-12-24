@@ -23,6 +23,11 @@ export const IKONY = {
   targ: S('<path d="M4 10v10.500h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20.500V15h4v5.500"/>'),
   spotkanie: S('<circle cx="8" cy="8" r="3"/><circle cx="16.500" cy="9" r="2.600"/><path d="M2.500 19.500c.4-4 2.500-6 5.500-6s5 2 5.500 6M14.500 14c3.500-.8 6.300 1.200 7 5"/>'),
   zapis: S('<path d="M5 4h11l3.500 3.500V20H5zM8 4v5h7V4M8 20v-6.500h8.500V20"/>'),
+  nuta: S('<path d="M9 18V5l10-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>'),
+  bezNuty: S('<path d="M9 18V9M9 5.500 19 3v13M4 3l17 18"/><circle cx="6.500" cy="18" r="2.500"/>'),
+  dalej: S('<path d="M5 5.500v13l9-6.500zM18.500 5.500v13"/>'),
+  zamow: S('<path d="M8 17V5l7-1.500v6M18 14v7M14.500 17.500h7"/><circle cx="5.500" cy="17" r="2.500"/>'),
+  towarzysz: S('<circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/><circle cx="12" cy="12" r="8.500"/>'),
   // ── postacie rodzajów: ilustracja karty bez obrazu ──
   postac: S('<circle cx="12" cy="8" r="4"/><path d="M4.500 21c.6-4.600 3.500-7 7.500-7s6.900 2.400 7.500 7"/>', 1.1),
   ekwipunek: S('<circle cx="12" cy="13" r="8"/><path d="M10.500 5V3h3v2M15.500 9.500 13.500 14.500 8.500 16.500 10.500 11.500zM12 5.800v1M12 19.200v1M4.800 13h1M18.200 13h1"/>', 1.1),
