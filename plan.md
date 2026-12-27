@@ -12,11 +12,15 @@
 | 🎴 Stół karciany (bot na tych samych zasadach) | `src/stol/` | ✅ mini-gra |
 | 🏝️ Plansza wyspy (pierścień 16 pól, 2k6, sztorm) | `src/wyspa/` | ✅ mini-gra |
 | Paczki Rady 7, 32 efekty, Alchemia Przetopu | `src/karty/pakiet.ts` | ✅ |
+| ⛵ Żywe Morze: czujność, typy statków, list gończy, karta morza | `src/swiat/` | ✅ Etap 1 |
+| 🗝️ Loch (cztery komnaty, karty z talii) | `src/minigames/loch/` | ✅ mini-gra |
 | 💾 Zapis gry | `src/zapis/` | ✅ |
 | 🔌 Gniazdo mini-gier | `src/minigames/registry.ts` | ✅ |
 | 🃏 Karta kolekcjonerska (wizualna) | `src/ui/CardComponent.ts` | ✅ |
 
 ## Następne kroki
+
+**Etap 2** (walka z daleka, abordaż, areny: [docs/ARENY.md](docs/ARENY.md)) i **Etap 3** (przeprawa, rozbudowa bazy): [docs/GDD.md](docs/GDD.md). Poza nimi czekają:
 
 1. **🎣 Połów ryb** — pierwsza mini-gra pisana OD RAZU jako moduł; sprawdzian, czy gniazdo jest
    wygodne, czy tylko wygląda na wygodne. Dostępna przy wyspie z portem.

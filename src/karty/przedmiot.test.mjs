@@ -6,7 +6,7 @@ import { doPrzedmiotu, idPrzedmiotu, katalogPrzedmiotow } from './przedmiot.ts';
 import { EFEKTY } from './pakiet.ts';
 
 const dane = (n) => JSON.parse(readFileSync(new URL(`../dane/${n}.json`, import.meta.url), 'utf8')), en = dane('przedmioty-en');
-const karty = ['karty-start', 'karty-rada7', 'karty-statki', 'karty-budynki', 'karty-obce'].flatMap((n) => przyjmijKarty(dane(n).karty, dane(n).pakiet).karty);
+const karty = ['karty-start', 'karty-rada7', 'karty-statki', 'karty-budynki', 'karty-obce', 'karty-relikty'].flatMap((n) => przyjmijKarty(dane(n).karty, dane(n).pakiet).karty);
 const paczka = dane('pakiet-01-przebudzenie-latarni'), k = katalogPrzedmiotow(karty, [paczka], en);
 
 // każda karta z plików i każde odbicie z paczki, bez powtórek

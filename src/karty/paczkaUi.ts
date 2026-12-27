@@ -20,7 +20,7 @@ export interface WierszDubla {
 
 export interface OknoPaczki {
   element: HTMLDivElement;
-  pokaz(karty: Karta[], duble: WierszDubla[], powod: string): void;
+  pokaz(karty: Karta[], duble: WierszDubla[], powod: string, tytul?: string): void;
   otwarty(): boolean;
 }
 
@@ -34,10 +34,10 @@ export function utworzOknoPaczki(): OknoPaczki {
   return {
     element,
     otwarty: () => !element.hidden,
-    pokaz(karty, duble, powod) {
+    pokaz(karty, duble, powod, tytul = 'Paczka kart') {
       element.replaceChildren();
       const h = document.createElement('h2');
-      h.textContent = 'Paczka kart';
+      h.textContent = tytul;
       const za = document.createElement('p');
       za.className = 'za-co';
       za.textContent = powod;

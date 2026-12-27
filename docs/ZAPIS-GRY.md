@@ -22,12 +22,15 @@ Leży w `localStorage` pod kluczem `one-jo-puso:zapis`. Jeden klucz, jedna gra. 
 - **Spotkania:** z kim już grano (`ograne`), kogo rozbrojono.
 - **W locie:** premie wyniesione ze stołu i siła niesiona z wyspy na stół, stos dubli do przetopu.
 
+- **Żywe Morze** (pole `morze`, opcjonalne): rozgłos, oddane relikwie, przeszukane wraki, skrzynie w lochach
+  i baza. Zapis sprzed 2026-12-27 go nie ma i wchodzi z czystym kontem.
+
 ## Czego NIE ma — i dlaczego
 
 - **Otwartych okien.** Stół, plansza wyspy i paczka giną z odświeżeniem. Załoga, z którą zaczęło się
   grać, **zostaje ograna**: z jedną gra się raz i odświeżenie strony tego nie cofa, bo inaczej byłby
   to sposób na powtarzanie rozdania do skutku.
-- **Pozycji obcych statków.** Krążą po swoich wodach z własnego ziarna; po wczytaniu są tam, gdzie
+- **Pozycji obcych statków i okrętów w pościgu.** Krążą po swoich wodach z własnego ziarna; po wczytaniu są tam, gdzie
   niesie je czas, a nie tam, gdzie stały. Nic z tego nie wynika dla gracza.
 - **Czasu odnowienia zdolności załogi** (Kurs Serca, Iskra w Kotle). Po wczytaniu są gotowe.
 

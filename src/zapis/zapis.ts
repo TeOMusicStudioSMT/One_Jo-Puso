@@ -50,6 +50,25 @@ export interface Zapis {
   stosDubli: [string, number][];
   zeStolu: Record<string, number>;
   naStol: Record<string, number>;
+  /** ⛵ Żywe Morze (Etap 1). Pole OPCJONALNE: zapisy sprzed 2026-12-27 go nie mają i dalej wchodzą — z czystym kontem i nietkniętymi wrakami. */
+  morze?: MorzeZapisu;
+}
+
+export interface MorzeZapisu {
+  /** Rozgłos 0–14; z niego wychodzą gwiazdki. */
+  rozglos: number;
+  /** Ile widm oddało już relikwie. */
+  widma: number;
+  wraki: string[];
+  /** Skrzynie opróżnione w lochach: numer wyspy → bity komnat. */
+  lochy: [number, number][];
+  /** Wyspa, na której stoi flaga gracza. */
+  baza: number | null;
+}
+/** Sprawdza pole `morze`. Zapis da się otworzyć i przepisać, więc liczby spoza zakresu wracają w granice, a nie do gry. */
+export function oczyscMorze(m: unknown, wysp: number): MorzeZapisu {
+  const x = (m && typeof m === 'object' ? m : {}) as Partial<MorzeZapisu>, l = (v: unknown, a: number, b: number) => Math.max(a, Math.min(b, Math.floor(Number(v)) || 0)), nr = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < wysp;
+  return { rozglos: l(x.rozglos, 0, 14), widma: l(x.widma, 0, 3), wraki: Array.isArray(x.wraki) ? x.wraki.filter((w) => /^wrak-\d{1,2}$/.test(String(w))) : [], lochy: Array.isArray(x.lochy) ? x.lochy.filter((p) => Array.isArray(p) && nr(p[0])).map(([a, b]) => [a, l(b, 0, 31)] as [number, number]) : [], baza: nr(x.baza) ? (x.baza as number) : null };
 }
 
 /** Minimum, jakiego potrzebujemy od `localStorage` — żeby dało się to sprawdzić testem bez przeglądarki. */

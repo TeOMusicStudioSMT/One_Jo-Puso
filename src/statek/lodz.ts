@@ -6,12 +6,13 @@
 import * as THREE from 'three';
 import { poswiata } from '../oprawa/wspolne.ts';
 
-export interface WygladLodzi { dlugosc: number; latarnia?: boolean; drewno?: number; plotno?: string; znak?: 'latarnia' | 'laty'; proporzec?: number }
-export interface Lodz { g: THREE.Group; lampa: THREE.Mesh | null; poswiata: THREE.Sprite | null; krok(czas: number, wiatr: number): void }
+export type ZnakZagla = 'latarnia' | 'laty' | 'kotwica' | 'pusty';
+export interface WygladLodzi { dlugosc: number; latarnia?: boolean; drewno?: number; plotno?: string; znak?: ZnakZagla; proporzec?: number }
+export interface Lodz { g: THREE.Group; zagiel: THREE.Mesh; lampa: THREE.Mesh | null; poswiata: THREE.Sprite | null; krok(czas: number, wiatr: number): void }
 
 const plotnoT = new Map<string, THREE.Texture>();
 /** Żagiel z brytów: szwy, liny, znak załogi albo łaty. */
-function teksturaZagla(kolor: string, znak: 'latarnia' | 'laty'): THREE.Texture {
+function teksturaZagla(kolor: string, znak: ZnakZagla): THREE.Texture {
   const id = kolor + znak; const g0 = plotnoT.get(id); if (g0) return g0;
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!; g.fillStyle = kolor; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(${i % 2 ? '255,245,220' : '60,40,60'},.09)`; g.fillRect(i * 43, 0, 43, 256); g.strokeStyle = 'rgba(70,45,50,.35)'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(i * 43, 0); g.lineTo(i * 43, 256); g.stroke(); }
@@ -20,7 +21,9 @@ function teksturaZagla(kolor: string, znak: 'latarnia' | 'laty'): THREE.Texture 
     g.translate(128, 132); g.strokeStyle = g.fillStyle = '#b5532f'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 44, 0, 7); g.stroke();
     for (let i = 0; i < 12; i++) { g.save(); g.rotate((i / 12) * Math.PI * 2); g.fillRect(-3, -72, 6, i % 2 ? 12 : 20); g.restore(); }
     g.beginPath(); g.moveTo(0, -32); g.bezierCurveTo(26, -4, 22, 28, 0, 30); g.bezierCurveTo(-22, 28, -26, -4, 0, -32); g.fill();
-  } else for (const [x, y, w, h, k] of [[30, 40, 46, 38, '#6d4a52'], [150, 110, 58, 44, '#4f5570'], [80, 176, 40, 48, '#77603f']] as [number, number, number, number, string][]) { g.fillStyle = k; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(240,225,200,.6)'; g.setLineDash([6, 5]); g.strokeRect(x + 3, y + 3, w - 6, h - 6); }
+  } else if (znak === 'kotwica') {   // Marynarka Archipelagu: kotwica w kole, granat na bieli
+    g.translate(128, 128); g.strokeStyle = g.fillStyle = '#23456f'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 74, 0, 7); g.stroke(); g.beginPath(); g.arc(0, -40, 11, 0, 7); g.moveTo(0, -28); g.lineTo(0, 46); g.moveTo(-26, -12); g.lineTo(26, -12); g.moveTo(-42, 12); g.quadraticCurveTo(-34, 48, 0, 48); g.quadraticCurveTo(34, 48, 42, 12); g.stroke();
+  } else if (znak === 'laty') for (const [x, y, w, h, k] of [[30, 40, 46, 38, '#6d4a52'], [150, 110, 58, 44, '#4f5570'], [80, 176, 40, 48, '#77603f']] as [number, number, number, number, string][]) { g.fillStyle = k; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(240,225,200,.6)'; g.setLineDash([6, 5]); g.strokeRect(x + 3, y + 3, w - 6, h - 6); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; plotnoT.set(id, t); return t;
 }
 let deskiT: THREE.Texture | null = null;
@@ -61,7 +64,7 @@ export function zbudujLodz(o: WygladLodzi): Lodz {
     blask = poswiata(0xffa040, 0.55, 0.75); blask.position.set(0, 0.57, 0.45); g.add(blask);
   }
   g.scale.setScalar(s);
-  return { g, lampa, poswiata: blask, krok(czas, wiatr) {
+  return { g, zagiel, lampa, poswiata: blask, krok(czas, wiatr) {
     zagiel.scale.z = 0.45 + 0.75 * wiatr + Math.sin(czas * 2.3) * 0.05; prop.rotation.y = Math.PI / 2 + Math.sin(czas * 0.9) * 0.2 - 0.2;
     for (let i = 0; i < pp.count; i++) pp.setZ(i, Math.sin(czas * 7 - px[i] * 32) * px[i] * 0.16); pp.needsUpdate = true;
   } };

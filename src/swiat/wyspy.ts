@@ -15,6 +15,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { SWIAT } from '../oprawa/wspolne.ts';
+import { losowanie } from './losowanie.ts';
+import { przydzielTypy, type TypWyspy } from './archipelag.ts';
+import { znakWyspy, type ZnakWyspy } from './znakiWysp.ts';
 
 export interface Wyspa {
   x: number;
@@ -23,6 +26,10 @@ export interface Wyspa {
   ziarno: number;
   odkryta: boolean;
   obiekt: THREE.Group | null;
+  /** Co czeka na brzegu poza pierścieniem: handel, loch albo miejsce na bazę. */
+  typ: TypWyspy;
+  nazwa: string;
+  znak: ZnakWyspy | null;
 }
 
 export interface Wyspy {
@@ -33,18 +40,8 @@ export interface Wyspy {
   krok(dt: number): void;
   ileOdslonietych(): number;
   najblizsza(x: number, z: number): Wyspa | null;
-}
-
-/** Mały, powtarzalny generator liczb — ten sam ziarno daje ten sam archipelag. */
-function losowanie(ziarno: number) {
-  let a = ziarno >>> 0;
-  return () => {
-    a += 0x6d2b79f5;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  /** Stawia obóz gracza na tej wyspie. Baza jest jedna, więc poprzedni obóz znika. `null` = brak bazy. */
+  ustawBaze(nr: number | null): void;
 }
 
 // Trzy pierwsze to pożyczki z Teterhii. Dwie ostatnie są WŁASNE (2026-12-03, Meshy image-to-3D
@@ -142,10 +139,13 @@ export function utworzWyspy(scena: THREE.Scene, bok: number, ile: number, ziarno
       const promien = 2.5 + los() * 2.5;
       if (Math.hypot(x, z) < 12) continue;   // ⚓ port startowy zostaje pusty — gracz ma gdzie ruszyć
       if (lista.some((w) => Math.hypot(w.x - x, w.z - z) < w.promien + promien + 6)) continue;
-      lista.push({ x, z, promien, ziarno: Math.floor(los() * 1e9), odkryta: false, obiekt: null });
+      lista.push({ x, z, promien, ziarno: Math.floor(los() * 1e9), odkryta: false, obiekt: null, typ: 'handlowa', nazwa: '', znak: null });
       break;
     }
   }
+  // ⚠️ Typy PO ułożeniu wysp i z osobnego ziarna: położenie archipelagu zostaje co do kafelka takie, jak w starych zapisach.
+  for (const [i, t] of przydzielTypy(lista.length, ziarno).entries()) Object.assign(lista[i], t);
+  let baza: number | null = null;
 
   let odslonietych = 0;
   const wynurzajace: { w: Wyspa; postep: number }[] = [];
@@ -172,6 +172,8 @@ export function utworzWyspy(scena: THREE.Scene, bok: number, ile: number, ziarno
     }
     for (let i = 0, n = 3 + Math.floor(w.promien); i < n; i++) { const p = palma(los2), kat = los2() * Math.PI * 2; p.scale.setScalar(0.75 + los2() * 0.6); postaw(p, kat, teren.brzeg(kat) * (0.68 + los2() * 0.16)); }
     for (let i = 0; i < 7; i++) { const k = new THREE.Mesh(PALMA.skala, PALMA.ms), kat = los2() * Math.PI * 2; k.scale.set(0.6 + los2() * 1.2, 0.5 + los2() * 0.9, 0.6 + los2()); k.rotation.set(los2() * 3, los2() * 3, 0); k.castShadow = k.receiveShadow = true; postaw(k, kat, teren.brzeg(kat) * (0.84 + los2() * 0.22)); }
+    let szczyt = 0; for (let i = 0; i < 60; i++) { const a = i * 2.4, r = (i / 60) * w.promien; szczyt = Math.max(szczyt, teren.wysokosc(Math.cos(a) * r, Math.sin(a) * r)); }
+    w.znak = znakWyspy(w.typ, w.promien, teren.wysokosc, szczyt); w.znak.ustawBaze(lista.indexOf(w) === baza); g.add(w.znak.grupa);
     g.position.y = -w.promien;   // wynurzanie zaczyna się pod wodą
     grupa.add(g);
     w.obiekt = g;
@@ -191,6 +193,7 @@ export function utworzWyspy(scena: THREE.Scene, bok: number, ile: number, ziarno
       }
       return naj;
     },
+    ustawBaze(nr) { baza = nr; for (const [i, w] of lista.entries()) w.znak?.ustawBaze(i === nr); },
     odsloń(odkryty) {
       let nowe = 0;
       for (const w of lista) {
@@ -203,6 +206,7 @@ export function utworzWyspy(scena: THREE.Scene, bok: number, ile: number, ziarno
       return nowe;
     },
     krok(dt) {
+      for (const w of lista) w.znak?.krok();
       for (let i = wynurzajace.length - 1; i >= 0; i--) {
         const w = wynurzajace[i];
         w.postep = Math.min(1, w.postep + dt / 1.2);

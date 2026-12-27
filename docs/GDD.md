@@ -1,4 +1,4 @@
-<!-- Kopia do czytania. Źródło: gdd.json w Katedrze (Game Studio → Reżyser, Żywe Drzewo Katedry). Stan z 2026-12-25. -->
+<!-- Kopia do czytania. Źródło: gdd.json w Katedrze (Game Studio → Reżyser, Żywe Drzewo Katedry). Stan z 2026-12-27. -->
 
 # One Jo-Puso: Piraci Latarni
 
@@ -9,6 +9,8 @@
 Piracka przygoda, w której największą mocą jest cisza. Archipelag śpi pod mgłą, a statek niesie latarnię. Owoc Aksamitne Wspomnienie nie wygrywa bitew: sprawia, że przestają istnieć.
 
 Gra ma chodzić z pliku, lokalnie, bez płatnych API i bez klucza.
+
+TRZY ETAPY WIELKIEJ PRZYGODY MORSKIEJ (Suweren, 27.12.2026): 1. Żywe Morze: statki, które Cię widzą, list gończy i trzy typy wysp. 2. Nowe tryby walki: pojedynek armatni, abordaż i codzienna arena od Stada. 3. Przeprawa na nową kartę mórz i rozbudowa własnej bazy. Cisza zostaje najmocniejszą mocą: każde starcie dalej można zamienić w Światło.
 
 ## Mechanika
 
@@ -21,6 +23,19 @@ OWOC (F): starcie zamienia się w Światło.
 TALIA: łódź ma tyle koi, ile załogi udźwignie. Alchemia Przetopu przerabia zbędne karty.
 MINI-GRY wpina się w gniazdo bez dotykania reszty gry.
 
+ŻYWE MORZE (Etap 1, w grze):
+KRĄG CZUJNOŚCI: każdy statek ma na wodzie promień wykrywania. W kręgu rośnie pasek „widzi Cię”, potem zaczyna się pościg, a burta w burtę otwiera starcie. Powolna żegluga zmniejsza krąg, a odpłynięcie gubi pościg.
+CZTERY TYPY STATKÓW: Marynarka (szuka według gwiazdek), Piraci (łup i karta), Widma (trzy relikwie, do opieczętowania jako przedmioty GRV), Wraki (skarb albo zasadzka).
+LIST GOŃCZY, 1–7 GWIAZDEK: więcej gwiazdek to więcej okrętów, większe klasy, szybsze rozkazy i szerszy krąg. Żaden okręt nie jest szybszy od podstawowej łodzi. Gwiazdki stygną poza wzrokiem Marynarki, zdejmuje je mandat, Owoc albo wykup na wyspie handlowej.
+TRZY TYPY WYSP: handlowa (naprawa, lada, skup, wykup gwiazdki), z lochem (cztery komnaty, strażnicy i karty z talii), do zabudowy (flaga, darmowe naprawy i woda bez Marynarki). Pierścień z kośćmi zostaje na każdej.
+KARTA MORZA (K) i LIST GOŃCZY (G).
+
+WALKA Z DALEKA (Etap 2): turowy pojedynek armatni dwóch statków. Kąt, siła, wiatr i fala, a trafienia łamią maszty i kadłub.
+ABORDAŻ (Etap 2): siatka pokładu. Wariant A: rywal chowa załogę, a Ty odgadujesz pola. Wariant B: rozstawiasz czterech załogantów i szukacie się nawzajem (z AI, z drugim graczem albo w arenie).
+ARENY WYZWAŃ (Etap 2): układ pokładu w JSON (docs/ARENY.md), jedna nowa dziennie od Stada.
+PRZEPRAWA (Etap 3): krótki etap zręcznościowy między kartami morza: rafy, wiry, sztormy, prądy i skrzynie.
+BAZA (Etap 3): przystań, warsztat, wieża i skarbiec z łupów z morza.
+
 ## Fabuła
 
 Statek z latarnią płynie przez archipelag Teterhii. Kapitan zbiera Radę 7, a obce załogi chcą się bić, dopóki nie zobaczą Światła. Dewiza załogi: obecność jest celem.
@@ -31,6 +46,8 @@ KAPITAN ARKADIUSZ prowadzi obecnością, nie rozkazem.
 RADA 7: Bella, Flash Bob, Mistrz Pauzy, ISTed, Oddi, Wiesio, Jadziunia. Każde ma zdolność na pokładzie i kartę przy stole.
 OBCE ZAŁOGI: grają własnymi kartami.
 TOWARZYSZ AI: może stanąć przy sterze.
+MARYNARKA ARCHIPELAGU: granat, biel i kotwica na żaglu. Kuter, bryg, fregata, okręt liniowy.
+WIDMA: „Ostatni Dzwon”, „Umarła Fala”, „Zimna Lampa”. Każde wiezie jedną relikwię.
 
 ## Wygląd
 
@@ -91,6 +108,35 @@ Gra żyje sama.
 - [x] Radio Latarni od stada
 - [x] Towarzysz AI przy sterze
 - [x] Dyscyplina Biegu Sprawnościowego
+
+### Etap 1: Żywe Morze (gotowy, 5 z 5)
+
+Statki, które Cię widzą, list gończy i wyspy, które różnią się od siebie.
+
+- [x] Promień zauważalności: krąg na wodzie, pasek „widzi Cię”, pościg i ucieczka
+- [x] Cztery typy statków: Marynarka, Piraci, Widma z relikwiami, Wraki
+- [x] List gończy 1–7 gwiazdek i Marynarka, która według nich szuka
+- [x] Trzy typy wysp: handlowa, z lochem, do zabudowy z pierwszą bazą
+- [x] Karta morza z typami wysp i statkami w pobliżu
+
+### Etap 2: Nowe tryby walki (czeka, 0 z 5)
+
+Dystans, abordaż i codzienna arena.
+
+- [ ] Pojedynek armatni: kąt, siła, wiatr i fala, łamanie masztów i kadłuba
+- [ ] Abordaż, wariant A: odgadujesz pola, na których rywal schował załogę
+- [ ] Abordaż, wariant B: rozstawiasz czterech załogantów (z AI, PvP, arena)
+- [ ] Sprawdzarka areny JSON w grze (docs/ARENY.md) i bot, który ją rozgrywa
+- [ ] Stado układa jedną Arenę Wyzwań dziennie
+
+### Etap 3: Przeprawa i baza (czeka, 0 z 4)
+
+Nowe karty mórz i wyspa, która rośnie.
+
+- [ ] Przeprawa zręcznościowa: rafy, wiry, sztormy, prądy i skrzynie
+- [ ] Druga karta mórz za przeprawą
+- [ ] Baza: przystań i warsztat z łupów
+- [ ] Baza: wieża i skarbiec
 
 ### Następny rejs (czeka, 0 z 5)
 

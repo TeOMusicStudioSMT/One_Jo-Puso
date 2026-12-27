@@ -1,0 +1,9 @@
+{
+  "pakiet": "2026-12-27",
+  "opis": "Trzy relikwie statków widm (Etap 1, Żywe Morze). Nie wypadają z paczek i nie leżą na Targu: każde widmo wozi jedną i oddaje ją raz. Efekty wyłącznie z rejestru gry.",
+  "karty": [
+    { "id": "dzwon-bez-serca", "rodzaj": "ekwipunek", "nazwa": "Dzwon Bez Serca", "opis": "Bije, choć nie ma czym. Kto go usłyszy, zapomina, po co podniósł głos.", "rzadkosc": "suwerenna", "obraz": null, "efekt": "cancel_round_light_1", "naMorzu": { "zasiegOwocu": 4 }, "przyStole": { "sila": 0, "zywiol": "cisza" } },
+    { "id": "kompas-umarlej-fali", "rodzaj": "ekwipunek", "nazwa": "Kompas Umarłej Fali", "opis": "Nie pokazuje północy, tylko miejsce, w którym ktoś na Ciebie czekał.", "rzadkosc": "suwerenna", "obraz": null, "efekt": "any_element", "naMorzu": { "predkosc": 2, "promienOdkrycia": 1 }, "przyStole": { "sila": 6, "zywiol": "woda" } },
+    { "id": "lampa-widmowa", "rodzaj": "ekwipunek", "nazwa": "Lampa Widmowa", "opis": "Świeci zimno i daleko. Mgła odsuwa się przed nią sama, jakby ją pamiętała.", "rzadkosc": "suwerenna", "obraz": null, "efekt": "strip_special_effect", "naMorzu": { "promienOdkrycia": 3 }, "przyStole": { "sila": 6, "zywiol": "ogien" } }
+  ]
+}

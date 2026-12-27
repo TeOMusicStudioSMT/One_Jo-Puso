@@ -1,5 +1,8 @@
 {
   "karty": {
+    "dzwon-bez-serca": ["Heartless Bell", "It tolls though it has nothing to toll with. Whoever hears it forgets why they raised their voice."],
+    "kompas-umarlej-fali": ["Compass of the Dead Wave", "It does not point north, only to the place where someone was waiting for you."],
+    "lampa-widmowa": ["Phantom Lamp", "It shines cold and far. The mist draws back from it on its own, as if it remembered."],
     "latarnia-portowa": ["Harbour Lighthouse", "One light on a rock. From now on the mist around this island has nothing left to hide."],
     "warsztat-kotwiczny": ["Anchor Workshop", "A forge, a rope and someone who can count to two. Once per visit it lets you roll again."],
     "skladnica-beczek": ["Barrel Store", "Water, hardtack and a place where part of the profit stays, so it is there when you come back."],

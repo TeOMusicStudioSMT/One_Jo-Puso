@@ -36,7 +36,7 @@ export interface Talia {
    * 🌪️ Sztorm łamie JEDNĄ kartę na pokładzie — tę najbardziej wystawioną, czyli dającą najwięcej
    * na morzu. Zwraca połamaną kartę albo null, gdy na pokładzie nie ma czego zepsuć.
    */
-  uszkodz(): Karta | null;
+  uszkodz(id?: string): Karta | null;
   /** Naprawia kartę (bez `id` — pierwszą połamaną). Zwraca naprawioną albo null. */
   napraw(id?: string): Karta | null;
   uszkodzona(id: string): boolean;
@@ -128,7 +128,9 @@ export function utworzTalie(start: Karta[], miejscZalogiBazowo = 1): Talia {
       const sa = new Set([...stan.pokład, ...stan.plecak].map((k) => k.id));
       stan.uszkodzone = new Set(z.uszkodzone.filter((id) => sa.has(id)));
     },
-    uszkodz() {
+    uszkodz(id) {
+      // 🗝️ W lochu łamie się ta karta, którą zagrałeś, a nie ta, którą wybrałby sztorm
+      if (id) { const k = [...stan.pokład, ...stan.plecak].find((x) => x.id === id); if (!k || stan.uszkodzone.has(id)) return null; stan.uszkodzone.add(id); return k; }
       // 🌪️ Sztorm nie wybiera po cichu: bierze kartę, która daje NAJWIĘCEJ na morzu. Dzięki temu
       // da się przewidzieć, co się stanie, i da się to sprawdzić testem.
       const sprawne = stan.pokład.filter((k) => !stan.uszkodzone.has(k.id) && waga(k) > 0);

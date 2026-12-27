@@ -34,6 +34,15 @@ declare global {
     mapa: number;
     /** 🌀 Ile przejść Kwantowym Tunelem zostało. */
     tunele: number;
+    /** ⭐ Gwiazdki na liście gończym (0–7). */
+    gwiazdki: number;
+    /** 👁️ Ile statków właśnie ściga gracza. */
+    scigaja: number;
+    statki: number;
+    /** 🚩 Numer wyspy z bazą gracza. */
+    baza: number | null;
+    /** Otwarte okno Żywego Morza. */
+    okno: 'starcie' | 'brzeg' | 'loch' | 'mapa' | null;
     };
   }
   // Vite podstawia te stałe przy budowaniu; bez deklaracji tsc ich nie zna (projekt ma `types: []`).
