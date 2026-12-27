@@ -1,38 +1,55 @@
-# 🏟️ Areny Wyzwań: format JSON (projekt na Etap 2)
+# 🏟️ Areny Wyzwań: format JSON
 
-> To jest **umowa na zapas**: gra jeszcze tych plików nie czyta, a Stado ich nie pisze. Etap 2 zaczyna się od sprawdzarki `sprawdzArene` w grze i dopiero z niej skorzysta most, tak jak dziś z widełek kart (`src/karty/pakiet.ts`).
-
-Jedna arena to jeden plik `public/areny/RRRR-MM-DD.json`. Arena jest pokładem do przeszukania: na siatce stoją przeszkody i czterech załogantów.
+Jedna arena to jeden pokład do przeszukania: na siatce stoją maszty, a czterech ludzi się schowało. Gra czyta dzisiejszą arenę z `areny/dzis.json`. Gdy pliku nie ma albo jest zepsuty, czeka wbudowana `src/dane/arena-pierwsza.json`.
 
 ```json
 {
   "wersja": 1,
-  "id": "arena-2027-01-04",
-  "dzien": "2027-01-04",
-  "nazwa": { "pl": "Pokład bez cieni", "en": "Deck Without Shadows" },
-  "opis": { "pl": "Jedno zdanie zapowiedzi.", "en": "One line of teaser." },
-  "tryb": "szukaj",
-  "poklad": ["..####..", ".#....#.", "#..M...#", "#......#", "#..M...#", ".#....#.", "..####.."],
-  "zaloga": [
-    { "id": "bosman", "pola": [[2, 3], [2, 4], [2, 5]] },
-    { "id": "kucharz", "pola": [[4, 5], [4, 6]] },
-    { "id": "oko", "pola": [[3, 1]] },
-    { "id": "kapitan", "pola": [[3, 5]] }
+  "id": "arena-pierwsza",
+  "dzien": "2026-12-27",
+  "autor": "Pionek",
+  "nazwa": {"pl": "Galeon na dwa ognie", "en": "The Galleon of Two Fires"},
+  "opis": {"pl": "Z kambuza pachnie zupą, a na pokładzie ani żywej duszy. Znajdź całą czwórkę, zanim obiad ostygnie.", "en": "Soup on the stove, and not a soul on deck. Find all four before dinner goes cold."},
+  "poklad": [
+    "##....##",
+    "#......#",
+    "...M....",
+    "........",
+    "....M...",
+    "#......#",
+    "##....##"
   ],
-  "strzaly": 14,
-  "wiatr": 0,
-  "nagroda": { "dublony": 20 }
+  "zaloga": [
+    {"id": "bosman", "pola": [[2, 4], [2, 5], [2, 6]]},
+    {"id": "kucharz", "pola": [[0, 2], [1, 2]]},
+    {"id": "oko", "pola": [[0, 3], [1, 3]]},
+    {"id": "kapitan", "pola": [[1, 6]]}
+  ],
+  "strzaly": 17,
+  "nagroda": {"dublony": 12}
 }
 ```
 
 | pole | zasada |
 |---|---|
-| `poklad` | 5–9 wierszy po 6–10 znaków. `.` pokład, `#` burta, `M` maszt. Na `#` i `M` nikt nie stoi. |
-| `tryb` | `szukaj` (Wariant A: Ty odgadujesz) albo `pojedynek` (Wariant B: obie strony chowają załogę). |
-| `zaloga` | dokładnie 4 osoby, razem 6–9 pól. Pola jednej osoby stykają się bokiem, a nikt na nikogo nie nachodzi. `[wiersz, kolumna]` od zera. |
-| `strzaly` | od liczby pól załogi × 1,5 do liczby wolnych pól pokładu. Poza tym zakresem arena jest niemożliwa albo za darmo. |
-| `wiatr` | −3…3. W `szukaj` zawsze 0. |
-| `nagroda` | 5–40 dublonów. Karty dają paczki, nie areny. |
+| `id` | `arena-` i małe litery, cyfry, myślniki. Pod tym id zapis pamięta próby i nagrodę. |
+| `poklad` | 5–9 równych wierszy po 6–10 znaków: `.` pokład, `#` burta, `M` maszt. Co najmniej 22 wolne pola. |
+| `zaloga` | bosman 3 pola, kucharz 2, oko z lunetą 2, kapitan 1. Każdy stoi w prostej linii, na wolnych polach, nikt na nikim. `[wiersz, kolumna]` od zera. |
+| `strzaly` | od 10 do liczby wolnych pól minus jeden, a uważny bot ma wygrywać od 35% do 85% partii. |
+| `nagroda` | 5–40 dublonów, raz na arenę. Na nagrodę są trzy próby. |
 | `nazwa`, `opis` | po polsku i po angielsku, tylko nasze nazwy (`rules.md`, zasada 2). |
 
-**Droga jednej areny dziennie:** model Stada układa JSON → sprawdzarka gry przyjmuje albo oddaje listę błędów (jedna poprawka) → prosty bot rozgrywa ją 200 razy, a za łatwa i za trudna odpada → plik wchodzi do gry. Brak dobrej areny danego dnia = zostaje wczorajsza, z datą na wierzchu.
+Zasady sprawdza `sprawdzArene` w `src/minigames/abordaz/arena.ts`. Innej kopii nie ma: most Katedry pyta grę przez `proba.mjs`.
+
+## Droga jednej areny dziennie
+
+1. W nocy (3–7) jeden TeOgochi pisze nazwę i zapowiedź w dwóch językach i wybiera kształt pokładu oraz trudność z listy.
+2. Gra rozstawia załogę, a bot rozgrywa arenę kilkadziesiąt razy i ustala liczbę strzałów. Zła odpowiedź wraca do modelu z listą błędów.
+3. Arena czeka w Izbie zgód ze zdjęciem pokładu. Szkic można zagrać przy Katedrze: `/apki/one-jo-puso/?arena=<id>`.
+4. ✓ wkłada ją do `public/areny/dzis.json` i `dist/areny/dzis.json`. Bez nowej areny zostaje poprzednia.
+
+Ręcznie: `POST /api/jo-puso/areny/zaproponuj {"temat": "…"}`. Po stronie Katedry: `services/ArenyJoPuso.js`.
+
+## Nowy kształt pokładu
+
+Dopisz go do `KSZTALTY` w `arena.ts` z krótkim opisem dla modelu i puść `npm test`: test układa na każdym kształcie arenę i sprawdza, czy da się ją wygrać i przegrać.

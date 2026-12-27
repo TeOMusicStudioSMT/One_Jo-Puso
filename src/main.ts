@@ -54,6 +54,13 @@ import { utworzList } from './swiat/listUi.ts';
 import { utworzZagrozenia } from './swiat/zagrozenia.ts';
 import { utworzLoch, KOMNAT } from './minigames/loch/loch.ts';
 import { utworzOknoLochu } from './minigames/loch/lochUi.ts';
+import { utworzArmaty } from './minigames/armaty/armatyUi.ts';
+import type { WygladOkretu } from './minigames/armaty/scena.ts';
+import { utworzAbordaz } from './minigames/abordaz/abordazUi.ts';
+import { POKLAD, rozstaw } from './minigames/abordaz/abordaz.ts';
+import { KSZTALTY, sprawdzArene, type Arena } from './minigames/abordaz/arena.ts';
+import pierwszaArena from './dane/arena-pierwsza.json';
+import { losowanie } from './swiat/losowanie.ts';
 
 // 🏃 `?bieg=1` — Bieg Sprawnościowy mostu: model gra sam, bez cudzego zapisu, z kośćmi z ziarna, żeby każdy dostał to samo morze.
 const PAR = new URLSearchParams(location.search);
@@ -415,7 +422,7 @@ const { karty: pulaRelikwii, odrzucone: odrzuconeRelikwie } = przyjmijKarty(paki
 if (odrzuconeRelikwie.length) console.warn('🃏 relikwie odrzucone:', odrzuconeRelikwie);
 const stanMorza = oczyscMorze(null, wyspy.lista.length);
 const lochy = new Map<number, number>();
-const oknoStarcia = utworzOknoWyboru('starcie'), oknoBrzegu = utworzOknoWyboru('brzeg'), oknoLochu = utworzOknoLochu(), listGonczy = utworzList();
+const oknoStarcia = utworzOknoWyboru('starcie'), oknoBrzegu = utworzOknoWyboru('brzeg'), oknoLochu = utworzOknoLochu(), listGonczy = utworzList(), oknoAren = utworzOknoWyboru('areny'), armaty = utworzArmaty(renderer, los), abordaz = utworzAbordaz(los);
 const mapaMorza = utworzMape({
   stan: () => { const p = statek.pozycja(); return {
     bok: BOK_SIATKI, bity: siatka.bity(), statek: { x: p.x, z: p.z, kat: statek.obiekt.rotation.y }, cel, schronienie: PROMIEN_BAZY,
@@ -425,7 +432,7 @@ const mapaMorza = utworzMape({
   plyn: (x, z) => { if (sternik?.dziala) sternik.stoj(); cel = new THREE.Vector3(Math.max(-KRANIEC, Math.min(KRANIEC, x)), 0, Math.max(-KRANIEC, Math.min(KRANIEC, z))); },
 });
 /** Każde okno, które zatrzymuje morze. Starcie nie ma prawa otworzyć się nad kartami ani nad kośćmi. */
-const oknoOtwarte = (zPaczka = true) => oknoStolu.otwarty() || oknoPlanszy.otwarty() || oknoTunelu.otwarty() || oknoStarcia.otwarty() || oknoBrzegu.otwarty() || oknoLochu.otwarty() || (zPaczka && (mapaMorza.otwarty() || !oknoPaczki.element.hidden));
+const oknoOtwarte = (zPaczka = true) => oknoStolu.otwarty() || oknoPlanszy.otwarty() || oknoTunelu.otwarty() || oknoStarcia.otwarty() || oknoBrzegu.otwarty() || oknoLochu.otwarty() || armaty.otwarty() || abordaz.otwarty() || oknoAren.otwarty() || (zPaczka && (mapaMorza.otwarty() || !oknoPaczki.element.hidden));
 /** Do tej chwili nikt nikogo nie szuka: pierwsze sekundy po wypłynięciu i po każdym starciu. */
 let ciszaDo = Infinity, chwilaCiszy = 0;
 const dajDublony = (n: number) => { window.__gra.dublony = Math.max(0, window.__gra.dublony + n); };
@@ -456,6 +463,62 @@ function poKartach(z: ObcaZaloga, wynik: 'gracz' | 'przeciwnik' | 'cisza') {
   if (z.rodzaj === 'widmo') { if (wynik === 'gracz') oddajRelikwie(z, 'Widmo dotrzymało słowa. Relikwia jest Twoja.'); else { obce.zabierz(z.id); obce.ustawWidmo(stanMorza.widma); pulpit.powiedz('Widmo rozpływa się we mgle. Wróci w innym miejscu.', 'widmo'); } }
   if (z.rodzaj === 'wrak') { if (wynik !== 'przeciwnik') { const l = wraki.find((w) => w.id === z.id)?.dublony ?? 10; dajDublony(l); pulpit.powiedz(`Rabusie uciekli, a skrzynia została: ${l} dublonów.`, 'wrak'); zmienRozglos(ZA_CO.wrak); } przeszukany(z.id); }
 }
+/** 🤖 Towarzysz jeszcze nie umie strzelać ani szukać załogi, więc nie dostaje przycisków, których nie rozumie. */
+const samMysli = () => BIEG || !!sternik?.dziala;
+const sprawnyKadlub = () => 80 + Math.round((kadlubZTalii().dlugosc ?? 1.4) * 10);
+const wygladNasz = (): WygladOkretu => { const k = kadlubZTalii(); return { dlugosc: 8, latarnia: k.latarnia, plik: k.bryla }; };
+function wygladRywala(z: ObcaZaloga): WygladOkretu {
+  if (z.rodzaj === 'marynarka') return { dlugosc: 8, drewno: 0x33496b, plotno: '#eef0ec', znak: 'kotwica', proporzec: 0x2b5c9e };
+  const i = Number(z.id.split('-')[1]) - 1; return { dlugosc: 8, drewno: [0x5f4436, 0x4a4a58, 0x6d4a34][i % 3], plotno: ['#b9a48c', '#8f8aa0', '#a8867c'][i % 3], znak: 'laty', proporzec: [0x6a3f8a, 0x2f6d74, 0x8a5a2a][i % 3], plik: i % 3 === 2 ? 'rdzawy-mlyn.glb' : null };
+}
+/** 1–4: piraci są różni, a okręt walczy zgodnie ze swoją klasą. */
+const trudnosc = (z: ObcaZaloga) => (z.klasa ? { kuter: 1, bryg: 2, fregata: 3, liniowy: 4 }[z.klasa] : 1 + (z.nazwa.length % 2)), KADLUBY = [85, 100, 125, 150];
+/** ⚔️ Po armatach i po abordażu. Z jedną załogą dalej walczy się raz, tak jak przy stole. */
+function poWalce(z: ObcaZaloga, wynik: 'gracz' | 'rywal' | 'cisza', czym: 'armaty' | 'abordaz') {
+  ciszaDo = window.__gra.czas + 5; ograne.add(z.id); const g = gwiazdki(stanMorza.rozglos), marynarka = z.rodzaj === 'marynarka';
+  if (wynik === 'gracz') {
+    if (z.rodzaj === 'wrak') { poKartach(z, 'gracz'); return; } const l = Math.round((marynarka ? lupMarynarki(g) : 8 + (z.nazwa.length % 7)) * 1.4); dajDublony(l); pulpit.powiedz(`${z.nazwa} oddaje ${l} dublonów.`, 'dublony');
+    // abordaż bierze też kartę: byłeś na ich pokładzie. Z dystansu karty się nie zabierze
+    if (czym === 'abordaz') { const mam = new Set([...talia.stan.plecak, ...talia.stan.pokład].map((k) => k.id)), k = rekaObcych(pulaObcych, z.id, 5).find((x) => !mam.has(x.id)); if (k) { talia.dodaj(k); poZmianieTalii(); oknoPaczki.pokaz([k], [], `Z pokładu: ${z.nazwa}.`, 'Zdobycz'); } }
+    zmienRozglos(marynarka ? ZA_CO.wygranaZMarynarka : ZA_CO.wygranaZPiratami, marynarka ? 'Marynarka tego nie zapomni.' : 'Wieść o wygranej niesie się po portach.');
+  } else if (wynik === 'rywal') {
+    const s = Math.min(marynarka ? 20 : 14, window.__gra.dublony); dajDublony(-s); const k = czym === 'armaty' ? talia.uszkodz() : null; poZmianieTalii(); pulpit.powiedz([s ? `Tracisz ${s} dublonów.` : 'Sakiewka i tak była pusta.', k ? `${k.nazwa} wraca połamana.` : ''].filter(Boolean).join(' '), 'zlamane'); if (marynarka) zmienRozglos(ZA_CO.aresztowanie, 'Sprawiedliwości stało się zadość.');
+  } else pulpit.powiedz('Remis. Rozpływacie się każdy w swoją stronę.', 'okret');
+  if (z.rodzaj === 'wrak') przeszukany(z.id); else if (marynarka) obce.zabierz(z.id); else z.spokojna = true;
+}
+function doArmat(z: ObcaZaloga) {
+  oknoStarcia.zamknij(); radio.nastroj('stol'); const t = trudnosc(z); licznikZiaren += 1;
+  armaty.otworz({ ziarno: (Math.round(window.__gra.czas * 10) + licznikZiaren * 7919) >>> 0, trudnosc: t, podglad: podgladToru(), gracz: { nazwa: talia.stan.pokład.find((k) => k.rodzaj === 'statek')?.nazwa ?? 'Twoja tratwa', kadlub: sprawnyKadlub(), zwrot: Math.max(0, talia.bonusy().predkosc), wyglad: wygladNasz() }, rywal: { nazwa: z.nazwa, kadlub: KADLUBY[t - 1], wyglad: wygladRywala(z) }, koniec: (w) => { radio.nastroj('rejs'); poWalce(z, w, 'armaty'); } });
+}
+let licznikZiaren = 0;
+/** 🔭 Kto widzi dalej, ten widzi dłuższy kawałek toru kuli. */
+const podgladToru = () => Math.min(0.62, 0.3 + talia.bonusy().promienOdkrycia * 0.06);
+function doAbordazu(z: ObcaZaloga) {
+  oknoStarcia.zamknij(); radio.nastroj('stol'); const t = trudnosc(z), k = (w: 'gracz' | 'rywal') => { radio.nastroj('rejs'); poWalce(z, w, 'abordaz'); }, l = losowanie(licznikZiaren++ * 104729 + Math.round(window.__gra.czas * 10));
+  if (z.rodzaj === 'marynarka') abordaz.otworz({ tryb: 'pojedynek', tytul: `Abordaż: ${z.nazwa}`, opis: 'Oni szukają Twoich ludzi, Ty ich. Kto pierwszy znajdzie całą czwórkę, bierze pokład.', uwaga: [0.1, 0.3, 0.55, 0.8][t - 1], koniec: k });
+  else { const ks = Object.values(KSZTALTY), p = z.rodzaj === 'wrak' ? KSZTALTY.szalupa.poklad : ks[z.nazwa.length % ks.length].poklad; abordaz.otworz({ tryb: 'szukaj', tytul: `Abordaż: ${z.rodzaj === 'wrak' ? 'rabusie z wraku' : z.nazwa}`, opis: 'Czterech ludzi schowało się na pokładzie. Liczba na pustej desce mówi, ile pól załogi jest tuż obok.', poklad: p, zaloga: rozstaw(p, l), strzaly: t === 1 ? 18 : 16, koniec: k }); }
+}
+
+// ── 🏟️ Areny Wyzwań: jedna dziennie od Stada (`areny/dzis.json` wkłada most po ✓). Bez niej gra ma swoją pierwszą arenę ──
+let arena = pierwszaArena as unknown as Arena, zeStada = false;
+const PROB_NA_ARENE = 3, stanAreny = (id: string) => stanMorza.areny.find((a) => a[0] === id)?.[1] ?? 0, wpiszArene = (id: string, v: number) => { stanMorza.areny = [...stanMorza.areny.filter((a) => a[0] !== id), [id, v] as [string, number]].slice(-40); };
+void fetch('areny/dzis.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((a) => { if (!a) return; const b = sprawdzArene(a); if (b.length) { console.warn('🏟️ arena dnia odrzucona:', b); return; } arena = a as Arena; zeStada = true; }).catch(() => { /* nie ma dziś areny od Stada: zostaje pierwsza */ });
+/** Stado pisze areny po polsku i po angielsku. Kto gra w innym języku, dostaje angielski oryginał zamiast tłumaczenia z polskiego. */
+const slowa = (d: { pl: string; en: string }) => { let j = 'pl'; try { j = localStorage.getItem('otakos_tl_jezyk') || 'pl'; } catch { /* prywatne okno */ } return j === 'pl' ? d.pl : d.en; };
+function grajArene(a: Arena, szkic = false) {
+  oknoAren.zamknij(); const bylo = stanAreny(a.id), liczy = !szkic && bylo < PROB_NA_ARENE;
+  abordaz.otworz({ tryb: 'szukaj', tytul: slowa(a.nazwa), opis: slowa(a.opis), poklad: a.poklad, zaloga: a.zaloga, strzaly: a.strzaly, poNapis: 'Wracam do aren', koniec: (w) => { if (liczy) { if (w === 'gracz') { wpiszArene(a.id, 9); dajDublony(a.nagroda.dublony); pulpit.powiedz(`Arena zdobyta: ${a.nagroda.dublony} dublonów.`, 'arena'); } else wpiszArene(a.id, bylo + 1); } otworzAreny(); } });
+}
+function otworzAreny() {
+  if (armaty.otwarty() || abordaz.otwarty()) return;
+  cel = null; const s = stanAreny(arena.id), stan = s === 9 ? 'Zdobyta. Możesz zagrać jeszcze raz, już bez nagrody.' : s >= PROB_NA_ARENE ? 'Próby na nagrodę wykorzystane. Dla sportu dalej można.' : `Nagroda: ${arena.nagroda.dublony} dublonów. Prób na nagrodę: ${PROB_NA_ARENE - s}.`;
+  oknoAren.pokaz({ znak: 'arena', kolor: '#ffd884', tytul: 'Areny', opis: zeStada ? `Dzisiejszą ułożył TeOgochi ${arena.autor}.` : 'Stado nie przysłało dziś areny, więc czeka pierwsza.', opcje: [
+    { napis: slowa(arena.nazwa), znak: 'gwiazda', opis: `${slowa(arena.opis)} Strzałów: ${arena.strzaly}. ${stan}`, rob: () => grajArene(arena) },
+    { napis: 'Pojedynek z rywalem', znak: 'hak', opis: 'Obie strony chowają po czterech ludzi. Trening, bez stawki.', rob: () => { oknoAren.zamknij(); abordaz.otworz({ tryb: 'pojedynek', tytul: 'Pojedynek na pokładzie', opis: 'Trafienie daje jeszcze jeden strzał.', uwaga: 0.5, poNapis: 'Wracam do aren', koniec: () => otworzAreny() }); } },
+    { napis: 'We dwoje przy jednym ekranie', znak: 'spotkanie', opis: 'Dwie osoby na zmianę. Między turami gra zasłania pokład.', rob: () => { oknoAren.zamknij(); abordaz.otworz({ tryb: 'dwoje', tytul: 'Pojedynek we dwoje', opis: 'Trafienie daje jeszcze jeden strzał.', poklad: POKLAD, poNapis: 'Wracam do aren', koniec: () => otworzAreny() }); } },
+    { napis: 'Ćwiczenia armatnie', znak: 'kula', opis: 'Pojedynek ze statkiem ćwiczebnym. Bez stawki, za to z wiatrem.', rob: () => { oknoAren.zamknij(); armaty.otworz({ ziarno: Date.now() >>> 0, trudnosc: 1, cwiczenia: true, podglad: podgladToru(), gracz: { nazwa: 'Twój statek', kadlub: sprawnyKadlub(), zwrot: Math.max(0, talia.bonusy().predkosc), wyglad: wygladNasz() }, rywal: { nazwa: 'Statek ćwiczebny', kadlub: 85, wyglad: { dlugosc: 8, drewno: 0x7a5a3c, plotno: '#d8c49a', znak: 'pusty', proporzec: 0xe0a53a } }, koniec: () => otworzAreny() }); } },
+    { napis: 'Wracam na morze', glowna: true, rob: () => oknoAren.zamknij() }] });
+}
 function przeszukany(id: string) { if (!stanMorza.wraki.includes(id)) stanMorza.wraki.push(id); obce.zabierz(id); }
 
 /** ⚔️ Burta w burtę. Okno pokazuje tylko to, co gra naprawdę potrafi: karty, Owoc, sakiewkę i ster. */
@@ -464,26 +527,28 @@ function otworzStarcie(z: ObcaZaloga) {
   const maKarty = [...talia.stan.pokład, ...talia.stan.plecak].some(doStolu), grane = ograne.has(z.id);
   const karty: Opcja = { napis: 'Do kart', znak: 'karty', opis: 'Trzy rundy. Zwycięzca zabiera kartę.', brak: grane ? 'Z tą załogą już grałeś.' : maKarty ? undefined : 'Nie masz czym grać.', ai: true, rob: () => { oknoStarcia.zamknij(); const w = otworzStol(z.id); if (rywalStolu !== z.id) { pulpit.powiedz(w, 'karty'); obce.odpusc(z.id, 20, statek.pozycja()); } } };
   const cisza: Opcja = { napis: 'Użyj Owocu', znak: 'owoc', opis: 'Starcie przestaje być starciem.', brak: owoc.gotowy() ? undefined : `Owoc odpocznie za ${Math.ceil(owoc.doOdnowienia())} s.`, rob: () => { uzyjOwocu(); oknoStarcia.zamknij(); } };
+  // z dystansu i na pokładzie: tylko tam, gdzie po drugiej stronie są żywi ludzie i cały statek
+  const walka = (opisA: string, opisB: string): Opcja[] => (samMysli() ? [] : [{ napis: 'Armaty', znak: 'kula', opis: opisA, brak: grane ? 'Z tą załogą już walczyłeś.' : undefined, rob: () => doArmat(z) }, { napis: 'Abordaż', znak: 'hak', opis: opisB, brak: grane ? 'Z tą załogą już walczyłeś.' : undefined, rob: () => doAbordazu(z) }]);
   if (z.rodzaj === 'wrak') {
     const w = wraki.find((x) => x.id === z.id)!;
     oknoStarcia.pokaz({ znak: 'wrak', kolor: '#e4cd97', tytul: 'Wrak na mieliźnie', opis: 'Kadłub trzeszczy, w ładowni coś błyszczy. Albo skarb, albo ktoś tu czeka.', opcje: [
       { napis: 'Przeszukaj ładownię', znak: 'skarb', opis: 'Nie wiadomo, co jest pod pokładem.', ai: true, rob: () => {
         if (w.co === 'skarb') { dajDublony(w.dublony); przeszukany(z.id); oknoStarcia.zamknij(); pulpit.powiedz(`W ładowni było ${w.dublony} dublonów i skrzynia z kartą.`, 'wrak'); zmienRozglos(ZA_CO.wrak); dajPaczke('Z ładowni wraku.', 1); return; }
         const okup = Math.min(12, window.__gra.dublony);
-        oknoStarcia.pokaz({ znak: 'wrak', kolor: '#ff8a5c', tytul: 'Zasadzka!', opis: 'Spod pokładu wychodzą rabusie. Chcą kart albo sakiewki.', opcje: [{ ...karty, opis: 'Wygrasz albo zremisujesz, a skrzynia jest Twoja.' }, { napis: okup ? `Rzuć sakiewkę (${okup} dublonów)` : 'Pokaż pustą sakiewkę', znak: 'dublony', opis: 'Rabusie zabierają wrak i odchodzą.', glowna: true, rob: () => { dajDublony(-okup); przeszukany(z.id); oknoStarcia.zamknij(); ciszaDo = window.__gra.czas + 3; } }] });
+        oknoStarcia.pokaz({ znak: 'wrak', kolor: '#ff8a5c', tytul: 'Zasadzka!', opis: 'Spod pokładu wychodzą rabusie. Chcą kart albo sakiewki.', opcje: [{ ...karty, opis: 'Wygrasz albo zremisujesz, a skrzynia jest Twoja.' }, ...walka('', 'Przeszukaj szalupę i znajdź całą czwórkę.').slice(1), { napis: okup ? `Rzuć sakiewkę (${okup} dublonów)` : 'Pokaż pustą sakiewkę', znak: 'dublony', opis: 'Rabusie zabierają wrak i odchodzą.', glowna: true, rob: () => { dajDublony(-okup); przeszukany(z.id); oknoStarcia.zamknij(); ciszaDo = window.__gra.czas + 3; } }] });
       } },
       { napis: 'Zostaw wrak', opis: 'Może tu wrócisz.', glowna: true, rob: () => ruszaj(25) }] }); return;
   }
   if (z.rodzaj === 'marynarka') {
     const m = mandat(g); oknoStarcia.pokaz({ znak: 'okret', kolor: '#7fb4ff', tytul: z.nazwa, opis: g ? `Masz ${g} z 7 na liście gończym. Kapitan czyta je na głos.` : 'Patrol prosi o papiery.', pasek: [{ znak: 'gwiazda', tekst: `${g} z 7` }, { znak: 'dublony', tekst: `${d} dublonów` }], opcje: [
-      { ...karty, opis: `Wygrana daje ${lupMarynarki(g)} dublonów, kartę i więcej gwiazdek. Przegrana zabiera kartę i dwie gwiazdki.` }, cisza,
+      { ...karty, opis: `Wygrana daje ${lupMarynarki(g)} dublonów, kartę i więcej gwiazdek. Przegrana zabiera kartę i dwie gwiazdki.` }, ...walka('Pojedynek z dystansu. Wygrana daje większy łup, przegrana łamie kartę.', 'Szukacie się nawzajem. Wygrana daje łup i kartę.'), cisza,
       { napis: `Zapłać mandat (${m} dublonów)`, znak: 'dublony', opis: 'Jedna gwiazdka mniej, a okręt odpływa.', brak: d < m ? `Brakuje ${m - d} dublonów.` : undefined, rob: () => { dajDublony(-m); oknoStarcia.zamknij(); obce.zabierz(z.id); ciszaDo = window.__gra.czas + 6; zmienRozglos(ZA_CO.mandat, 'Mandat zapłacony.'); } },
       { napis: 'Odbij i uciekaj', opis: 'Masz osiem sekund przewagi, a rozgłos rośnie.', glowna: true, rob: () => { ruszaj(8); zmienRozglos(ZA_CO.ucieczkaPrzedMarynarka, 'Uciekłeś spod burty Marynarki.'); } }] }); return;
   }
   if (z.rodzaj === 'widmo') { oknoStarcia.pokaz({ znak: 'widmo', kolor: '#d6f3ff', tytul: z.nazwa, opis: 'Na pokładzie nikogo, a karty są już rozdane. Wiozą relikwię, której nie oddaje się za złoto.', opcje: [{ ...karty, opis: 'Wygrana oddaje Ci relikwię. Widmo też gra o kartę.' }, { ...cisza, opis: 'Kto przestaje błądzić, zostawia to, co niósł.', ai: owoc.gotowy() }, { napis: 'Odpłyń w milczeniu', glowna: true, rob: () => ruszaj(30) }] }); return; }
   const h = 5 + (z.nazwa.length % 6);
   oknoStarcia.pokaz({ znak: 'zaloga', kolor: '#ff8a5c', tytul: z.nazwa, opis: 'Haki już wiszą na Twojej burcie. Chcą łupu, karty albo chociaż dobrej opowieści.', pasek: [{ znak: 'dublony', tekst: `${d} dublonów` }], opcje: [
-    { ...karty, opis: 'Wygrana: karta, łup i gwiazdka na liście gończym. Przegrana: tracisz kartę.' }, { ...cisza, opis: 'Rozbrojenie, 1 Światło i paczka kart. Bez rozgłosu.' },
+    { ...karty, opis: 'Wygrana: karta, łup i gwiazdka na liście gończym. Przegrana: tracisz kartę.' }, ...walka('Pojedynek z dystansu. Większy łup, ale przegrana łamie kartę.', 'Znajdź czterech ludzi na ich pokładzie. Łup i karta.'), { ...cisza, opis: 'Rozbrojenie, 1 Światło i paczka kart. Bez rozgłosu.' },
     { napis: `Oddaj haracz (${h} dublonów)`, znak: 'dublony', opis: 'Dają Ci spokój na dwie minuty.', brak: d < h ? `Brakuje ${h - d} dublonów.` : undefined, rob: () => { dajDublony(-h); ruszaj(120); } },
     { napis: 'Odbij i uciekaj', opis: 'Masz osiem sekund przewagi.', glowna: true, rob: () => ruszaj(8) }] });
 }
@@ -524,6 +589,7 @@ function otworzLoch(nr: number) {
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase(); if (ekran.widoczny() || (e.target as HTMLElement).closest?.('dialog')) return;
   if (k === 'k' && (mapaMorza.otwarty() || !oknoOtwarte())) { listGonczy.zamknij(); mapaMorza.przelacz(); }
+  if (k === 'o' && (oknoAren.otwarty() || !oknoOtwarte())) { if (oknoAren.otwarty()) oknoAren.zamknij(); else otworzAreny(); }
   if (k === 'g') { if (listGonczy.otwarty()) listGonczy.zamknij(); else listGonczy.pokaz(stanMorza.rozglos); }
 });
 
@@ -809,6 +875,7 @@ if (import.meta.env.DEV) {
     stol: () => otworzStol(),
     rozglos: (n: number) => { zmienRozglos(n); return stanMorza.rozglos; },
     dublony: (n: number) => dajDublony(n),
+    armaty: armaty.test, areny: () => otworzAreny(), arena: (a: Arena) => { arena = a; zeStada = true; },
     widmo: () => { const z = obce.lista.find((x) => x.rodzaj === 'widmo'); return z ? { x: z.pozycja.x, z: z.pozycja.z } : null; },
     morze: () => ({ ...stanMorza, lochy: [...lochy], wrakiWszystkie: wraki }),
     wyspa: (nr: number) => { naLadzie.add(nr); otworzPlansze(nr); },
@@ -902,7 +969,7 @@ function zbierzZapis(): Zapis {
     stosDubli: [...stosDubli],
     zeStolu: { ...zeStolu },
     naStol: { ...naStol },
-    morze: { ...stanMorza, wraki: [...stanMorza.wraki], lochy: [...lochy] },
+    morze: { ...stanMorza, wraki: [...stanMorza.wraki], lochy: [...lochy], areny: [...stanMorza.areny] },
   };
 }
 
@@ -998,9 +1065,11 @@ let prostoDoStolu = new URLSearchParams(location.search).get('miejsce') === 'sto
 // 🌅 Ekran startowy to ten sam świat, tylko kamera stoi przy wodzie. Zapis jest już wczytany, więc statek czeka tam, gdzie stanął.
 const ekran = utworzEkranStartu({
   zapis: 'zapis' in wczytany ? { kiedy: new Date(wczytany.zapis.zapisano).toLocaleString('pl-PL', { dateStyle: 'long', timeStyle: 'short' }), wyspy: odslonietychBylo, wysp: wyspy.lista.length, dublony: wczytany.zapis.dublony } : null,
-  naStart: () => { ciszaDo = window.__gra.czas + 9; radio.start(); rezyser.przejdz('rejs', 3); if (prostoDoStolu) obce.przywolaj(statek.pozycja()); if (prostoDoStolu) prostoDoStolu = window.__gra.czas + 1.6; },
+  naStart: () => { ciszaDo = window.__gra.czas + 9; radio.start(); rezyser.przejdz('rejs', 3); if (PAR.get('miejsce') === 'arena') otworzAreny(); if (prostoDoStolu) obce.przywolaj(statek.pozycja()); if (prostoDoStolu) prostoDoStolu = window.__gra.czas + 1.6; },
   odNowa,
 });
+// 🏟️ `?miejsce=arena` prowadzi prosto do aren, a `?arena=<id>` otwiera szkic Stada przy Katedrze (zanim dostanie ✓).
+const szkicAreny = PAR.get('arena'); if (szkicAreny && /^r-[0-9a-f]{8}$/.test(szkicAreny)) void fetch(`/api/jo-puso/areny/${szkicAreny}`).then((r) => r.json()).then((j) => { if (!j.arena || sprawdzArene(j.arena).length) throw new Error(j.message ?? 'zła arena'); ekran.wyplyn(); grajArene(j.arena, true); }).catch((e) => pulpit.powiedz(`Nie ma takiego szkicu areny: ${e.message}`, 'arena'));
 obce.ustawWidmo(stanMorza.widma < pulaRelikwii.length ? stanMorza.widma : null);
 const zagrozenia = utworzZagrozenia(kamera);
 const BEZ_STERU: Record<string, boolean> = {};
@@ -1055,6 +1124,8 @@ function petla(teraz: number) {
   ostatni = teraz;
 
   // ⏳ Złota Pauza Mistrza Pauzy: świat zwalnia o połowę, statek płynie normalnie.
+  // 💥 Pojedynek armatni ma własną scenę. Świat czeka tam, gdzie go zostawiłeś.
+  if (armaty.krok(dt, !bezRaf)) { window.__gra.okno = 'armaty'; zagrozenia([], false); if (!bezRaf) klatka = requestAnimationFrame(petla); return; }
   const dtSwiata = window.__gra.czas < zlotaPauzaDo ? dt * 0.5 : dt;
   morze.krok(dtSwiata);
   // 💛 Kurs Serca Kapitana: przez 8 s statek trzyma kurs, choćby ręka zwolniła ster.
@@ -1189,7 +1260,7 @@ function petla(teraz: number) {
   window.__gra.scigaja = obce.lista.filter((z) => z.czujnosc.stan === 'sciga').length;
   window.__gra.statki = obce.lista.length;
   window.__gra.baza = stanMorza.baza;
-  window.__gra.okno = oknoStarcia.otwarty() ? 'starcie' : oknoBrzegu.otwarty() ? 'brzeg' : oknoLochu.otwarty() ? 'loch' : mapaMorza.otwarty() ? 'mapa' : null;
+  window.__gra.okno = oknoStarcia.otwarty() ? 'starcie' : oknoBrzegu.otwarty() ? 'brzeg' : oknoLochu.otwarty() ? 'loch' : mapaMorza.otwarty() ? 'mapa' : abordaz.otwarty() ? 'abordaz' : oknoAren.otwarty() ? 'areny' : null;
   window.__gra.doStolu = !!doKart;
 
   if (!bezRaf) renderer.render(scena, kamera);

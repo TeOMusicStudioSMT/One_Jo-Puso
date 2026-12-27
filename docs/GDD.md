@@ -30,9 +30,9 @@ LIST GOŃCZY, 1–7 GWIAZDEK: więcej gwiazdek to więcej okrętów, większe kl
 TRZY TYPY WYSP: handlowa (naprawa, lada, skup, wykup gwiazdki), z lochem (cztery komnaty, strażnicy i karty z talii), do zabudowy (flaga, darmowe naprawy i woda bez Marynarki). Pierścień z kośćmi zostaje na każdej.
 KARTA MORZA (K) i LIST GOŃCZY (G).
 
-WALKA Z DALEKA (Etap 2): turowy pojedynek armatni dwóch statków. Kąt, siła, wiatr i fala, a trafienia łamią maszty i kadłub.
-ABORDAŻ (Etap 2): siatka pokładu. Wariant A: rywal chowa załogę, a Ty odgadujesz pola. Wariant B: rozstawiasz czterech załogantów i szukacie się nawzajem (z AI, z drugim graczem albo w arenie).
-ARENY WYZWAŃ (Etap 2): układ pokładu w JSON (docs/ARENY.md), jedna nowa dziennie od Stada.
+WALKA Z DALEKA (Etap 2, w grze): turowy pojedynek armatni dwóch statków. Kąt, siła, wiatr i fala, a trafienia łamią maszty i kadłub.
+ABORDAŻ (Etap 2, w grze): siatka pokładu. Wariant A: rywal chowa załogę, a Ty odgadujesz pola. Wariant B: rozstawiasz czterech załogantów i szukacie się nawzajem (z AI, z drugim graczem albo w arenie).
+ARENY WYZWAŃ (Etap 2, w grze, klawisz O): układ pokładu w JSON (docs/ARENY.md), jedna nowa dziennie od Stada.
 PRZEPRAWA (Etap 3): krótki etap zręcznościowy między kartami morza: rafy, wiry, sztormy, prądy i skrzynie.
 BAZA (Etap 3): przystań, warsztat, wieża i skarbiec z łupów z morza.
 
@@ -119,15 +119,15 @@ Statki, które Cię widzą, list gończy i wyspy, które różnią się od siebi
 - [x] Trzy typy wysp: handlowa, z lochem, do zabudowy z pierwszą bazą
 - [x] Karta morza z typami wysp i statkami w pobliżu
 
-### Etap 2: Nowe tryby walki (czeka, 0 z 5)
+### Etap 2: Nowe tryby walki (gotowy, 5 z 5)
 
 Dystans, abordaż i codzienna arena.
 
-- [ ] Pojedynek armatni: kąt, siła, wiatr i fala, łamanie masztów i kadłuba
-- [ ] Abordaż, wariant A: odgadujesz pola, na których rywal schował załogę
-- [ ] Abordaż, wariant B: rozstawiasz czterech załogantów (z AI, PvP, arena)
-- [ ] Sprawdzarka areny JSON w grze (docs/ARENY.md) i bot, który ją rozgrywa
-- [ ] Stado układa jedną Arenę Wyzwań dziennie
+- [x] Pojedynek armatni: kąt, siła, wiatr i fala, łamanie masztów i kadłuba
+- [x] Abordaż, wariant A: odgadujesz pola, na których rywal schował załogę
+- [x] Abordaż, wariant B: rozstawiasz czterech załogantów (z rywalem gry albo we dwoje przy jednym ekranie)
+- [x] Sprawdzarka areny JSON w grze (docs/ARENY.md) i bot, który ją rozgrywa
+- [x] Stado układa jedną Arenę Wyzwań dziennie
 
 ### Etap 3: Przeprawa i baza (czeka, 0 z 4)
 

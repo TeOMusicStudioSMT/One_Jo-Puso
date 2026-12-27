@@ -27,6 +27,8 @@ Leży w `localStorage` pod kluczem `one-jo-puso:zapis`. Jeden klucz, jedna gra. 
 
 ## Czego NIE ma — i dlaczego
 
+- **Areny Wyzwań** (`morze.areny`, opcjonalne): pary `[id, próby]`, 1–3 to wykorzystane próby, 9 to arena zdobyta.
+  Ostatnie 40. Starszy zapis bez tego pola wczytuje się normalnie.
 - **Otwartych okien.** Stół, plansza wyspy i paczka giną z odświeżeniem. Załoga, z którą zaczęło się
   grać, **zostaje ograna**: z jedną gra się raz i odświeżenie strony tego nie cofa, bo inaczej byłby
   to sposób na powtarzanie rozdania do skutku.

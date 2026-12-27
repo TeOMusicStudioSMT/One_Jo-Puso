@@ -20,7 +20,7 @@
 
 ## Następne kroki
 
-**Etap 2** (walka z daleka, abordaż, areny: [docs/ARENY.md](docs/ARENY.md)) i **Etap 3** (przeprawa, rozbudowa bazy): [docs/GDD.md](docs/GDD.md). Poza nimi czekają:
+**Etap 2** (armaty, abordaż, areny: [docs/ARENY.md](docs/ARENY.md)) jest w grze. Następny jest **Etap 3** (przeprawa, rozbudowa bazy): [docs/GDD.md](docs/GDD.md). Poza nimi czekają:
 
 1. **🎣 Połów ryb** — pierwsza mini-gra pisana OD RAZU jako moduł; sprawdzian, czy gniazdo jest
    wygodne, czy tylko wygląda na wygodne. Dostępna przy wyspie z portem.

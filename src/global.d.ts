@@ -42,7 +42,7 @@ declare global {
     /** 🚩 Numer wyspy z bazą gracza. */
     baza: number | null;
     /** Otwarte okno Żywego Morza. */
-    okno: 'starcie' | 'brzeg' | 'loch' | 'mapa' | null;
+    okno: 'starcie' | 'brzeg' | 'loch' | 'mapa' | 'abordaz' | 'armaty' | 'areny' | null;
     };
   }
   // Vite podstawia te stałe przy budowaniu; bez deklaracji tsc ich nie zna (projekt ma `types: []`).

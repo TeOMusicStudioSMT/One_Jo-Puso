@@ -4,3 +4,6 @@ zrzut*.png
 nieudane
 projekt.json
 gdd.json
+
+# areny dnia wkłada most po ✓
+public/areny/
