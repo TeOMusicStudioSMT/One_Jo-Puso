@@ -77,10 +77,15 @@ Most: `services/StatkiGrv.js`, księga `_OtakOs_Wymiar/statki-grv.json`. Każdy 
 | Węzeł w Skarbcu, podpis, portal, dziennik z rejsu | jest |
 | Trzy próby, rozbitek i ratunek | jest |
 | Wygląd statku na morzu składany z modułów (`src/statek/wygladModulow.ts`): morze, pojedynek armatni i przeprawa | jest. Statek ze Skarbca zawsze wygląda tak, jak go zbudowano. Lokalny z kartą, która ma własną bryłę, zostaje przy bryle karty |
-| Sklep Statków i wypłata tantiem | nie ma, jest tylko zasada 10% i podział ceny w kodzie |
+| Sklep Statków i wypłata tantiem | jest (Marketplace → Statki). Sprawdzony na trzech próbnych Katedrach, między prawdziwymi jeszcze nie |
+| Ładownia GRV, wrak ze skarbem i Mapy Skarbów ([LADOWNIA-GRV.md](LADOWNIA-GRV.md)) | same zasady w kodzie, w grze jeszcze nie |
 | Cudzy kapitan na Twoim morzu | nie ma, dziś dryfują tylko kapitanowie Twoich statków |
 
-## Na czym stanie Sklep Statków
+## Jak działa Sklep Statków
+
+- Kupujący płaci pełną cenę i dostaje **akt własności** podpisany przez sprzedającego. W akcie płynie **metryka**: wpis wodowania podpisany przez twórcę, więc nie da się podać innego twórcy, żeby ominąć tantiemy.
+- Zaraz po sprzedaży Katedra sprzedającego sama wysyła 10% twórcy. Gdy twórca śpi, GRV czekają odłożone i idą, kiedy wróci. Gdy sprzedaje sam twórca, tantiem nie ma.
+- Wystawiony statek nie wypływa. Statek na morzu i na dnie nie jest na sprzedaż.
 
 - Sprzedaż między Katedrami: `RozliczeniaKatedr` (dwie połowy przelewu spięte podpisami). Księgi są osobne, więc tantiemy to osobne pokwitowanie, a nie ruch w cudzej księdze.
 - ⚠️ Zapis gry leży w przeglądarce i da się go przepisać. Historia przysłana z gry jest deklaracją, dlatego Skarbiec przyjmuje wpisy pojedynczo i z limitem tempa.

@@ -42,6 +42,12 @@ STATEK GRV (wizja Suwerena, 27.12.2026): pływa się dokładnie tym statkiem, kt
 TRZY PRÓBY: przegrany pojedynek, abordaż albo rozbicie w cieśninie zabiera jedną. Legendarne rzeczy dokładają najwyżej trzy. Po ostatniej statek tonie, a baza, morza, talia i dublony zostają.
 ROZBITEK: kapitan zatopionego statku dryfuje na tratwie. Wyłowiony oddaje najlepszy moduł, kartę kadłuba i połowę materiałów.
 
+ŁADOWNIA GRV: statek wiezie prawdziwe GRV ze Skarbca. Kadłub decyduje, ile się zmieści (50, 120, 250 albo 500). Trudniejsze morza i wyzwania mają opłatę wstępu: ładunek płynie na pokładzie i schodzi dopiero po udanej przeprawie, więc do końca można go stracić.
+SKARB NA DNIE: gdy statek tonie, ładunek dzieli się na pół. Jedna połowa zostaje we wraku w miejscu zatonięcia, druga od razu zasila Pulę Ukrytych Skarbów. Nieparzyste GRV idzie do puli.
+WYŁAWIANIE: mini-gra z hakiem nad wrakiem. Wynik mówi, jaka część połowy z wraku wraca do kapitana. Wrak wyławia się raz, a czego hak nie złapie, to prąd niesie do puli.
+MAPY SKARBÓW: do każdego skarbu z puli prowadzi mapa z trzech kawałków. Kawałki dają Wraki, Lochy, Statki Widmo (po dwa) i wyzwania. Jeden kawałek zdradza morze, dwa szeroki krąg, trzy dokładne miejsce. Kwota zostaje tajemnicą do wykopania.
+ZASADA: GRV nie powstaje i nie znika. Suma w ładowniach, wrakach, skarbach i wypłatach jest stała.
+
 ## Fabuła
 
 Statek z latarnią płynie przez archipelag Teterhii. Kapitan zbiera Radę 7, a obce załogi chcą się bić, dopóki nie zobaczą Światła. Dewiza załogi: obecność jest celem.
@@ -155,6 +161,20 @@ Statek zbudowany w Teterhii pływa po morzach One Jo-Puso i wraca bogatszy o his
 - [x] Trzy próby statku, legendarne rzeczy dokładają kolejne, łatanie w bazie i u handlarza
 - [x] Rozbitek: kapitan zatopionego statku dryfuje na tratwie i można go wyłowić
 - [ ] Cudzy kapitan: rozbitek z innej Katedry na Twoim morzu
+
+### Ładownia GRV i Mapy Skarbów (w toku, 1 z 9)
+
+Ładunek, który można stracić, wrak, do którego się wraca, i skarby innych kapitanów na dnie.
+
+- [x] Zasady w kodzie: ładownia, podział 50/50, wrak, pula, mapa z trzech kawałków i test, że GRV nie znika
+- [ ] Skarbiec prowadzi konta ładowni, wraków i puli na prawdziwej księdze GRV
+- [ ] Ładownia w porcie i w oknie Statek: załadunek, wyładunek i pojemność z kadłuba
+- [ ] Opłata za drugie i trzecie morze oraz za wyzwania, płacona z ładowni po udanej przeprawie
+- [ ] Zatonięcie: wrak ze skarbem na mapie i w świecie, połowa ładunku w puli
+- [ ] Mini-gra wyławiania: hak na linie, prąd i zapas powietrza
+- [ ] Mapy Skarbów z Wraków, Lochów, Widm i wyzwań, z kręgiem na karcie morza
+- [ ] Wykopanie skarbu i wypłata do Skarbca
+- [ ] Wspólna pula wielu Katedr: skarb z cudzego statku na Twoim morzu
 
 ### Następny rejs (czeka, 0 z 5)
 
