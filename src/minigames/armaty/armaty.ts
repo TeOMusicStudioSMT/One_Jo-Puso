@@ -16,7 +16,7 @@ export const predkosc = (sila: number): number => 9 + sila * 0.21;
 export const SZKODA: Record<Kula, { kadlub: number; maszt: number }> = { kula: { kadlub: 27, maszt: 1 }, lancuch: { kadlub: 9, maszt: 2 } };
 /** Trafienie tuż nad wodą boli bardziej, a spadający maszt też robi dziurę. */
 export const PRZY_WODZIE = 9, UPADEK_MASZTU = 12;
-export interface Okret { nazwa: string; x: number; kadlub: number; maks: number; maszt: number }
+export interface Okret { nazwa: string; x: number; kadlub: number; maks: number; maszt: number; /** O tyle mocniej bije kula tego okrętu (armaty statku gracza). */ dziala?: number }
 export interface Morze { wiatr: number; skala: { x: number; h: number; s: number }; /** Największy przechył w stopniach. */ fala: number }
 export interface Cel { kat: number; sila: number; kula: Kula; przechyl: number }
 export type Trafienie = { co: 'woda' | 'skala' | 'daleko'; x: number; y: number } | { co: 'kadlub' | 'maszt'; kogo: Kto; x: number; y: number; szkoda: number; zlamany: boolean };
@@ -29,7 +29,7 @@ export function lot(m: Morze, okrety: Record<Kto, Okret>, kto: Kto, c: Cel): { t
   for (let i = 0; i < 900; i++) {
     vx += m.wiatr * dt; vy -= G * dt; x += vx * dt; y += vy * dt; tor.push([x, y]);
     if (y < skalaY(m, x) && y > 0) return { tor, w: { co: 'skala', x, y } };
-    const dx = Math.abs(x - r.x); if (dx < DLUGOSC / 2 && y <= POKLAD_Y && y > -0.1) return { tor, w: { co: 'kadlub', kogo: inny, x, y, szkoda: SZKODA[c.kula].kadlub + (c.kula === 'kula' && y < 0.45 ? PRZY_WODZIE : 0), zlamany: false } };
+    const dx = Math.abs(x - r.x); if (dx < DLUGOSC / 2 && y <= POKLAD_Y && y > -0.1) return { tor, w: { co: 'kadlub', kogo: inny, x, y, szkoda: SZKODA[c.kula].kadlub + (c.kula === 'kula' ? (okrety[kto].dziala ?? 0) + (y < 0.45 ? PRZY_WODZIE : 0) : 0), zlamany: false } };
     // maszt z żaglem: szeroki na płótno, dopóki stoi
     if (r.maszt > 0 && dx < 1.05 && y > POKLAD_Y && y < MASZT_Y) { const zlamany = r.maszt - SZKODA[c.kula].maszt <= 0; return { tor, w: { co: 'maszt', kogo: inny, x, y, szkoda: zlamany ? UPADEK_MASZTU : 4, zlamany } }; }
     if (y <= 0) return { tor, w: { co: 'woda', x, y: 0 } }; if (Math.abs(x) > 90) return { tor, w: { co: 'daleko', x, y } };
@@ -42,9 +42,9 @@ export interface Pojedynek {
   strzel(c: Cel): ReturnType<typeof lot> | null; /** Podpływa (+) albo odpływa (−). Bez masztu statek stoi. */ manewr(o: 1 | -1): boolean; mozeManewr(k: Kto): boolean; poddaj(): void;
 }
 /** `zwrot` to długość manewru: karty z prędkością robią go dłuższym. */
-export function utworzPojedynek(o: { ziarno: number; gracz: { nazwa: string; kadlub: number; zwrot?: number }; rywal: { nazwa: string; kadlub: number } }): Pojedynek {
+export function utworzPojedynek(o: { ziarno: number; gracz: { nazwa: string; kadlub: number; zwrot?: number; dziala?: number }; rywal: { nazwa: string; kadlub: number } }): Pojedynek {
   const los = losowanie(o.ziarno), odl = 25 + los() * 7, skala = { x: (los() - 0.5) * 10, h: 5 + los() * 9, s: 4 + los() * 3 }, fala = 1.5 + los() * 3.5; let wiatr = 0, tura: Kto = 'gracz', nr = 1, koniec: null | Kto | 'cisza' = null; const wiej = () => { wiatr = Math.round((los() * 2 - 1) * 3 * 10) / 10; }; wiej();
-  const okrety: Record<Kto, Okret> = { gracz: { nazwa: o.gracz.nazwa, x: -odl, kadlub: o.gracz.kadlub, maks: o.gracz.kadlub, maszt: 2 }, rywal: { nazwa: o.rywal.nazwa, x: odl, kadlub: o.rywal.kadlub, maks: o.rywal.kadlub, maszt: 2 } };
+  const okrety: Record<Kto, Okret> = { gracz: { nazwa: o.gracz.nazwa, x: -odl, kadlub: o.gracz.kadlub, maks: o.gracz.kadlub, maszt: 2, dziala: o.gracz.dziala }, rywal: { nazwa: o.rywal.nazwa, x: odl, kadlub: o.rywal.kadlub, maks: o.rywal.kadlub, maszt: 2 } };
   const morze = (): Morze => ({ wiatr, skala, fala }), dalej = () => {
     for (const k of ['gracz', 'rywal'] as const) if (okrety[k].kadlub <= 0) { koniec = k === 'gracz' ? 'rywal' : 'gracz'; return; } if (tura === 'gracz') { tura = 'rywal'; return; } tura = 'gracz'; nr++; wiej();
     if (nr > RUND) { nr = RUND; const a = okrety.gracz.kadlub / okrety.gracz.maks, b = okrety.rywal.kadlub / okrety.rywal.maks; koniec = Math.abs(a - b) < 0.08 ? 'cisza' : a > b ? 'gracz' : 'rywal'; }

@@ -4,7 +4,7 @@ import { ikona, type Ikona } from '../../ui/ikony.ts';
 import { KAT, lot, RUND, SILA, SZKODA, utworzPojedynek, utworzStrzelca, type Kula, type Kto, type Pojedynek, type Strzelec } from './armaty.ts';
 import { utworzSceneArmat, type ScenaArmat, type WygladOkretu } from './scena.ts';
 
-export interface OpisPojedynku { ziarno: number; trudnosc: number; gracz: { nazwa: string; kadlub: number; zwrot?: number; wyglad: WygladOkretu }; rywal: { nazwa: string; kadlub: number; wyglad: WygladOkretu }; /** 0–1: jak daleko sięga podgląd toru. Dłuższy z lunetą na pokładzie. */ podglad: number; /** Bez stawki: ekran końcowy nie mówi wtedy o łupie. */ cwiczenia?: boolean; koniec: (w: Kto | 'cisza') => void }
+export interface OpisPojedynku { ziarno: number; trudnosc: number; gracz: { nazwa: string; kadlub: number; zwrot?: number; dziala?: number; wyglad: WygladOkretu }; rywal: { nazwa: string; kadlub: number; wyglad: WygladOkretu }; /** 0–1: jak daleko sięga podgląd toru. Dłuższy z lunetą na pokładzie. */ podglad: number; /** Bez stawki: ekran końcowy nie mówi wtedy o łupie. */ cwiczenia?: boolean; koniec: (w: Kto | 'cisza') => void }
 export function utworzArmaty(renderer: THREE.WebGLRenderer, los: () => number) {
   const e = document.createElement('section'); e.id = 'armaty'; e.hidden = true; e.setAttribute('aria-label', 'Pojedynek armatni'); document.body.appendChild(e); let S: ScenaArmat | null = null, p: Pojedynek | null = null, o: OpisPojedynku | null = null, bot: Strzelec | null = null, czeka = 0, ciagnie = false, faza: 'cel' | 'lot' | 'rywal' | 'koniec' = 'cel';
   const cel = { kat: 45, sila: 60, kula: 'kula' as Kula }, el = (t: string, k = '', x = '') => { const n = document.createElement(t); n.className = k; n.textContent = x; return n; };

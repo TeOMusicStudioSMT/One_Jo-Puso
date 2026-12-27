@@ -41,8 +41,12 @@ declare global {
     statki: number;
     /** 🚩 Numer wyspy z bazą gracza. */
     baza: number | null;
+    /** 🌀 Numer karty morza i materiały w ładowni. */
+    morze: number;
+    materialy: Record<string, number>;
+    wycena: number;
     /** Otwarte okno Żywego Morza. */
-    okno: 'starcie' | 'brzeg' | 'loch' | 'mapa' | 'abordaz' | 'armaty' | 'areny' | null;
+    okno: 'starcie' | 'brzeg' | 'loch' | 'mapa' | 'abordaz' | 'armaty' | 'areny' | 'baza' | 'wrota' | 'przeprawa' | null;
     };
   }
   // Vite podstawia te stałe przy budowaniu; bez deklaracji tsc ich nie zna (projekt ma `types: []`).

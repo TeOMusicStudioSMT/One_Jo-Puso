@@ -22,7 +22,7 @@ export function utworzMorze(scena: THREE.Scene): Morze {
     uniforms: { ...SWIAT, uDal: { value: MGLA_DALI } },
     vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */ `
-      varying vec3 vP; uniform sampler2D uFale, uOdkryte; uniform float uCzas, uLampa; uniform vec3 uSlonce, uStatek, uDal; ${NIEBO_GLSL}
+      varying vec3 vP; uniform sampler2D uFale, uOdkryte; uniform float uCzas, uLampa; uniform vec3 uSlonce, uStatek, uDal, uGlebia, uGrzbiet; ${NIEBO_GLSL}
       void main(){
         vec2 p = vP.xz; float t = uCzas, dal = length(cameraPosition - vP);
         vec3 a = texture2D(uFale, p * .021 + t * vec2(.0065, .004)).xyz, b = texture2D(uFale, p.yx * .057 - t * vec2(.011, -.007)).xyz, c = texture2D(uFale, p * .16 + t * vec2(-.018, .021)).xyz;
@@ -31,7 +31,7 @@ export function utworzMorze(scena: THREE.Scene): Morze {
         vec3 n = normalize(vec3(-s.x * .55, 1., -s.y * .55)), v = normalize(cameraPosition - vP), r = reflect(-v, n); r.y = abs(r.y);
         float f = .03 + .97 * pow(1. - max(0., dot(n, v)), 5.);
         // głębia: granat w dolinach, szmaragd na grzbietach, trochę światła przechodzącego przez falę
-        vec3 k = mix(vec3(.012, .062, .13), vec3(.03, .19, .25), smoothstep(.3, .72, h));
+        vec3 k = mix(uGlebia, uGrzbiet, smoothstep(.3, .72, h));
         k += vec3(.05, .16, .15) * pow(max(0., h - .52) * 2.6, 2.) ;
         k = mix(k, niebo(r), clamp(f * 1.25, 0., 1.));
         vec3 hv = normalize(uSlonce + v); k += vec3(1., .66, .36) * (pow(max(0., dot(n, hv)), 260.) * 2.4 + pow(max(0., dot(n, hv)), 40.) * .16);

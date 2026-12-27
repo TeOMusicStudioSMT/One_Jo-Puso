@@ -57,7 +57,7 @@ export function utworzSiatke(scena: THREE.Scene, bok: number): Siatka {
       uniforms: { ...SWIAT, uBok: { value: bok }, uW: { value: i } },
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); vP.y = modelMatrix[3].y; }',
       fragmentShader: /* glsl */ `
-        varying vec3 vP; uniform sampler2D uOdkryte, uSzum; uniform float uBok, uW, uCzas, uLampa; uniform vec3 uStatek;
+        varying vec3 vP; uniform sampler2D uOdkryte, uSzum; uniform float uBok, uW, uCzas, uLampa; uniform vec3 uStatek, uMgla;
         void main(){
           vec2 q = vP.xz * .03; float t = uCzas * .004, n = texture2D(uSzum, q + vec2(t, uW * .37)).r * .6 + texture2D(uSzum, q * 2.7 - vec2(t * 1.6, uW * .21)).r * .4;
           vec2 u = vP.xz / uBok + .5; vec2 poza = max(abs(u - .5) - .5, 0.);
@@ -70,6 +70,7 @@ export function utworzSiatke(scena: THREE.Scene, bok: number): Siatka {
           c += vec3(1., .66, .34) * brzeg * (.10 + .10 * ks);                                  // brzeg odkrytego morza zbiera światło
           c += vec3(1., .58, .24) * uLampa * smoothstep(8.5, .5, length(vP.xz - uStatek.xz)) * (.1 + .25 * ks);
           c = mix(c, vec3(.16, .13, .25), smoothstep(45., 150., dal));
+          c *= uMgla;
           gl_FragColor = vec4(c, a * (uW < .5 ? .97 : smoothstep(.3, .75, n) * .72));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

@@ -15,7 +15,14 @@ export const SWIAT = {
   uOdkryte: { value: null as THREE.Texture | null },
   uSzum: { value: null as THREE.Texture | null },
   uFale: { value: null as THREE.Texture | null },
+  // 🎨 Paleta karty morza. Wartości startowe to „Aksamitny Świt” pierwszego morza, co do liczby takie jak dotąd.
+  uHoryzont: { value: new THREE.Vector3(0.62, 0.36, 0.32) }, uNiebo: { value: new THREE.Vector3(0.30, 0.19, 0.34) }, uZenit: { value: new THREE.Vector3(0.055, 0.07, 0.20) },
+  uGlebia: { value: new THREE.Vector3(0.012, 0.062, 0.13) }, uGrzbiet: { value: new THREE.Vector3(0.03, 0.19, 0.25) }, uMgla: { value: new THREE.Vector3(1, 1, 1) },
 };
+/** Ustawia barwy morza. Woła się raz, zanim powstanie scena. */
+export function ustawPalete(p: { horyzont: number[]; niebo: number[]; zenit: number[]; glebia: number[]; grzbiet: number[]; dal: number; mgla: number[] }): void {
+  for (const [u, v] of [[SWIAT.uHoryzont, p.horyzont], [SWIAT.uNiebo, p.niebo], [SWIAT.uZenit, p.zenit], [SWIAT.uGlebia, p.glebia], [SWIAT.uGrzbiet, p.grzbiet], [SWIAT.uMgla, p.mgla]] as const) u.value.fromArray(v); MGLA_DALI.set(p.dal);
+}
 export const MGLA_DALI = new THREE.Color(0x39345f);
 
 const los = (z: number) => () => { z = (z * 16807) % 2147483647; return z / 2147483647; };

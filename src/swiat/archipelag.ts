@@ -18,9 +18,9 @@ const NAZWY: Record<TypWyspy, readonly string[]> = {
   zabudowa: ['Cicha Łacha', 'Wyspa Niczyja', 'Zielony Brzeg', 'Polana na Fali', 'Dobry Początek', 'Wyspa Czterech Palm'],
 };
 /** Przydział dla `ile` wysp: z 24 po dziewięć handlowych i lochów oraz sześć do zabudowy. */
-export function przydzielTypy(ile: number, ziarno: number): { typ: TypWyspy; nazwa: string }[] {
+export function przydzielTypy(ile: number, ziarno: number, nazwy: Record<TypWyspy, readonly string[]> = NAZWY): { typ: TypWyspy; nazwa: string }[] {
   const los = losowanie(ziarno * 7919 + 101), wzor: TypWyspy[] = ['handlowa', 'loch', 'zabudowa', 'handlowa', 'loch', 'handlowa', 'loch', 'zabudowa'];
-  const typy = potasuj(Array.from({ length: ile }, (_, i) => wzor[i % wzor.length]), los), pule = Object.fromEntries(Object.entries(NAZWY).map(([t, n]) => [t, potasuj(n, los)])) as Record<TypWyspy, string[]>, licz: Record<TypWyspy, number> = { handlowa: 0, loch: 0, zabudowa: 0 };
+  const typy = potasuj(Array.from({ length: ile }, (_, i) => wzor[i % wzor.length]), los), pule = Object.fromEntries(Object.entries(nazwy).map(([t, n]) => [t, potasuj(n, los)])) as Record<TypWyspy, string[]>, licz: Record<TypWyspy, number> = { handlowa: 0, loch: 0, zabudowa: 0 };
   return typy.map((typ) => { const n = licz[typ]++, p = pule[typ]; return { typ, nazwa: n < p.length ? p[n] : `${p[n % p.length]} ${Math.floor(n / p.length) + 1}` }; });
 }
 

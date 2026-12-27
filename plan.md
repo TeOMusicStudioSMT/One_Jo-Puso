@@ -14,13 +14,16 @@
 | Paczki Rady 7, 32 efekty, Alchemia Przetopu | `src/karty/pakiet.ts` | ✅ |
 | ⛵ Żywe Morze: czujność, typy statków, list gończy, karta morza | `src/swiat/` | ✅ Etap 1 |
 | 🗝️ Loch (cztery komnaty, karty z talii) | `src/minigames/loch/` | ✅ mini-gra |
+| 🌀 Przeprawa przez cieśninę | `src/minigames/przeprawa/` | ✅ Etap 3 |
+| 🏗️ Baza, ładownia i trzy karty mórz | `src/przygoda/`, bryły `src/swiat/budowle.ts` | ✅ Etap 3 |
+| ⛵ Statek w formacie GRV | `src/statek/statekGrv.ts` | ✅ dane, węzeł w Skarbcu czeka |
 | 💾 Zapis gry | `src/zapis/` | ✅ |
 | 🔌 Gniazdo mini-gier | `src/minigames/registry.ts` | ✅ |
 | 🃏 Karta kolekcjonerska (wizualna) | `src/ui/CardComponent.ts` | ✅ |
 
 ## Następne kroki
 
-**Etap 2** (armaty, abordaż, areny: [docs/ARENY.md](docs/ARENY.md)) jest w grze. Następny jest **Etap 3** (przeprawa, rozbudowa bazy): [docs/GDD.md](docs/GDD.md). Poza nimi czekają:
+**Trzy etapy Wielkiej Przygody Morskiej są w grze.** Następna duża rzecz to **Statek GRV i portal z Teterhii**: [docs/STATEK-GRV.md](docs/STATEK-GRV.md), [docs/GDD.md](docs/GDD.md). Poza nią czekają:
 
 1. **🎣 Połów ryb** — pierwsza mini-gra pisana OD RAZU jako moduł; sprawdzian, czy gniazdo jest
    wygodne, czy tylko wygląda na wygodne. Dostępna przy wyspie z portem.

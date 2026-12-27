@@ -44,6 +44,8 @@ export interface OkoMorza {
   cisza: boolean;
   gwiazdki: number;
   schronienie: { x: number; z: number; promien: number } | null;
+  /** 0–0,3: o tyle mniejszy krąg mają wszyscy, którzy Cię szukają (galion statku). */
+  ciszej?: number;
 }
 export interface ObceZalogi {
   lista: ObcaZaloga[];
@@ -71,7 +73,7 @@ const roznica = (a: number, b: number) => { let d = (a - b) % (Math.PI * 2); if 
 
 interface Cialo { lodz: Lodz; lampa: THREE.Mesh | null; blask: THREE.Sprite | null; krag: Krag; droga: number; faza: number; dl: number; predkosc: number; cel: THREE.Vector3 | null; karencja: number; odplywa: boolean; duch?: THREE.MeshStandardMaterial[]; widac: number; mgla?: THREE.Sprite[] }
 
-export function utworzObceZalogi(scena: THREE.Scene, bok: number, ile: number, ziarno: number, wyspy: { x: number; z: number; promien: number }[], wraki: Wrak[]): ObceZalogi {
+export function utworzObceZalogi(scena: THREE.Scene, bok: number, ile: number, ziarno: number, wyspy: { x: number; z: number; promien: number }[], wraki: Wrak[], nazwy: readonly string[] = PIRACI): ObceZalogi {
   const lista: ObcaZaloga[] = [], ciala = new Map<string, Cialo>(), kraniec = bok / 2 - 6, kilwater = utworzKilwater(scena, 200), barwa = new THREE.Color(), losM = losowanie(ziarno * 977 + 3);
 
   function postaw(id: string, rodzaj: RodzajStatku, nazwa: string, x: number, z: number, kat: number, lodz: Lodz, dl: number, predkosc: number, promien: number, swiatlo = true): Cialo {
@@ -89,7 +91,7 @@ export function utworzObceZalogi(scena: THREE.Scene, bok: number, ile: number, z
   for (let i = 0; i < ile; i++) {
     const lodz = zbudujLodz({ dlugosc: 2.5, drewno: [0x5f4436, 0x4a4a58, 0x6d4a34][i % 3], plotno: ['#b9a48c', '#8f8aa0', '#a8867c'][i % 3], znak: 'laty', proporzec: [0x6a3f8a, 0x2f6d74, 0x8a5a2a][i % 3] });
     let x = (los() * 2 - 1) * kr, z = (los() * 2 - 1) * kr; const odPortu = Math.hypot(x, z) || 1; if (odPortu < 24) { x *= 24 / odPortu; z *= 24 / odPortu; }   // ⚓ przy porcie startowym nikt nie czyha: odkąd załogi ścigają, dwie z nich dopadały nowego gracza w dziesięć sekund
-    postaw(`obca-${i + 1}`, 'piraci', PIRACI[i % PIRACI.length], x, z, los() * Math.PI * 2, lodz, 2.5, 2.1 + (i % 4) * 0.25, KRAG_PIRATOW);
+    postaw(`obca-${i + 1}`, 'piraci', nazwy[i % nazwy.length], x, z, los() * Math.PI * 2, lodz, 2.5, 2.1 + (i % 4) * 0.25, KRAG_PIRATOW);
     const g = lista[lista.length - 1].obiekt;
     if (i % 3 === 2) new GLTFLoader().load('assety/rdzawy-mlyn.glb', (glb) => {
       const b = glb.scene, r = new THREE.Box3().setFromObject(b).getSize(new THREE.Vector3()), sk = 3 / Math.max(r.x, r.z); if (r.x > r.z) b.rotation.y = -Math.PI / 2; b.scale.setScalar(sk); b.updateMatrixWorld(true);
@@ -156,7 +158,7 @@ export function utworzObceZalogi(scena: THREE.Scene, bok: number, ile: number, z
       for (const z of [...lista]) {
         const c = ciala.get(z.id)!, stoi = z.id === o.stoi, d = z.pozycja.distanceTo(o.nasz); c.karencja = Math.max(0, c.karencja - dt); if (z.rozbrojona && z.rodzaj !== 'piraci' && !c.odplywa) { z.spokojna = true; c.odplywa = true; }
         if (z.rodzaj === 'marynarka' && !c.odplywa) c.predkosc = p.predkosc;
-        const baza = z.rodzaj === 'marynarka' ? p.promien : z.rodzaj === 'widmo' ? KRAG_WIDMA : z.rodzaj === 'wrak' ? KRAG_WRAKU : KRAG_PIRATOW, chce = z.rodzaj === 'wrak' ? baza : promienDla(baza, o.predkosc); z.promien += (chce - z.promien) * Math.min(1, dt * 3);
+        const baza = z.rodzaj === 'marynarka' ? p.promien : z.rodzaj === 'widmo' ? KRAG_WIDMA : z.rodzaj === 'wrak' ? KRAG_WRAKU : KRAG_PIRATOW, chce = z.rodzaj === 'wrak' ? baza : promienDla(baza, o.predkosc) * (1 - (o.ciszej ?? 0)); z.promien += (chce - z.promien) * Math.min(1, dt * 3);
         const schron = z.rodzaj === 'marynarka' && !!o.schronienie && Math.hypot(o.nasz.x - o.schronienie.x, o.nasz.z - o.schronienie.z) < o.schronienie.promien;
         const zaczepia = !z.spokojna && !z.rozbrojona && c.karencja <= 0 && !schron && (z.rodzaj !== 'marynarka' || o.gwiazdki > 0);
 

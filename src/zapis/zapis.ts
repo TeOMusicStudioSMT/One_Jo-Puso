@@ -15,6 +15,7 @@
  * tego nie cofa, bo inaczej byłby to sposób na powtarzanie rozdania do skutku.
  */
 import type { Karta } from '../karty/model.ts';
+import type { PrzygodaZapisu } from '../przygoda/przygoda.ts';
 
 export const KLUCZ = 'one-jo-puso:zapis';
 /** Podbijasz, gdy kształt zapisu przestaje pasować. Stary zapis wtedy NIE wchodzi i mówi dlaczego. */
@@ -52,6 +53,8 @@ export interface Zapis {
   naStol: Record<string, number>;
   /** ⛵ Żywe Morze (Etap 1). Pole OPCJONALNE: zapisy sprzed 2026-12-27 go nie mają i dalej wchodzą — z czystym kontem i nietkniętymi wrakami. */
   morze?: MorzeZapisu;
+  /** 🧭 Etap 3: statek, materiały, baza i odłożone karty mórz. OPCJONALNE; czyta je `przygoda/przygoda.ts`. */
+  przygoda?: PrzygodaZapisu;
 }
 
 export interface MorzeZapisu {

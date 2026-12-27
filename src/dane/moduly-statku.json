@@ -1,0 +1,27 @@
+{
+  "wersja": 1,
+  "materialy": {
+    "drewno": { "nazwa": { "pl": "Drewno", "en": "Timber" }, "wartosc": 1 },
+    "plotno": { "nazwa": { "pl": "Płótno", "en": "Sailcloth" }, "wartosc": 2 },
+    "zelazo": { "nazwa": { "pl": "Żelazo", "en": "Iron" }, "wartosc": 4 },
+    "krysztal": { "nazwa": { "pl": "Kryształ", "en": "Crystal" }, "wartosc": 18 }
+  },
+  "moduly": [
+    { "id": "kadlub-z-desek", "miejsce": "kadlub", "poziom": 0, "nazwa": { "pl": "Kadłub z desek", "en": "Plank Hull" }, "koszt": {}, "dublony": 0, "daje": {} },
+    { "id": "kadlub-klepkowy", "miejsce": "kadlub", "poziom": 1, "nazwa": { "pl": "Kadłub klepkowy", "en": "Clinker Hull" }, "koszt": { "drewno": 5, "zelazo": 1 }, "dublony": 10, "daje": { "kadlub": 20, "wytrzymalosc": 1 } },
+    { "id": "kadlub-debowy", "miejsce": "kadlub", "poziom": 2, "nazwa": { "pl": "Kadłub dębowy", "en": "Oak Hull" }, "koszt": { "drewno": 9, "zelazo": 3 }, "dublony": 20, "daje": { "kadlub": 40, "wytrzymalosc": 2 } },
+    { "id": "kadlub-okuty", "miejsce": "kadlub", "poziom": 3, "nazwa": { "pl": "Kadłub okuty żelazem", "en": "Ironclad Hull" }, "koszt": { "drewno": 12, "zelazo": 7, "krysztal": 1 }, "dublony": 40, "daje": { "kadlub": 65, "wytrzymalosc": 3 } },
+    { "id": "zagiel-lniany", "miejsce": "zagle", "poziom": 0, "nazwa": { "pl": "Żagiel lniany", "en": "Linen Sail" }, "koszt": {}, "dublony": 0, "daje": {} },
+    { "id": "zagiel-szyty", "miejsce": "zagle", "poziom": 1, "nazwa": { "pl": "Żagiel szyty podwójnie", "en": "Double-Stitched Sail" }, "koszt": { "plotno": 3, "drewno": 2 }, "dublony": 10, "daje": { "predkosc": 0.4, "zwrotnosc": 0.1 } },
+    { "id": "zagle-bryga", "miejsce": "zagle", "poziom": 2, "nazwa": { "pl": "Żagle bryga", "en": "Brig Sails" }, "koszt": { "plotno": 6, "drewno": 4 }, "dublony": 20, "daje": { "predkosc": 0.8, "zwrotnosc": 0.2 } },
+    { "id": "zagle-switu", "miejsce": "zagle", "poziom": 3, "nazwa": { "pl": "Żagle Świtu", "en": "Sails of Dawn" }, "koszt": { "plotno": 10, "krysztal": 1 }, "dublony": 40, "daje": { "predkosc": 1.3, "zwrotnosc": 0.3 } },
+    { "id": "stara-lufa", "miejsce": "armaty", "poziom": 0, "nazwa": { "pl": "Stara lufa", "en": "Old Barrel" }, "koszt": {}, "dublony": 0, "daje": {} },
+    { "id": "armata-okretowa", "miejsce": "armaty", "poziom": 1, "nazwa": { "pl": "Armata okrętowa", "en": "Ship's Cannon" }, "koszt": { "zelazo": 3, "drewno": 2 }, "dublony": 10, "daje": { "dziala": 3 } },
+    { "id": "ciezka-armata", "miejsce": "armaty", "poziom": 2, "nazwa": { "pl": "Ciężka armata", "en": "Heavy Cannon" }, "koszt": { "zelazo": 6, "drewno": 3 }, "dublony": 20, "daje": { "dziala": 6 } },
+    { "id": "armata-dzwonowa", "miejsce": "armaty", "poziom": 3, "nazwa": { "pl": "Armata odlana z dzwonu", "en": "Bell-Cast Cannon" }, "koszt": { "zelazo": 9, "krysztal": 1 }, "dublony": 40, "daje": { "dziala": 10 } },
+    { "id": "bez-galionu", "miejsce": "galion", "poziom": 0, "nazwa": { "pl": "Goły dziób", "en": "Bare Prow" }, "koszt": {}, "dublony": 0, "daje": {} },
+    { "id": "galion-mewa", "miejsce": "galion", "poziom": 1, "nazwa": { "pl": "Galion Mewa", "en": "Gull Figurehead" }, "koszt": { "drewno": 4, "plotno": 1 }, "dublony": 10, "daje": { "cisza": 0.07 } },
+    { "id": "galion-latarnik", "miejsce": "galion", "poziom": 2, "nazwa": { "pl": "Galion Latarnik", "en": "Lamplighter Figurehead" }, "koszt": { "drewno": 6, "zelazo": 2, "krysztal": 1 }, "dublony": 20, "daje": { "cisza": 0.14 } },
+    { "id": "galion-smok", "miejsce": "galion", "poziom": 3, "nazwa": { "pl": "Galion Śpiący Smok", "en": "Sleeping Dragon Figurehead" }, "koszt": { "drewno": 8, "zelazo": 3, "krysztal": 2 }, "dublony": 40, "daje": { "cisza": 0.22 } }
+  ]
+}

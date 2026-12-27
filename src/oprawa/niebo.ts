@@ -4,10 +4,11 @@ import { MGLA_DALI, SWIAT } from './wspolne.ts';
 
 /** Barwa nieba w kierunku `d` — czyta ją i kopuła, i odbicie w wodzie, więc jedno nigdy nie kłóci się z drugim. */
 export const NIEBO_GLSL = /* glsl */ `
+  uniform vec3 uHoryzont, uNiebo, uZenit;
   vec3 niebo(vec3 d){
     float h = clamp(d.y, 0., 1.), s = max(0., dot(normalize(vec3(d.x, d.y * .6, d.z)), uSlonce));
-    vec3 c = mix(vec3(.30, .19, .34), vec3(.055, .07, .20), smoothstep(0., .5, h));
-    c = mix(vec3(.62, .36, .32), c, smoothstep(-.02, .2, h));
+    vec3 c = mix(uNiebo, uZenit, smoothstep(0., .5, h));
+    c = mix(uHoryzont, c, smoothstep(-.02, .2, h));
     c += vec3(1., .52, .22) * (pow(s, 5.) * .5 * (1. - h * .6) + pow(s, 60.) * .9);
     return c;
   }`;
@@ -16,7 +17,7 @@ export function utworzNiebo(renderer: THREE.WebGLRenderer, scena: THREE.Scene) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const kopula = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSlonce: SWIAT.uSlonce, uCzas: SWIAT.uCzas, uSzum: SWIAT.uSzum },
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSlonce: SWIAT.uSlonce, uCzas: SWIAT.uCzas, uSzum: SWIAT.uSzum, uHoryzont: SWIAT.uHoryzont, uNiebo: SWIAT.uNiebo, uZenit: SWIAT.uZenit },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position.z = gl_Position.w * .99999; }',
     fragmentShader: /* glsl */ `
       varying vec3 vD; uniform vec3 uSlonce; uniform float uCzas; uniform sampler2D uSzum; ${NIEBO_GLSL}

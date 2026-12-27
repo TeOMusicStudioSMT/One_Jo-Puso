@@ -15,4 +15,7 @@ p.poddaj(); assert.equal(p.koniec(), 'rywal'); assert.equal(p.strzel(c(45, 50)),
 // dwóch rywali na setki partii: pojedynek zawsze się kończy, lepszy wygrywa częściej, ale nie zawsze
 const wyn = (g, r) => { let w = 0; for (let z = 1; z <= 60; z++) { const los = losowanie(z * 77), q = utworzPojedynek({ ziarno: z, gracz: { nazwa: 'a', kadlub: 100 }, rywal: { nazwa: 'b', kadlub: 100 } }), s = { gracz: utworzStrzelca(g), rywal: utworzStrzelca(r) }; let n = 0; while (!q.koniec()) { assert.ok(++n <= RUND * 2 + 1); const x = s[q.tura()].cel(q, los); if (x === 'manewr') q.manewr(1); else q.strzel(x); } if (q.koniec() === 'gracz') w++; } return w; };
 const slaby = wyn(1, 4), mocny = wyn(4, 1); assert.ok(slaby > 0 && mocny < 60 && mocny > slaby + 20, `${slaby} ${mocny}`);
+// 🔩 armaty statku gracza dokładają szkody jego kuli, nie rywala i nie łańcuchowi
+{ const m = { wiatr: 0, skala: { x: 0, h: -50, s: 1 }, fala: 0 }, ok = (dziala) => ({ gracz: { nazwa: 'a', x: -28, kadlub: 100, maks: 100, maszt: 2, dziala }, rywal: { nazwa: 'b', x: 28, kadlub: 100, maks: 100, maszt: 0 } }), szkoda = (kto, kula, d) => { for (let sila = 25; sila <= 100; sila += 0.5) { const w = lot(m, ok(d), kto, { kat: 45, sila, kula, przechyl: 0 }).w; if (w.co === 'kadlub') return w.szkoda; } return null; };
+  assert.equal(szkoda('gracz', 'kula', 10) - szkoda('gracz', 'kula', 0), 10); assert.equal(szkoda('gracz', 'lancuch', 10), szkoda('gracz', 'lancuch', 0)); }
 console.log('armaty: wszystkie sprawdzenia przeszły');

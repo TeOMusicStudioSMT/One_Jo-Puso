@@ -33,8 +33,11 @@ KARTA MORZA (K) i LIST GOŃCZY (G).
 WALKA Z DALEKA (Etap 2, w grze): turowy pojedynek armatni dwóch statków. Kąt, siła, wiatr i fala, a trafienia łamią maszty i kadłub.
 ABORDAŻ (Etap 2, w grze): siatka pokładu. Wariant A: rywal chowa załogę, a Ty odgadujesz pola. Wariant B: rozstawiasz czterech załogantów i szukacie się nawzajem (z AI, z drugim graczem albo w arenie).
 ARENY WYZWAŃ (Etap 2, w grze, klawisz O): układ pokładu w JSON (docs/ARENY.md), jedna nowa dziennie od Stada.
-PRZEPRAWA (Etap 3): krótki etap zręcznościowy między kartami morza: rafy, wiry, sztormy, prądy i skrzynie.
-BAZA (Etap 3): przystań, warsztat, wieża i skarbiec z łupów z morza.
+PRZEPRAWA (Etap 3, w grze): na skraju karty stoją Wrota. Za nimi cieśnina: rafy, wiry, prądy, sztorm i skrzynie. Rozbicie cofa na spokojną wodę z połową łupu.
+TRZY KARTY MÓRZ (w grze): Morze Pierwszej Mgły, Morze Szklanych Prądów i Morze Siedmiu Dzwonów. Każde ma własne wyspy, załogi i barwy, a dalej łup jest większy i załogi mocniejsze. Droga powrotna jest wolna.
+BAZA (Etap 3, w grze, klawisz B): przystań (woda bez Marynarki), warsztat (moduły statku), wieża (rozwiewa mgłę) i skarbiec (mniejsze straty), po trzy poziomy. Buduje się z drewna, płótna, żelaza i kryształów.
+
+STATEK GRV (wizja Suwerena, 27.12.2026): pływa się dokładnie tym statkiem, który gracz zbudował w Stoczni w Teterhii. Statek to jeden obiekt JSON: id, nazwa, tworca_katedra, moduly (kadłub, żagle, armaty, galion), statystyki, historia i wycena_grv. Statystyki i wycenę liczy kod z modułów i historii, nikt ich nie wpisuje ręcznie. Rejs dopisuje historię: wygrane bitwy, uciszone Widma, przebyte morza. Portal z Teterhii wpuszcza tylko ze statkiem ze Skarbca. Format: docs/STATEK-GRV.md.
 
 ## Fabuła
 
@@ -129,14 +132,23 @@ Dystans, abordaż i codzienna arena.
 - [x] Sprawdzarka areny JSON w grze (docs/ARENY.md) i bot, który ją rozgrywa
 - [x] Stado układa jedną Arenę Wyzwań dziennie
 
-### Etap 3: Przeprawa i baza (czeka, 0 z 4)
+### Etap 3: Przeprawa i baza (gotowy, 4 z 4)
 
 Nowe karty mórz i wyspa, która rośnie.
 
-- [ ] Przeprawa zręcznościowa: rafy, wiry, sztormy, prądy i skrzynie
-- [ ] Druga karta mórz za przeprawą
-- [ ] Baza: przystań i warsztat z łupów
-- [ ] Baza: wieża i skarbiec
+- [x] Przeprawa zręcznościowa: rafy, wiry, sztormy, prądy i skrzynie
+- [x] Druga i trzecia karta mórz za przeprawą
+- [x] Baza: przystań i warsztat z łupów
+- [x] Baza: wieża i skarbiec
+
+### Statek GRV i portal z Teterhii (w toku, 1 z 4)
+
+Statek zbudowany w Teterhii pływa po morzach One Jo-Puso i wraca bogatszy o historię.
+
+- [x] Dane statku w jednym formacie: moduły, statystyki, historia i wycena liczona przez kod
+- [ ] Bramka portalu: wejście z Teterhii tylko ze statkiem, który ma właściciela w Skarbcu
+- [ ] Rejs odsyła do Skarbca nowe wpisy historii i świeżą wycenę
+- [ ] Wygląd statku składa się z modułów: kadłub, żagle, armaty i galion
 
 ### Następny rejs (czeka, 0 z 5)
 

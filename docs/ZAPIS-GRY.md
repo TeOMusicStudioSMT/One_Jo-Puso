@@ -24,11 +24,15 @@ Leży w `localStorage` pod kluczem `one-jo-puso:zapis`. Jeden klucz, jedna gra. 
 
 - **Żywe Morze** (pole `morze`, opcjonalne): rozgłos, oddane relikwie, przeszukane wraki, skrzynie w lochach
   i baza. Zapis sprzed 2026-12-27 go nie ma i wchodzi z czystym kontem.
+- **Areny Wyzwań** (`morze.areny`, opcjonalne): pary `[id, próby]`, 1–3 to wykorzystane próby, 9 to arena zdobyta.
+  Ostatnie 40. Starszy zapis bez tego pola wczytuje się normalnie.
+- **Przygoda** (pole `przygoda`, opcjonalne, Etap 3): statek w formacie [STATEK-GRV.md](STATEK-GRV.md), materiały, budynki,
+  miejsce bazy i **odłożone karty mórz**. Zapis zawsze leży na jednym morzu; to, z którego odpływasz, idzie do `odlozone`
+  z własną mgłą, wyspami i wrakami, a po powrocie wraca co do kafelka. `przygoda.morze` gra czyta, zanim zbuduje świat,
+  bo od niego zależą ziarna. Zapis sprzed Etapu 3 wchodzi na pierwsze morze i dostaje po 2 drewna za każdą odkrytą wyspę.
 
 ## Czego NIE ma — i dlaczego
 
-- **Areny Wyzwań** (`morze.areny`, opcjonalne): pary `[id, próby]`, 1–3 to wykorzystane próby, 9 to arena zdobyta.
-  Ostatnie 40. Starszy zapis bez tego pola wczytuje się normalnie.
 - **Otwartych okien.** Stół, plansza wyspy i paczka giną z odświeżeniem. Załoga, z którą zaczęło się
   grać, **zostaje ograna**: z jedną gra się raz i odświeżenie strony tego nie cofa, bo inaczej byłby
   to sposób na powtarzanie rozdania do skutku.
