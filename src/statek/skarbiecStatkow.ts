@@ -12,6 +12,6 @@ async function most(sciezka: string, cialo?: unknown): Promise<Record<string, un
 export async function statekNaMorzu(): Promise<StatekGrv | null | undefined> { const j = await most(`?w=${TA_GRA}`); return j ? ((j.statki as { statek: StatekGrv }[])[0]?.statek ?? null) : undefined; }
 const paczka = (s: StatekGrv) => ({ id: s.id, nazwa: s.nazwa, moduly: s.moduly, uszkodzenia: s.uszkodzenia, wpisy: s.historia.wpisy.slice(-20).filter((w) => w.nr > 1) });
 export const wyslijDziennik = async (s: StatekGrv): Promise<boolean> => !!(await most('/dziennik', paczka(s)));
-export const zglosRozbicie = async (s: StatekGrv, morze: string): Promise<boolean> => !!(await most('/rozbicie', { ...paczka(s), morze }));
+export const zglosRozbicie = async (s: StatekGrv, morze: string, gdzie: { x: number; z: number }): Promise<boolean> => !!(await most('/rozbicie', { ...paczka(s), morze, x: gdzie.x, z: gdzie.z }));
 export const zglosRatunek = async (id: string): Promise<boolean> => !!(await most('/ratunek', { id }));
 export const doPortu = async (id: string): Promise<boolean> => !!(await most('/portal', { id, z: TA_GRA, do: PORT }));

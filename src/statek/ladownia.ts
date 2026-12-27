@@ -11,7 +11,7 @@
  * ⚠️ ZASADA ZACHOWANIA: suma GRV w ładowni, wrakach, skarbach i wypłatach jest stała (`sumaMorza`). Nic nie powstaje i nic nie znika.
  * ⚠️ To model liczb, a nie księga. Prawdziwe GRV ruszy dopiero, gdy Skarbiec w moście poprowadzi te konta (docs/LADOWNIA-GRV.md).
  */
-export const POJEMNOSC = [50, 120, 250, 500], CZESC_PULI = 0.5, NAJMNIEJSZY_SKARB = 5, NAJWIEKSZY_SKARB = 250, KAWALKI = 3;
+export const POJEMNOSC = [50, 120, 250, 500], CZESC_PULI = 0.5, NAJMNIEJSZY_SKARB = 5, NAJWIEKSZY_SKARB = 250, KAWALKI = 3, ZASIEG_MORZA = 64, ZASIEG_KOPANIA = 16;
 /** Skąd bierze się mapa i ile kawałków daje naraz. */
 export const ZRODLA_MAP = { wrak: 1, loch: 1, widmo: 2, wyzwanie: 1 } as const;
 export type ZrodloMapy = keyof typeof ZRODLA_MAP;
@@ -36,6 +36,9 @@ export function zaladuj(l: Ladownia, ile: number): Wynik<{ ladownia: Ladownia }>
 export function wyladuj(l: Ladownia, ile: number): Wynik<{ ladownia: Ladownia }> { if (!calkowita(ile)) return nie('Wyładowuje się całe GRV, co najmniej 1.'); if (ile > l.grv) return nie(`W ładowni jest ${l.grv} GRV.`); return { ok: true, ladownia: { ...l, grv: l.grv - ile } }; }
 /** Czy z tym ładunkiem wolno ruszyć na morze o tym numerze. */
 export function wstep(l: Ladownia, nr: number): Wynik<{ oplata: number }> { const oplata = OPLATA_MORZA[nr] ?? OPLATA_MORZA[3]; return l.grv >= oplata ? { ok: true, oplata } : nie(`Na to morze potrzeba ${oplata} GRV w ładowni. Masz ${l.grv}.`); }
+
+/** Opłata schodzi z ładowni po udanej przeprawie i zasila pulę: ktoś kiedyś wyłowi ją jako skarb na tym morzu. */
+export function oplac(l: Ladownia, m: Morze, nr: number, o: { id: string; od: string; miejsce: (i: number) => Punkt }): Wynik<{ ladownia: Ladownia; morze: Morze; oplata: number }> { const w = wstep(l, nr); return w.ok ? { ok: true, oplata: w.oplata, ladownia: { ...l, grv: l.grv - w.oplata }, morze: doPuli(m, w.oplata, { ...o, zeStatku: 'Opłata za Wrota' }) } : w; }
 
 /** Kwota spływająca do puli dzieli się na skarby. Resztka mniejsza niż najmniejszy skarb dolicza się do ostatniego. */
 export function podzielNaSkarby(kwota: number): number[] { const l: number[] = []; let r = kwota; while (r > NAJWIEKSZY_SKARB + NAJMNIEJSZY_SKARB) { l.push(NAJWIEKSZY_SKARB); r -= NAJWIEKSZY_SKARB; } if (r > 0) l.push(r); return l; }
@@ -69,7 +72,7 @@ export function widokMapy(s: Skarb): { id: string; morze: string; kawalki: numbe
 }
 /** ⛏️ Wydobycie: cała mapa i statek nad skarbem. */
 export function wykop(m: Morze, id: string, o: { gdzie: Punkt; znalazca: string }): Wynik<{ morze: Morze; grv: number }> {
-  const s = m.skarby.find((x) => x.id === id); if (!s || s.stan !== 'ukryty') return nie('Tego skarbu już tu nie ma.'); if (s.kawalki < KAWALKI) return nie(`Mapa ma ${s.kawalki} z ${KAWALKI} kawałków.`); if (o.gdzie.morze !== s.morze || Math.hypot(o.gdzie.x - s.x, o.gdzie.z - s.z) > 3) return nie('Skarb leży gdzie indziej.');
+  const s = m.skarby.find((x) => x.id === id); if (!s || s.stan !== 'ukryty') return nie('Tego skarbu już tu nie ma.'); if (s.kawalki < KAWALKI) return nie(`Mapa ma ${s.kawalki} z ${KAWALKI} kawałków.`); if (o.gdzie.morze !== s.morze || Math.hypot(o.gdzie.x - s.x, o.gdzie.z - s.z) > ZASIEG_KOPANIA) return nie('Skarb leży gdzie indziej.');
   return { ok: true, grv: s.grv, morze: { ...m, skarby: m.skarby.map((x) => (x.id === id ? { ...x, stan: 'wykopany', znalazca: o.znalazca } : x)) } };
 }
 /** Ile GRV leży teraz na morzu: we wrakach i w puli. */

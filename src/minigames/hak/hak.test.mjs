@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict'; import { CZAS, DNO, hakX, krokHaka, rzucHak, SKRZYN, sterHaka, wynikPolowu } from './hak.ts';
+const graj = (z, ster) => { const p = rzucHak(z), co = []; for (let i = 0; i < CZAS * 60 + 5 && !p.koniec; i++) co.push(...krokHaka(p, 1 / 60, ster(p, i))); return { p, co }; };
+assert.deepEqual(rzucHak(7), rzucHak(7)); assert.notDeepEqual(rzucHak(7).skrzynie, rzucHak(8).skrzynie); for (let z = 1; z < 60; z++) { const p = rzucHak(z); assert.equal(p.skrzynie.length, SKRZYN); assert.ok(p.skrzynie.every((k) => Math.abs(k.x) < 9)); }
+let suma = 0, meduz = 0; for (let z = 1; z <= 60; z++) { const { p, co } = graj(z, sterHaka); assert.ok(p.koniec); suma += wynikPolowu(p); meduz += co.filter((c) => c === 'meduza').length; assert.equal(co.filter((c) => c === 'koniec').length, 1); } const sr = suma / 60; assert.ok(sr > 0.55 && sr < 0.99, `średnio ${sr}`); assert.ok(meduz > 20, `meduzy ${meduz}`);
+assert.equal(wynikPolowu(graj(3, () => ({ bok: 0, dol: false })).p), 0, 'kto nic nie robi, nic nie wyławia'); assert.ok(wynikPolowu(graj(3, () => ({ bok: 0, dol: true })).p) <= 0.2, 'samo trzymanie liny nie wystarcza');
+{ const p = rzucHak(5); for (let i = 0; i < 240; i++) krokHaka(p, 1 / 60, { bok: 0, dol: true }); assert.ok(p.lina <= DNO); if (p.lina > 5) assert.ok(Math.sign(hakX(p) - p.lodz) === Math.sign(p.prad), 'prąd znosi linę'); }
+console.log('hak: wszystkie sprawdzenia przeszły');

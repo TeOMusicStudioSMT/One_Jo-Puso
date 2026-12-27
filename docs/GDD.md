@@ -162,18 +162,18 @@ Statek zbudowany w Teterhii pływa po morzach One Jo-Puso i wraca bogatszy o his
 - [x] Rozbitek: kapitan zatopionego statku dryfuje na tratwie i można go wyłowić
 - [ ] Cudzy kapitan: rozbitek z innej Katedry na Twoim morzu
 
-### Ładownia GRV i Mapy Skarbów (w toku, 1 z 9)
+### Ładownia GRV i Mapy Skarbów (w toku, 7 z 9)
 
 Ładunek, który można stracić, wrak, do którego się wraca, i skarby innych kapitanów na dnie.
 
 - [x] Zasady w kodzie: ładownia, podział 50/50, wrak, pula, mapa z trzech kawałków i test, że GRV nie znika
-- [ ] Skarbiec prowadzi konta ładowni, wraków i puli na prawdziwej księdze GRV
-- [ ] Ładownia w porcie i w oknie Statek: załadunek, wyładunek i pojemność z kadłuba
+- [x] Skarbiec prowadzi konta ładowni, wraków i puli na prawdziwej księdze GRV
+- [x] Ładownia w porcie i w oknie Statek: załadunek, wyładunek i pojemność z kadłuba
 - [ ] Opłata za drugie i trzecie morze oraz za wyzwania, płacona z ładowni po udanej przeprawie
-- [ ] Zatonięcie: wrak ze skarbem na mapie i w świecie, połowa ładunku w puli
-- [ ] Mini-gra wyławiania: hak na linie, prąd i zapas powietrza
-- [ ] Mapy Skarbów z Wraków, Lochów, Widm i wyzwań, z kręgiem na karcie morza
-- [ ] Wykopanie skarbu i wypłata do Skarbca
+- [x] Zatonięcie: wrak ze skarbem na mapie i w świecie, połowa ładunku w puli
+- [x] Mini-gra wyławiania: hak na linie, prąd i meduzy
+- [x] Mapy Skarbów z Wraków, Lochów, Widm i wyzwań, z kręgiem na karcie morza
+- [x] Wykopanie skarbu i wypłata do Skarbca
 - [ ] Wspólna pula wielu Katedr: skarb z cudzego statku na Twoim morzu
 
 ### Następny rejs (czeka, 0 z 5)
