@@ -30,6 +30,8 @@ Leży w `localStorage` pod kluczem `one-jo-puso:zapis`. Jeden klucz, jedna gra. 
   miejsce bazy i **odłożone karty mórz**. Zapis zawsze leży na jednym morzu; to, z którego odpływasz, idzie do `odlozone`
   z własną mgłą, wyspami i wrakami, a po powrocie wraca co do kafelka. `przygoda.morze` gra czyta, zanim zbuduje świat,
   bo od niego zależą ziarna. Zapis sprzed Etapu 3 wchodzi na pierwsze morze i dostaje po 2 drewna za każdą odkrytą wyspę.
+- **Rozbitkowie** (`przygoda.rozbitkowie`, opcjonalne): kapitanowie, którzy czekają na tratwach, z morzem, miejscem i tym, co uratowali.
+  `przygoda.wDoku` to lokalna łódź, która czeka, gdy płyniesz statkiem ze Skarbca. Oba pola są opcjonalne, `WERSJA` zostaje 1.
 
 ## Czego NIE ma — i dlaczego
 

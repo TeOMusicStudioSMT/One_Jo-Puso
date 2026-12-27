@@ -6,14 +6,14 @@
  */
 import { bezEmoji, ikona, type Ikona } from './ikony.ts';
 
-export interface StanPulpitu { predkosc: number; maks: number; wyspy: number; wysp: number; cisi: number; zalog: number; dublony: number; swiatlo: number; zlamane: number; mapa: number; mapy: number; tunele: number; stol: boolean; owocZa: number; owocCaly: number; kurs: boolean; gwiazdki: number }
+export interface StanPulpitu { predkosc: number; maks: number; wyspy: number; wysp: number; cisi: number; zalog: number; dublony: number; swiatlo: number; zlamane: number; mapa: number; mapy: number; tunele: number; stol: boolean; owocZa: number; owocCaly: number; kurs: boolean; gwiazdki: number; proby: string }
 const WIESCI: Record<string, string> = { owoc: 'owoc', stol: 'karty', wyspa: 'wyspa', tunel: 'tunel', zdolnosc: 'zaloga', brzegi: 'kotwica' };
 const PO_LUDZKU: Record<string, string> = { 'owoc odpoczywa': 'Owoc jeszcze odpoczywa.', 'nikogo w zasiegu': 'Fala poszła w morze, ale nikogo nie było w zasięgu.', 'nikogo do kart w pobliżu': 'Nie ma tu nikogo do kart. Podpłyń bliżej obcej załogi.' };
 
 export function utworzPulpit(hud: HTMLElement) {
   hud.replaceChildren(); const pola = new Map<string, { e: HTMLElement; b: HTMLElement; bylo: string }>();
   const pole = (id: string, ik: Ikona, opis: string) => { const e = document.createElement('div'); e.className = 'liczba'; e.title = opis; const b = document.createElement('b'), s = document.createElement('span'); s.textContent = opis; e.append(ikona(ik), b, s); hud.appendChild(e); pola.set(id, { e, b, bylo: '' }); };
-  pole('predkosc', 'predkosc', 'Prędkość'); pole('wyspy', 'wyspa', 'Wyspy'); pole('zalogi', 'zaloga', 'Rozbrojone'); pole('dublony', 'dublony', 'Dublony'); pole('swiatlo', 'swiatlo', 'Światło'); pole('zlamane', 'zlamane', 'Połamane'); pole('mapa', 'mapa', 'Mapa Jo-Puso'); pole('gwiazdki', 'gwiazda', 'List gończy (G)');
+  pole('predkosc', 'predkosc', 'Prędkość'); pole('proby', 'statek', 'Próby statku'); pole('wyspy', 'wyspa', 'Wyspy'); pole('zalogi', 'zaloga', 'Rozbrojone'); pole('dublony', 'dublony', 'Dublony'); pole('swiatlo', 'swiatlo', 'Światło'); pole('zlamane', 'zlamane', 'Połamane'); pole('mapa', 'mapa', 'Mapa Jo-Puso'); pole('gwiazdki', 'gwiazda', 'List gończy (G)');
   const list = pola.get('gwiazdki')!.e; list.classList.add('scigany'); list.addEventListener('click', () => dispatchEvent(new KeyboardEvent('keydown', { key: 'g' })));
   const ustaw = (id: string, t: string, widac = true) => { const p = pola.get(id)!; p.e.hidden = !widac; if (p.bylo === t) return; const pierwszy = p.bylo === ''; p.bylo = t; p.b.textContent = t; if (!pierwszy && id !== 'predkosc') { p.e.classList.remove('nowe'); void p.e.offsetWidth; p.e.classList.add('nowe'); } };
 
@@ -31,7 +31,7 @@ export function utworzPulpit(hud: HTMLElement) {
   return {
     powiedz,
     rysuj(s: StanPulpitu) {
-      ustaw('predkosc', `${Math.abs(s.predkosc).toFixed(1)} z ${s.maks.toFixed(1)}`); ustaw('wyspy', `${s.wyspy} z ${s.wysp}`); ustaw('zalogi', `${s.cisi} z ${s.zalog}`); ustaw('dublony', String(s.dublony)); ustaw('swiatlo', String(s.swiatlo)); ustaw('zlamane', String(s.zlamane), s.zlamane > 0); ustaw('mapa', `${s.mapa} z ${s.mapy}`, s.mapa > 0); ustaw('gwiazdki', `${s.gwiazdki} z 7`, s.gwiazdki > 0);
+      ustaw('predkosc', `${Math.abs(s.predkosc).toFixed(1)} z ${s.maks.toFixed(1)}`); ustaw('proby', s.proby); ustaw('wyspy', `${s.wyspy} z ${s.wysp}`); ustaw('zalogi', `${s.cisi} z ${s.zalog}`); ustaw('dublony', String(s.dublony)); ustaw('swiatlo', String(s.swiatlo)); ustaw('zlamane', String(s.zlamane), s.zlamane > 0); ustaw('mapa', `${s.mapa} z ${s.mapy}`, s.mapa > 0); ustaw('gwiazdki', `${s.gwiazdki} z 7`, s.gwiazdki > 0);
       const g = 1 - s.owocZa / s.owocCaly; owoc.style.setProperty('--g', g.toFixed(3)); owoc.classList.toggle('gotowe', s.owocZa <= 0); stol.hidden = !s.stol; tunel.hidden = !s.tunele; if (s.tunele) tunel.querySelector('span:not(.ik)')!.textContent = `Tunel (${s.tunele})`;
     },
   };

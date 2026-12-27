@@ -39,6 +39,9 @@ BAZA (Etap 3, w grze, klawisz B): przystań (woda bez Marynarki), warsztat (modu
 
 STATEK GRV (wizja Suwerena, 27.12.2026): pływa się dokładnie tym statkiem, który gracz zbudował w Stoczni w Teterhii. Statek to jeden obiekt JSON: id, nazwa, tworca_katedra, moduly (kadłub, żagle, armaty, galion), statystyki, historia i wycena_grv. Statystyki i wycenę liczy kod z modułów i historii, nikt ich nie wpisuje ręcznie. Rejs dopisuje historię: wygrane bitwy, uciszone Widma, przebyte morza. Portal z Teterhii wpuszcza tylko ze statkiem ze Skarbca. Format: docs/STATEK-GRV.md.
 
+TRZY PRÓBY: przegrany pojedynek, abordaż albo rozbicie w cieśninie zabiera jedną. Legendarne rzeczy dokładają najwyżej trzy. Po ostatniej statek tonie, a baza, morza, talia i dublony zostają.
+ROZBITEK: kapitan zatopionego statku dryfuje na tratwie. Wyłowiony oddaje najlepszy moduł, kartę kadłuba i połowę materiałów.
+
 ## Fabuła
 
 Statek z latarnią płynie przez archipelag Teterhii. Kapitan zbiera Radę 7, a obce załogi chcą się bić, dopóki nie zobaczą Światła. Dewiza załogi: obecność jest celem.
@@ -141,14 +144,17 @@ Nowe karty mórz i wyspa, która rośnie.
 - [x] Baza: przystań i warsztat z łupów
 - [x] Baza: wieża i skarbiec
 
-### Statek GRV i portal z Teterhii (w toku, 1 z 4)
+### Statek GRV i portal z Teterhii (w toku, 5 z 7)
 
 Statek zbudowany w Teterhii pływa po morzach One Jo-Puso i wraca bogatszy o historię.
 
 - [x] Dane statku w jednym formacie: moduły, statystyki, historia i wycena liczona przez kod
-- [ ] Bramka portalu: wejście z Teterhii tylko ze statkiem, który ma właściciela w Skarbcu
-- [ ] Rejs odsyła do Skarbca nowe wpisy historii i świeżą wycenę
+- [x] Bramka portalu: wejście z Teterhii tylko ze statkiem, który ma właściciela w Skarbcu
+- [x] Rejs odsyła do Skarbca nowe wpisy historii i świeżą wycenę
 - [ ] Wygląd statku składa się z modułów: kadłub, żagle, armaty i galion
+- [x] Trzy próby statku, legendarne rzeczy dokładają kolejne, łatanie w bazie i u handlarza
+- [x] Rozbitek: kapitan zatopionego statku dryfuje na tratwie i można go wyłowić
+- [ ] Cudzy kapitan: rozbitek z innej Katedry na Twoim morzu
 
 ### Następny rejs (czeka, 0 z 5)
 

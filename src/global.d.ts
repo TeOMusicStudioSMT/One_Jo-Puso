@@ -46,7 +46,7 @@ declare global {
     materialy: Record<string, number>;
     wycena: number;
     /** Otwarte okno Żywego Morza. */
-    okno: 'starcie' | 'brzeg' | 'loch' | 'mapa' | 'abordaz' | 'armaty' | 'areny' | 'baza' | 'wrota' | 'przeprawa' | null;
+    okno: 'starcie' | 'brzeg' | 'loch' | 'mapa' | 'abordaz' | 'armaty' | 'areny' | 'baza' | 'wrota' | 'przeprawa' | 'ratunek' | 'rozbicie' | null;
     };
   }
   // Vite podstawia te stałe przy budowaniu; bez deklaracji tsc ich nie zna (projekt ma `types: []`).

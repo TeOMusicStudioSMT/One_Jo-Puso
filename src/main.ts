@@ -68,7 +68,10 @@ import { utworzOknoBazy } from './przygoda/bazaUi.ts';
 import { czegoBrak, kosztBudynku, OCHRONA, OPISY, SCHRONIENIE, STYGNIE, WZROK_WIEZY, zaplac } from './przygoda/baza.ts';
 import { miejsceWrot, MORZA, morzeNr } from './przygoda/kartyMorz.ts';
 import { ktoreMorze, oczyscPrzygode, przejdz, swiatMorza } from './przygoda/przygoda.ts';
-import { dopisz, MATERIALY, modul, nazwaMaterialu, wymien, type Dorobek, type Zapas } from './statek/statekGrv.ts';
+import { gdzieDryfuje, dary, rozbij, wylow } from './przygoda/rozbitek.ts';
+import { utworzRozbitka } from './swiat/rozbitek.ts';
+import { doPortu, statekNaMorzu, wyslijDziennik, zglosRatunek, zglosRozbicie } from './statek/skarbiecStatkow.ts';
+import { dopisz, MATERIALY, modul, napraw, nowyStatek, probyStatku, uszkodz, wczytajStatek, nazwaMaterialu, wymien, type Dorobek, type Zapas } from './statek/statekGrv.ts';
 
 // 🏃 `?bieg=1` — Bieg Sprawnościowy mostu: model gra sam, bez cudzego zapisu, z kośćmi z ziarna, żeby każdy dostał to samo morze.
 const PAR = new URLSearchParams(location.search);
@@ -439,14 +442,14 @@ const lochy = new Map<number, number>();
 const oknoStarcia = utworzOknoWyboru('starcie'), oknoBrzegu = utworzOknoWyboru('brzeg'), oknoLochu = utworzOknoLochu(), listGonczy = utworzList(), oknoAren = utworzOknoWyboru('areny'), armaty = utworzArmaty(renderer, los), abordaz = utworzAbordaz(los);
 const mapaMorza = utworzMape({
   stan: () => { const p = statek.pozycja(); return {
-    bok: BOK_SIATKI, bity: siatka.bity(), statek: { x: p.x, z: p.z, kat: statek.obiekt.rotation.y }, cel, schronienie: SCHRONIENIE[przygoda.budynki.przystan], nazwa: KARTA.nazwa, wrota: BIEG ? null : { x: wrota.x, z: wrota.z },
+    bok: BOK_SIATKI, bity: siatka.bity(), statek: { x: p.x, z: p.z, kat: statek.obiekt.rotation.y }, cel, schronienie: SCHRONIENIE[przygoda.budynki.przystan], nazwa: KARTA.nazwa, wrota: BIEG ? null : { x: wrota.x, z: wrota.z }, rozbitkowie: tutejsi().filter((k) => przygoda.budynki.wieza === 3 || siatka.kafelek(k.x, k.z)?.odkryty || Math.hypot(k.x - p.x, k.z - p.z) < 42),
     wyspy: wyspy.lista.flatMap((w, nr) => (w.odkryta ? [{ nr, x: w.x, z: w.z, promien: w.promien, typ: w.typ, nazwa: w.nazwa, baza: stanMorza.baza === nr }] : [])),
     statki: obce.lista.filter((z) => (przygoda.budynki.wieza === 3 && przygoda.baza?.morze === NR_MORZA && (z.rodzaj === 'wrak' || z.rodzaj === 'widmo')) || z.pozycja.distanceTo(p) < 42 && (z.rodzaj !== 'wrak' || siatka.kafelek(z.pozycja.x, z.pozycja.z)?.odkryty)).map((z) => ({ x: z.pozycja.x, z: z.pozycja.z, rodzaj: z.rodzaj, promien: z.promien, groza: z.czujnosc.stan === 'sciga', cichy: z.rozbrojona })),
   }; },
   plyn: (x, z) => { if (sternik?.dziala) sternik.stoj(); cel = new THREE.Vector3(Math.max(-KRANIEC, Math.min(KRANIEC, x)), 0, Math.max(-KRANIEC, Math.min(KRANIEC, z))); },
 });
 /** Każde okno, które zatrzymuje morze. Starcie nie ma prawa otworzyć się nad kartami ani nad kośćmi. */
-const oknoOtwarte = (zPaczka = true) => oknoStolu.otwarty() || oknoPlanszy.otwarty() || oknoTunelu.otwarty() || oknoStarcia.otwarty() || oknoBrzegu.otwarty() || oknoLochu.otwarty() || armaty.otwarty() || abordaz.otwarty() || oknoAren.otwarty() || oknoWrot.otwarty() || oknoBazy.otwarty() || przeprawa.otwarty() || (zPaczka && (mapaMorza.otwarty() || !oknoPaczki.element.hidden));
+const oknoOtwarte = (zPaczka = true) => oknoStolu.otwarty() || oknoPlanszy.otwarty() || oknoTunelu.otwarty() || oknoStarcia.otwarty() || oknoBrzegu.otwarty() || oknoLochu.otwarty() || armaty.otwarty() || abordaz.otwarty() || oknoAren.otwarty() || oknoWrot.otwarty() || oknoRatunku.otwarty() || oknoRozbicia.otwarty() || oknoBazy.otwarty() || przeprawa.otwarty() || (zPaczka && (mapaMorza.otwarty() || !oknoPaczki.element.hidden));
 /** Do tej chwili nikt nikogo nie szuka: pierwsze sekundy po wypłynięciu i po każdym starciu. */
 let ciszaDo = Infinity, chwilaCiszy = 0;
 // ── 🧭 ETAP 3: ładownia, kronika statku, baza i Wrota ──
@@ -459,8 +462,46 @@ const bazaTu = () => (przygoda.baza?.morze === NR_MORZA ? wyspy.lista[przygoda.b
 const przyBazie = () => { const b = bazaTu(), p = statek.pozycja(); return !!b && Math.hypot(b.x - p.x, b.z - p.z) < b.promien + 7; };
 /** Budynki na wyspie i to, co z nich wynika od razu: bryły oraz mgła rozwiana przez wieżę. */
 function pokazBaze() { stanMorza.baza = przygoda.baza?.morze === NR_MORZA ? przygoda.baza.wyspa : null; wyspy.ustawBaze(stanMorza.baza, przygoda.budynki); const b = bazaTu(), r = WZROK_WIEZY[przygoda.budynki.wieza]; if (b && r) siatka.odkryj(b.x, b.z, r); }
+// ── 🛟 TRZY PRÓBY: każda przegrana walka i każde rozbicie robi dziurę, a po ostatniej statek idzie na dno ──
+/** Legendarne przedmioty na pokładzie: relikwie i Suwerenny ekwipunek stąd oraz legendarne talizmany, które przyszły portalem z TeoQuest. */
+const legendy = () => talia.stan.pokład.filter((k) => k.rodzaj === 'ekwipunek' && k.rzadkosc === 'suwerenna' && !talia.uszkodzona(k.id)).length + ((window as unknown as { __grv?: { przedmioty?: { przedmiot?: { rzadkosc?: string } | null }[] } }).__grv?.przedmioty ?? []).filter((x) => x.przedmiot?.rzadkosc === 'legendarny').length;
+const proby = () => Math.max(probyStatku(legendy()), przygoda.statek.uszkodzenia + 1), zostalo = () => proby() - przygoda.statek.uszkodzenia;
+const oknoRatunku = utworzOknoWyboru('ratunek'), oknoRozbicia = utworzOknoWyboru('rozbicie'), LATANIE = { materialy: { drewno: 5, zelazo: 1 }, dublony: 5 }, LATANIE_W_PORCIE = 14;
+const tutejsi = () => przygoda.rozbitkowie.filter((k) => k.morze === NR_MORZA);
+let tratwy: ReturnType<typeof utworzRozbitka>[] = [], slyszany = '';
+function pokazRozbitkow() { for (const t of tratwy) t.usun(); tratwy = BIEG ? [] : tutejsi().map((k) => utworzRozbitka(scena, k.x, k.z)); }
+const odmienProby = (n: number) => (n === 1 ? 'Została ostatnia próba.' : n < 5 ? `Zostały ${n} próby.` : `Zostało ${n} prób.`);
+/** Oddaje `true`, gdy statek zatonął. */
+function dziura(opis: string): boolean {
+  const w = uszkodz(przygoda.statek, proby(), { morze: KARTA.id, kiedy: new Date().toISOString(), opis }); przygoda.statek = w.statek; if (!w.tonie) { pulpit.powiedz(`Dziura w kadłubie. ${odmienProby(zostalo())}`, 'statek'); return false; } naDno(); return true;
+}
+function naDno() {
+  const byl = przygoda.statek, tu = statek.pozycja(), karta = talia.stan.pokład.find((k) => k.rodzaj === 'statek') ?? null, przed = { ...przygoda.materialy }, d = gdzieDryfuje(BOK_SIATKI, parseInt(byl.id.slice(7), 16) % 2147483647, tu, wyspy.lista); if (byl.tworca_katedra) void zglosRozbicie(byl, KARTA.id); if (karta) talia.usun(karta.id);
+  przygoda = rozbij(przygoda, { ...d, kiedy: new Date().toISOString(), karta, nowy: nowyKadlub(), morzeId: KARTA.id }); if (przygoda.wDoku) { przygoda.statek = przygoda.wDoku; przygoda.wDoku = null; }
+  const b = bazaTu(); statek.pozycja().set(b ? b.x : 0, 0, b ? b.z + b.promien + 4 : 0); statek.zatrzymaj(); cel = null; poZmianieTalii(); pokazRozbitkow(); zapiszTeraz(); const ocalone = MATERIALY.filter((m) => przygoda.materialy[m]).map((m) => `${nazwaMaterialu(m).toLowerCase()} ${przygoda.materialy[m]}`), mial = MATERIALY.some((m) => przed[m]);
+  const opcje: Opcja[] = [{ napis: 'Zaczynam nową łodzią', glowna: true, opis: b ? `Przy bazie: ${b.nazwa}.` : 'Na spokojnej wodzie.', rob: () => { oknoRozbicia.zamknij(); pulpit.powiedz(`Kapitan statku ${byl.nazwa} dryfuje na tym morzu. Możesz go wyłowić.`, 'kotwica'); } }];
+  const pokaz = () => oknoRozbicia.pokaz({ znak: 'kotwica', kolor: '#ff9a7a', tytul: `${byl.nazwa} idzie na dno`, opis: `Kapitan uratował się na tratwie i dryfuje gdzieś na tym morzu. ${przygoda.baza ? 'Baza i budynki stoją dalej.' : 'Sakiewka i talia zostają z Tobą.'} ${!mial ? '' : ocalone.length ? `Skarbiec ocalił: ${ocalone.join(', ')}.` : 'Ładownia przepadła.'}`.trim(), opcje }); pokaz();
+  // 🌀 Sala Portalu: tylko tam, gdzie naprawdę stoi obok (Katedra podaje obie gry spod jednego adresu)
+  const sala = '../swiaty-katedry/?swiat=one-jo-puso&pokoj=sala-portalu'; if (/^\/apki\//.test(location.pathname)) void fetch('../swiaty-katedry/swiaty/one-jo-puso/pokoje/sala-portalu.json', { method: 'HEAD' }).then((o) => { if (!o.ok || !oknoRozbicia.otwarty()) return; opcje.unshift({ napis: 'Do Sali Portalu', znak: 'wrota', opis: 'Stamtąd wrócisz tutaj albo do Stoczni w Teterhii po nowy statek.', rob: () => { zapiszTeraz(); location.href = sala; } }); pokaz(); }).catch(() => { /* gra stoi sama: zostaje nowa łódź */ });
+}
+function ratuj(id: string) {
+  const k = przygoda.rozbitkowie.find((x) => x.id === id); if (!k) return; cel = null; statek.zatrzymaj(); mapaMorza.zamknij(); const d = dary(k, przygoda.statek), mat = MATERIALY.filter((m) => d.materialy[m]).map((m) => `${nazwaMaterialu(m).toLowerCase()} ${d.materialy[m]}`), ma = [d.modul?.nazwa.pl, k.karta ? 'karta kadłuba' : null, ...mat].filter(Boolean);
+  oknoRatunku.pokaz({ znak: 'kotwica', kolor: '#ffb45a', tytul: 'Ktoś macha z tratwy', opis: `To kapitan statku ${k.statek.nazwa}. ${ma.length ? `Uratował: ${ma.join(', ')}.` : 'Uratował tylko siebie i dobrą opowieść.'}`, opcje: [{ napis: 'Wciągnij go na pokład', znak: 'hak', opis: d.modul ? `Moduł od razu trafia na Twój statek.` : 'Dopisze się do historii Twojego statku.', rob: () => {
+    const w = wylow(przygoda, id, KARTA.id, new Date().toISOString()); oknoRatunku.zamknij(); if (!w) return; przygoda = w.przygoda; if (k.statek.tworca_katedra) void zglosRatunek(k.statek.id); const kk = przyjmijKarty(w.karta ? [w.karta] : []).karty[0]; if (kk) talia.dodaj(kk); poZmianieTalii(); pokazRozbitkow(); zapiszTeraz(); pulpit.powiedz(`Kapitan statku ${k.statek.nazwa} jest na pokładzie.`, 'kotwica'); if (kk) oknoPaczki.pokaz([kk], [], 'Z tratwy rozbitka.', 'Odzyskane'); } },
+    { napis: 'Wrócę po niego', glowna: true, rob: () => { oknoRatunku.zamknij(); ciszaRatunku = true; } }] });
+}
+let ciszaRatunku = false;
+// ⛵ Statek ze Skarbca: gdy ze Stoczni wypłynął statek, pływa się właśnie nim, a łódź zbudowana tutaj czeka w doku
+let wyslane = '';
+async function sprawdzSkarbiec() {
+  const g = await statekNaMorzu(); if (g === undefined) return; if (g === null) { if (przygoda.statek.tworca_katedra) { przygoda.statek = przygoda.wDoku ?? nowyStatek({ ...nowyKadlub(), morze: KARTA.id }); przygoda.wDoku = null; } return; } if (g.id === przygoda.statek.id) return; const nowy = wczytajStatek(g); if (!nowy) return;
+  if (!przygoda.statek.tworca_katedra) przygoda.wDoku = przygoda.statek; przygoda.statek = nowy; pulpit.powiedz(`Płyniesz statkiem ze Skarbca: ${nowy.nazwa}.`, 'statek');
+}
+async function doSkarbca() { const s = przygoda.statek, t = JSON.stringify([s.id, s.nazwa, s.moduly, s.uszkodzenia, s.historia.wpisy.at(-1)?.nr]); if (!s.tworca_katedra || t === wyslane) return; if (await wyslijDziennik(s)) wyslane = t; }
 const oknoBazy = utworzOknoBazy({
-  stan: () => ({ statek: przygoda.statek, zapas: przygoda.materialy, dublony: window.__gra.dublony, budynki: przygoda.budynki, gdzie: przygoda.baza ? (bazaTu()?.nazwa ?? `Baza: ${morzeNr(przygoda.baza.morze).nazwa}`) : null, przy: przyBazie() }),
+  zalataj() { if (!przyBazie() || !przygoda.statek.uszkodzenia || czegoBrak(LATANIE, przygoda.materialy, window.__gra.dublony)) return 'Tego teraz nie załatasz.'; przygoda.materialy = zaplac(LATANIE, przygoda.materialy); dajDublony(-LATANIE.dublony); przygoda.statek = napraw(przygoda.statek, KARTA.id, new Date().toISOString()); return `Kadłub załatany. ${odmienProby(zostalo())}`; },
+  doPortu() { const id = przygoda.statek.id; void (async () => { await doSkarbca(); if (!(await doPortu(id))) { pulpit.powiedz('Skarbiec nie odpowiada, więc statek zostaje na morzu.', 'statek'); return; } przygoda.statek = przygoda.wDoku ?? nowyStatek({ ...nowyKadlub(), morze: KARTA.id }); przygoda.wDoku = null; zapiszTeraz(); location.href = '../teterhia-wieczna-saga/'; })(); },
+  stan: () => ({ statek: przygoda.statek, zapas: przygoda.materialy, dublony: window.__gra.dublony, budynki: przygoda.budynki, gdzie: przygoda.baza ? (bazaTu()?.nazwa ?? `Baza: ${morzeNr(przygoda.baza.morze).nazwa}`) : null, przy: przyBazie(), proby: proby(), latanie: LATANIE, zeSkarbca: !!przygoda.statek.tworca_katedra }),
   buduj(b) { const k = kosztBudynku(przygoda.budynki[b]); if (!k || !przyBazie() || czegoBrak(k, przygoda.materialy, window.__gra.dublony)) return 'Tego teraz nie zbudujesz.'; przygoda.materialy = zaplac(k, przygoda.materialy); dajDublony(-k.dublony); przygoda.budynki[b] += 1; pokazBaze(); return `${OPISY[b].nazwa}, poziom ${przygoda.budynki[b]}: gotowe.`; },
   wymien(id) { const m = modul(id); if (!m || !przyBazie() || m.poziom > przygoda.budynki.warsztat) return 'Warsztat jeszcze tego nie potrafi.'; const k = { materialy: m.koszt, dublony: m.dublony }; if (czegoBrak(k, przygoda.materialy, window.__gra.dublony)) return 'Brakuje materiałów.'; przygoda.materialy = zaplac(k, przygoda.materialy); dajDublony(-m.dublony); przygoda.statek = wymien(przygoda.statek, id, KARTA.id, new Date().toISOString()); return `${m.nazwa.pl}: założone.`; },
   nazwij(t) { przygoda.statek = { ...przygoda.statek, nazwa: t }; },
@@ -476,9 +517,9 @@ function wplyn(doMorza: number) {
 }
 function przezCiesnine(nr: number) {
   const m = morzeNr(nr), znana = przygoda.znane >= nr; oknoWrot.zamknij(); radio.nastroj('stol');
-  przeprawa.otworz({ ziarno: znana ? (Date.now() >>> 0) : m.ziarnoWysp * 101, trudnosc: Math.min(3, nr - 1 + (znana ? 1 : 0)), tytul: `Cieśnina: ${m.nazwa}`, statek: { ...kadlubZTalii(), wytrzymalosc: przygoda.statek.statystyki.wytrzymalosc, zwrotnosc: przygoda.statek.statystyki.zwrotnosc }, koniec: (w) => {
+  przeprawa.otworz({ ziarno: znana ? (Date.now() >>> 0) : m.ziarnoWysp * 101, trudnosc: Math.min(3, nr - 1 + (znana ? 1 : 0)), ostatnia: zostalo() === 1, tytul: `Cieśnina: ${m.nazwa}`, statek: { ...kadlubZTalii(), wytrzymalosc: przygoda.statek.statystyki.wytrzymalosc, zwrotnosc: przygoda.statek.statystyki.zwrotnosc }, koniec: (w) => {
     radio.nastroj('rejs'); statek.przebuduj(kadlubZTalii()); ciszaDo = window.__gra.czas + 5; const { dublony = 0, ...mat } = w.lup, pol = (n: number) => (w.doplynal ? n : Math.floor(n / 2)); dajDublony(pol(dublony)); dajMaterialy(Object.fromEntries(Object.entries(mat).map(([k, n]) => [k, pol(n as number)])), w.doplynal ? 'Skrzynie z cieśniny.' : 'Tyle udało się wyłowić.', true);
-    if (!w.doplynal) { pulpit.powiedz('Wrota poczekają. Mocniejszy kadłub zniesie więcej.', 'wrota'); return; } przygoda.statek = dopisz(dopisz(przygoda.statek, { co: 'przeprawy', morze: KARTA.id, kiedy: new Date().toISOString(), opis: `Przeprawa przez cieśninę: ${m.nazwa}.` }), { co: 'morze', morze: m.id, kiedy: new Date().toISOString(), opis: `Statek wpływa na ${m.nazwa}.` }); wplyn(nr);
+    if (!w.doplynal) { if (!dziura(`Rozbicie w cieśninie: ${m.nazwa}.`)) pulpit.powiedz('Wrota poczekają. Mocniejszy kadłub zniesie więcej.', 'wrota'); return; } przygoda.statek = dopisz(dopisz(przygoda.statek, { co: 'przeprawy', morze: KARTA.id, kiedy: new Date().toISOString(), opis: `Przeprawa przez cieśninę: ${m.nazwa}.` }), { co: 'morze', morze: m.id, kiedy: new Date().toISOString(), opis: `Statek wpływa na ${m.nazwa}.` }); wplyn(nr);
   } });
 }
 function otworzWrota() {
@@ -530,7 +571,7 @@ function wygladRywala(z: ObcaZaloga): WygladOkretu {
 const trudnosc = (z: ObcaZaloga) => Math.min(4, KARTA.trudniej + (z.klasa ? { kuter: 1, bryg: 2, fregata: 3, liniowy: 4 }[z.klasa] : 1 + (z.nazwa.length % 2))), KADLUBY = [85, 100, 125, 150];
 /** ⚔️ Po armatach i po abordażu. Z jedną załogą dalej walczy się raz, tak jak przy stole. */
 function poWalce(z: ObcaZaloga, wynik: 'gracz' | 'rywal' | 'cisza', czym: 'armaty' | 'abordaz') {
-  ciszaDo = window.__gra.czas + 5; ograne.add(z.id); const g = gwiazdki(stanMorza.rozglos), marynarka = z.rodzaj === 'marynarka';
+  let tonie = false; ciszaDo = window.__gra.czas + 5; ograne.add(z.id); const g = gwiazdki(stanMorza.rozglos), marynarka = z.rodzaj === 'marynarka';
   if (wynik === 'gracz') {
     if (z.rodzaj === 'wrak') { poKartach(z, 'gracz'); return; } const l = Math.round((marynarka ? lupMarynarki(g) : 8 + (z.nazwa.length % 7)) * 1.4 * KARTA.lup); dajDublony(l); pulpit.powiedz(`${z.nazwa} oddaje ${l} dublonów.`, 'dublony'); kronika(marynarka ? 'okrety' : czym === 'armaty' ? 'bitwy' : 'abordaze', `${czym === 'armaty' ? 'Wygrany pojedynek armatni' : 'Wygrany abordaż'}: ${z.nazwa}.`); dajMaterialy(czym === 'armaty' ? { zelazo: marynarka ? 3 : 2, plotno: 1 } : { plotno: marynarka ? 3 : 2, zelazo: 1 }, '');
     // abordaż bierze też kartę: byłeś na ich pokładzie. Z dystansu karty się nie zabierze
@@ -538,8 +579,9 @@ function poWalce(z: ObcaZaloga, wynik: 'gracz' | 'rywal' | 'cisza', czym: 'armat
     zmienRozglos(marynarka ? ZA_CO.wygranaZMarynarka : ZA_CO.wygranaZPiratami, marynarka ? 'Marynarka tego nie zapomni.' : 'Wieść o wygranej niesie się po portach.');
   } else if (wynik === 'rywal') {
     const s = Math.round(Math.min(marynarka ? 20 : 14, window.__gra.dublony) * (1 - OCHRONA[przygoda.budynki.skarbiec])); dajDublony(-s); const k = czym === 'armaty' ? talia.uszkodz() : null; poZmianieTalii(); pulpit.powiedz([s ? `Tracisz ${s} dublonów.` : 'Sakiewka i tak była pusta.', k ? `${k.nazwa} wraca połamana.` : ''].filter(Boolean).join(' '), 'zlamane'); if (marynarka) zmienRozglos(ZA_CO.aresztowanie, 'Sprawiedliwości stało się zadość.');
+    if (z.rodzaj !== 'wrak') tonie = dziura(`${czym === 'armaty' ? 'Przegrany pojedynek armatni' : 'Przegrany abordaż'}: ${z.nazwa}.`);
   } else pulpit.powiedz('Remis. Rozpływacie się każdy w swoją stronę.', 'okret');
-  if (z.rodzaj === 'wrak') przeszukany(z.id); else if (marynarka) obce.zabierz(z.id); else z.spokojna = true;
+  if (z.rodzaj === 'wrak') przeszukany(z.id); else if (marynarka) obce.zabierz(z.id); else z.spokojna = true; if (tonie) ciszaDo = window.__gra.czas + 12;
 }
 function doArmat(z: ObcaZaloga) {
   oknoStarcia.zamknij(); radio.nastroj('stol'); const t = trudnosc(z); licznikZiaren += 1;
@@ -596,7 +638,7 @@ function otworzStarcie(z: ObcaZaloga) {
   }
   if (z.rodzaj === 'marynarka') {
     const m = mandat(g); oknoStarcia.pokaz({ znak: 'okret', kolor: '#7fb4ff', tytul: z.nazwa, opis: g ? `Masz ${g} z 7 na liście gończym. Kapitan czyta je na głos.` : 'Patrol prosi o papiery.', pasek: [{ znak: 'gwiazda', tekst: `${g} z 7` }, { znak: 'dublony', tekst: `${d} dublonów` }], opcje: [
-      { ...karty, opis: `Wygrana daje ${lupMarynarki(g)} dublonów, kartę i więcej gwiazdek. Przegrana zabiera kartę i dwie gwiazdki.` }, ...walka('Pojedynek z dystansu. Wygrana daje większy łup, przegrana łamie kartę.', 'Szukacie się nawzajem. Wygrana daje łup i kartę.'), cisza,
+      { ...karty, opis: `Wygrana daje ${lupMarynarki(g)} dublonów, kartę i więcej gwiazdek. Przegrana zabiera kartę i dwie gwiazdki.` }, ...walka(`Pojedynek z dystansu. Wygrana daje większy łup, przegrana łamie kartę i zabiera próbę. ${odmienProby(zostalo())}`, `Szukacie się nawzajem. Wygrana daje łup i kartę, przegrana zabiera próbę. ${odmienProby(zostalo())}`), cisza,
       { napis: `Zapłać mandat (${m} dublonów)`, znak: 'dublony', opis: 'Jedna gwiazdka mniej, a okręt odpływa.', brak: d < m ? `Brakuje ${m - d} dublonów.` : undefined, rob: () => { dajDublony(-m); oknoStarcia.zamknij(); obce.zabierz(z.id); ciszaDo = window.__gra.czas + 6; zmienRozglos(ZA_CO.mandat, 'Mandat zapłacony.'); } },
       { napis: 'Odbij i uciekaj', opis: 'Masz osiem sekund przewagi, a rozgłos rośnie.', glowna: true, rob: () => { ruszaj(8); zmienRozglos(ZA_CO.ucieczkaPrzedMarynarka, 'Uciekłeś spod burty Marynarki.'); } }] }); return;
   }
@@ -614,6 +656,7 @@ function otworzBrzeg(nr: number, wiesc = ''): void {
   const w = wyspy.lista[nr]; if (!w) return; mapaMorza.zamknij(); cel = null; statek.zatrzymaj(); radio.nastroj('wyspa'); const d = window.__gra.dublony, g = gwiazdki(stanMorza.rozglos), opcje: Opcja[] = [], znow = (t: string) => { poZmianieTalii(); otworzBrzeg(nr, t); };
   if (w.typ === 'handlowa') {
     const n = talia.stan.uszkodzone.size; if (n) opcje.push({ napis: `Napraw kartę (${CENA_NAPRAWY} dublonów)`, znak: 'naprawa', opis: n === 1 ? 'Jedna karta czeka na warsztat.' : `Do naprawy: ${n}.`, brak: d < CENA_NAPRAWY ? 'Za mało dublonów.' : undefined, ai: true, rob: () => { const k = talia.napraw(); if (k) dajDublony(-CENA_NAPRAWY); znow(k ? `${k.nazwa} jest jak nowa.` : ''); } });
+    if (przygoda.statek.uszkodzenia) opcje.push({ napis: `Załataj kadłub (${LATANIE_W_PORCIE} dublonów)`, znak: 'statek', opis: odmienProby(zostalo()), brak: d < LATANIE_W_PORCIE ? `Brakuje ${LATANIE_W_PORCIE - d} dublonów.` : undefined, rob: () => { dajDublony(-LATANIE_W_PORCIE); przygoda.statek = napraw(przygoda.statek, KARTA.id, new Date().toISOString()); znow(`Kadłub załatany. ${odmienProby(zostalo())}`); } });
     if (g) { const m = mandat(g, true); opcje.push({ napis: `Zamaż gwiazdkę (${m} dublonów)`, znak: 'gwiazda', opis: 'Pisarz portowy ma dużo atramentu i krótką pamięć.', brak: d < m ? `Brakuje ${m - d} dublonów.` : undefined, rob: () => { dajDublony(-m); stanMorza.rozglos = ogranicz(stanMorza.rozglos + ZA_CO.mandat); znow(`Na liście zostaje ${gwiazdki(stanMorza.rozglos)} z 7.`); } }); }
     for (const [m, n, c] of [['drewno', 4, 6], ['plotno', 2, 6], ['zelazo', 2, 9]] as const) opcje.push({ napis: `Kup: ${nazwaMaterialu(m).toLowerCase()} ${n} (${c} dublonów)`, znak: m, opis: `W ładowni masz ${przygoda.materialy[m]}.`, brak: d < c ? `Brakuje ${c - d} dublonów.` : undefined, rob: () => { dajDublony(-c); przygoda.materialy[m] += n; znow('Materiał jest w ładowni.'); } });
     opcje.push({ napis: 'Zajrzyj na ladę', znak: 'targ', opis: 'Trzy karty na sprzedaż i skup z Twojego plecaka.', rob: () => otworzLade(nr) });
@@ -933,6 +976,7 @@ if (import.meta.env.DEV) {
     rozglos: (n: number) => { zmienRozglos(n); return stanMorza.rozglos; },
     dublony: (n: number) => dajDublony(n),
     materialy: (m: Partial<Zapas>) => { for (const k of MATERIALY) przygoda.materialy[k] += m[k] ?? 0; }, przygoda: () => przygoda, przeprawa: przeprawa.test, wrota: () => miejsce, baza: () => bazaTu(),
+    dziura: () => dziura('Próba przy stole Klaudiusza.'), skarbiec: () => sprawdzSkarbiec(), wyslij: () => doSkarbca(),
     armaty: armaty.test, areny: () => otworzAreny(), arena: (a: Arena) => { arena = a; zeStada = true; },
     widmo: () => { const z = obce.lista.find((x) => x.rodzaj === 'widmo'); return z ? { x: z.pozycja.x, z: z.pozycja.z } : null; },
     morze: () => ({ ...stanMorza, lochy: [...lochy], wrakiWszystkie: wraki }),
@@ -1028,7 +1072,7 @@ function zbierzZapis(): Zapis {
     zeStolu: { ...zeStolu },
     naStol: { ...naStol },
     morze: { ...stanMorza, wraki: [...stanMorza.wraki], lochy: [...lochy], areny: [...stanMorza.areny] },
-    przygoda: { ...przygoda, materialy: { ...przygoda.materialy }, budynki: { ...przygoda.budynki } },
+    przygoda: { ...przygoda, materialy: { ...przygoda.materialy }, budynki: { ...przygoda.budynki }, rozbitkowie: [...przygoda.rozbitkowie] },
   };
 }
 
@@ -1091,7 +1135,8 @@ function wlozZapis(z: Zapis): string {
   Object.assign(stanMorza, oczyscMorze(z.morze, wyspy.lista.length));
   for (const [nr, bity] of stanMorza.lochy) lochy.set(nr, bity);
   obce.usunWraki(stanMorza.wraki);
-  przygoda = oczyscPrzygode(z.przygoda, NR_MORZA, stanMorza.baza, wyspy.lista.length, nowyKadlub());
+  przygoda = oczyscPrzygode(z.przygoda, NR_MORZA, stanMorza.baza, wyspy.lista.length, nowyKadlub(), BOK_SIATKI);
+  pokazRozbitkow();
   // zapis sprzed Etapu 3 dostaje drewno za wyspy, które już odkrył: nikt nie zaczyna budowy z pustą ładownią dlatego, że grał wcześniej
   if (!z.przygoda) przygoda.materialy.drewno = 2 * odslonietychBylo;
   pokazBaze(); wyspy.odsloń((wx, wz) => !!siatka.kafelek(wx, wz)?.odkryty); odslonietychBylo = Math.max(odslonietychBylo, wyspy.ileOdslonietych());
@@ -1135,6 +1180,7 @@ const szkicAreny = PAR.get('arena'); if (szkicAreny && /^r-[0-9a-f]{8}$/.test(sz
 obce.ustawWidmo(stanMorza.widma < pulaRelikwii.length ? stanMorza.widma : null);
 // 🌀 Po przejściu przez Wrota nie ma ekranu startowego: światło gaśnie i jesteś już na nowym morzu.
 try { if (sessionStorage.getItem('ojp:wplyw') === String(NR_MORZA)) { sessionStorage.removeItem('ojp:wplyw'); ekran.wyplyn(); const p = document.createElement('div'), h = document.createElement('h2'), o = document.createElement('p'); p.className = 'wplyw'; h.textContent = KARTA.nazwa; o.textContent = KARTA.opis; p.append(h, o); document.body.appendChild(p); setTimeout(() => p.remove(), 5200); } } catch { /* prywatne okno: zostaje ekran startowy */ }
+if (!BIEG) { void sprawdzSkarbiec().then(doSkarbca); setInterval(() => void doSkarbca(), 20_000); }
 const zagrozenia = utworzZagrozenia(kamera);
 const BEZ_STERU: Record<string, boolean> = {};
 
@@ -1206,6 +1252,8 @@ function petla(teraz: number) {
   const promien = 1 + talia.bonusy().promienOdkrycia + (window.__gra.czas < przyspieszenieDo ? 1 : 0);
   siatka.odkryj(poz.x, poz.z, promien);
   for (const w of wraki) if (!stanMorza.wraki.includes(w.id) && Math.hypot(w.x - poz.x, w.z - poz.z) < 8) siatka.odkryj(w.x, w.z, 3);   // maszt wraku rozcina mgłę: ma kusić z daleka, a nie wyskakiwać spod dziobu
+  for (const t of tratwy) t.krok(poz); const kap = tutejsi().map((k) => ({ k, d: Math.hypot(k.x - poz.x, k.z - poz.z) })).sort((a, b) => a.d - b.d)[0]; if (!kap || kap.d > 9) ciszaRatunku = false;
+  if (kap && !ekran.widoczny() && !oknoOtwarte() && !samMysli()) { if (kap.d < 14) siatka.odkryj(kap.k.x, kap.k.z, 3); if (kap.d < 3.2 && !ciszaRatunku) ratuj(kap.k.id); else if (kap.d < 60 && slyszany !== kap.k.id) { slyszany = kap.k.id; pulpit.powiedz(`Na ${STRONY_SWIATA[Math.round(((Math.atan2(kap.k.z - poz.z, kap.k.x - poz.x) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]} ktoś macha latarnią. To kapitan statku ${kap.k.statek.nazwa}.`, 'kotwica'); } }
   wrota.krok(poz); const doWrot = BIEG ? 99 : Math.hypot(wrota.x - poz.x, wrota.z - poz.z); if (doWrot < 16) siatka.odkryj(wrota.x, wrota.z, 5);
   if (doWrot > 11) przyWrotach = false; else if (doWrot < 5.5 && !przyWrotach && !samMysli() && !ekran.widoczny() && !oknoOtwarte()) { przyWrotach = true; otworzWrota(); }
   siatka.krok(dtSwiata);
@@ -1320,14 +1368,14 @@ function petla(teraz: number) {
   pulpit.rysuj({
     predkosc: v, maks: statek.maks(), wyspy: window.__gra.wyspy, wysp: wyspy.lista.length, cisi: window.__gra.rozbrojone, zalog: obce.ilePiratow(),
     dublony: window.__gra.dublony, swiatlo: window.__gra.swiatlo, zlamane: window.__gra.uszkodzone, mapa: fragmentyMapy, mapy: FRAGMENTOW_MAPY, tunele,
-    stol: tuMozna.some((g) => g.id === 'stol-karciany'), owocZa: owoc.doOdnowienia(), owocCaly: daneZalogi.owoc?.odnowienie_s ?? 45, kurs: !!cel, gwiazdki: gw,
+    stol: tuMozna.some((g) => g.id === 'stol-karciany'), owocZa: owoc.doOdnowienia(), owocCaly: daneZalogi.owoc?.odnowienie_s ?? 45, kurs: !!cel, gwiazdki: gw, proby: `${zostalo()} z ${proby()}`,
   });
   zagrozenia(obce.lista, !cisza);
   window.__gra.gwiazdki = gw;
   window.__gra.scigaja = obce.lista.filter((z) => z.czujnosc.stan === 'sciga').length;
   window.__gra.statki = obce.lista.length;
   window.__gra.baza = stanMorza.baza; window.__gra.materialy = przygoda.materialy; window.__gra.wycena = przygoda.statek.wycena_grv;
-  window.__gra.okno = oknoStarcia.otwarty() ? 'starcie' : oknoBrzegu.otwarty() ? 'brzeg' : oknoLochu.otwarty() ? 'loch' : mapaMorza.otwarty() ? 'mapa' : abordaz.otwarty() ? 'abordaz' : oknoAren.otwarty() ? 'areny' : oknoBazy.otwarty() ? 'baza' : oknoWrot.otwarty() ? 'wrota' : null;
+  window.__gra.okno = oknoStarcia.otwarty() ? 'starcie' : oknoBrzegu.otwarty() ? 'brzeg' : oknoLochu.otwarty() ? 'loch' : mapaMorza.otwarty() ? 'mapa' : abordaz.otwarty() ? 'abordaz' : oknoAren.otwarty() ? 'areny' : oknoBazy.otwarty() ? 'baza' : oknoWrot.otwarty() ? 'wrota' : oknoRatunku.otwarty() ? 'ratunek' : oknoRozbicia.otwarty() ? 'rozbicie' : null;
   window.__gra.doStolu = !!doKart;
 
   if (!bezRaf) renderer.render(scena, kamera);

@@ -8,7 +8,7 @@ import { oczyscMorze, tenSamSwiat, wczytaj, KLUCZ, zBase64 } from '../zapis/zapi
 import { przydzielTypy } from '../swiat/archipelag.ts';
 
 const K = '2026-12-28T10:00:00.000Z', M1 = MORZA[0].id, nowy = () => nowyStatek({ id: 'statek-0123456789ab', nazwa: 'Bursztynowa Mewa', morze: M1, kiedy: K });
-let s = nowy(); assert.deepEqual(bledyStatku(s), []); assert.equal(s.wycena_grv, 10); assert.equal(s.tworca_katedra, null); assert.deepEqual(Object.keys(s), ['wersja', 'rodzaj', 'id', 'nazwa', 'tworca_katedra', 'moduly', 'statystyki', 'historia', 'wycena_grv']);
+let s = nowy(); assert.deepEqual(bledyStatku(s), []); assert.equal(s.wycena_grv, 10); assert.equal(s.tworca_katedra, null); assert.deepEqual(Object.keys(s), ['wersja', 'rodzaj', 'id', 'nazwa', 'tworca_katedra', 'moduly', 'statystyki', 'historia', 'wycena_grv', 'uszkodzenia']);
 // 💎 statystyk i wyceny nie da się dopisać ręcznie
 const oszust = wczytajStatek({ ...s, wycena_grv: 99999, statystyki: { ...s.statystyki, dziala: 500 }, dopisek: 'x' }); assert.equal(oszust.wycena_grv, 10); assert.equal(oszust.statystyki.dziala, 0); assert.equal('dopisek' in oszust, false);
 for (const [zle, wzor] of [[{ id: 'statek-x' }, /id/], [{ nazwa: '<b>' }, /nazwa/], [{ moduly: { ...s.moduly, zagle: 'kadlub-debowy' } }, /moduly\.zagle/], [{ tworca_katedra: 'Zła Nazwa' }, /tworca/], [{ historia: { ...s.historia, morza: [M1, M1] } }, /morza/], [{ historia: { ...s.historia, dorobek: { ...s.historia.dorobek, bitwy: -1 } } }, /dorobek/]]) { assert.match(bledyStatku({ ...s, ...zle }).join(), wzor); assert.equal(wczytajStatek({ ...s, ...zle }), null); } assert.deepEqual(bledyStatku(null), ['to nie jest statek']);

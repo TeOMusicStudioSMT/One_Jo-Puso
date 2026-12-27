@@ -27,13 +27,15 @@ export const modul = (id: string): Modul | null => PO_ID.get(id) ?? null;
 export const DOROBEK = { bitwy: 6, abordaze: 6, okrety: 9, wraki: 3, widma: 28, przeprawy: 14 } as const;
 export type Dorobek = keyof typeof DOROBEK;
 export const ZA_MORZE = 40, WPISOW = 60, ZMECZENIE = 0.88;
-export interface WpisHistorii { nr: number; kiedy: string; co: Dorobek | 'wodowanie' | 'modul' | 'morze'; morze: string; opis: string }
+export interface WpisHistorii { nr: number; kiedy: string; co: Dorobek | 'wodowanie' | 'modul' | 'morze' | 'kapitan' | 'uszkodzenie' | 'naprawa'; morze: string; opis: string }
 export interface Historia { dorobek: Record<Dorobek, number>; /** Karty mórz, po których płynął. */ morza: string[]; /** Ostatnie wpisy; liczby w `dorobek` pamiętają wszystkie. */ wpisy: WpisHistorii[] }
 export interface StatekGrv {
   wersja: 1; rodzaj: 'grv-statek'; id: string; nazwa: string;
   /** Nick Katedry, w której statek zbudowano. `null` = zbudowany w grze, jeszcze bez pieczęci. */
   tworca_katedra: string | null;
   moduly: Record<Miejsce, string>; statystyki: Statystyki; historia: Historia; wycena_grv: number;
+  /** Dziury w kadłubie. Statek tonie, gdy jest ich tyle, ile ma prób (`probyStatku`). Brak pola w starszym statku = 0. */
+  uszkodzenia: number;
 }
 export const ID_STATKU = /^statek-[0-9a-f]{12}$/, NAZWA = /^[\p{L}\p{N}][\p{L}\p{N} .,'’„”-]{1,31}$/u;
 
@@ -47,11 +49,14 @@ export function wycena(m: StatekGrv['moduly'], h: Historia): number {
   let w = 10; for (const x of MIEJSCA) for (const y of MODULY) if (y.miejsce === x && y.poziom <= (modul(m[x])?.poziom ?? 0)) w += y.dublony + Object.entries(y.koszt).reduce((s, [k, n]) => s + katalog.materialy[k as Material].wartosc * (n as number), 0);
   for (const [k, waga] of Object.entries(DOROBEK)) w += zaIle(h.dorobek[k as Dorobek], waga); return Math.round(w + ZA_MORZE * Math.max(0, h.morza.length - 1));
 }
+/** 🛟 Trzy próby ma każdy statek. Legendarne przedmioty na pokładzie dokładają po jednej, najwyżej trzy. */
+export const PROBY = 3, PROBY_Z_LEGEND = 3;
+export const probyStatku = (legend: number): number => PROBY + Math.max(0, Math.min(PROBY_Z_LEGEND, Math.floor(legend) || 0));
 export const przelicz = (s: StatekGrv): StatekGrv => ({ ...s, statystyki: statystyki(s.moduly), wycena_grv: wycena(s.moduly, s.historia) });
 
 export function nowyStatek(o: { id: string; nazwa: string; morze: string; kiedy: string; tworca?: string | null }): StatekGrv {
   return przelicz({ wersja: 1, rodzaj: 'grv-statek', id: o.id, nazwa: o.nazwa, tworca_katedra: o.tworca ?? null, moduly: { kadlub: 'kadlub-z-desek', zagle: 'zagiel-lniany', armaty: 'stara-lufa', galion: 'bez-galionu' }, statystyki: statystyki({ kadlub: '', zagle: '', armaty: '', galion: '' }),
-    historia: { dorobek: { bitwy: 0, abordaze: 0, okrety: 0, wraki: 0, widma: 0, przeprawy: 0 }, morza: [o.morze], wpisy: [{ nr: 1, kiedy: o.kiedy, co: 'wodowanie', morze: o.morze, opis: 'Statek schodzi na wodę.' }] }, wycena_grv: 0 });
+    historia: { dorobek: { bitwy: 0, abordaze: 0, okrety: 0, wraki: 0, widma: 0, przeprawy: 0 }, morza: [o.morze], wpisy: [{ nr: 1, kiedy: o.kiedy, co: 'wodowanie', morze: o.morze, opis: 'Statek schodzi na wodę.' }] }, wycena_grv: 0, uszkodzenia: 0 });
 }
 export function dopisz(s: StatekGrv, w: { co: WpisHistorii['co']; morze: string; kiedy: string; opis: string }): StatekGrv {
   const h = s.historia, nr = (h.wpisy.at(-1)?.nr ?? 0) + 1, dorobek = { ...h.dorobek }; if (w.co in DOROBEK) dorobek[w.co as Dorobek] += 1;
@@ -65,8 +70,12 @@ export function wymien(s: StatekGrv, id: string, morze: string, kiedy: string): 
 export function bledyStatku(x: unknown): string[] {
   const s = x as Partial<StatekGrv>, b: string[] = []; if (!s || typeof s !== 'object') return ['to nie jest statek']; if (s.wersja !== 1 || s.rodzaj !== 'grv-statek') b.push('wersja 1, rodzaj grv-statek'); if (!ID_STATKU.test(String(s.id))) b.push('id: statek- i 12 znaków hex'); if (!NAZWA.test(String(s.nazwa))) b.push('nazwa: 2–32 znaki, litery i cyfry');
   if (s.tworca_katedra !== null && !/^[a-z0-9-]{2,32}$/.test(String(s.tworca_katedra))) b.push('tworca_katedra: nick Katedry albo null'); for (const m of MIEJSCA) if (modul(String(s.moduly?.[m]))?.miejsce !== m) b.push(`moduly.${m}: nieznany moduł`);
+  if (s.uszkodzenia !== undefined && !(Number.isInteger(s.uszkodzenia) && s.uszkodzenia >= 0 && s.uszkodzenia < PROBY + PROBY_Z_LEGEND)) b.push('uszkodzenia: 0–5');
   const h = s.historia, l = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 1e5; if (!h || !Array.isArray(h.morza) || !h.morza.length || h.morza.length > 40 || h.morza.some((q) => !/^[a-z0-9-]{3,40}$/.test(String(q))) || new Set(h.morza).size !== h.morza.length) b.push('historia.morza: lista różnych mórz'); if (!h || Object.keys(DOROBEK).some((k) => !l(h.dorobek?.[k as Dorobek]))) b.push('historia.dorobek: liczby całkowite');
   if (!h || !Array.isArray(h.wpisy) || h.wpisy.length > WPISOW || h.wpisy.some((w) => !w || !l(w.nr) || typeof w.opis !== 'string' || w.opis.length > 140 || Number.isNaN(Date.parse(w.kiedy)))) b.push('historia.wpisy: do 60 wpisów z datą i opisem'); return b;
 }
+/** 💥 Jedna dziura więcej. `tonie` = to była ostatnia próba. */
+export function uszkodz(s: StatekGrv, proby: number, w: { morze: string; kiedy: string; opis: string }): { statek: StatekGrv; tonie: boolean } { const n = s.uszkodzenia + 1; return { statek: dopisz({ ...s, uszkodzenia: n }, { co: 'uszkodzenie', ...w }), tonie: n >= proby }; }
+export const napraw = (s: StatekGrv, morze: string, kiedy: string): StatekGrv => (s.uszkodzenia ? dopisz({ ...s, uszkodzenia: s.uszkodzenia - 1 }, { co: 'naprawa', morze, kiedy, opis: 'Kadłub załatany.' }) : s);
 /** Statek z zapisu albo z zewnątrz: przeliczony od nowa. `null`, gdy się nie zgadza. */
-export function wczytajStatek(x: unknown): StatekGrv | null { if (bledyStatku(x).length) return null; const s = x as StatekGrv; return przelicz({ wersja: 1, rodzaj: 'grv-statek', id: s.id, nazwa: s.nazwa, tworca_katedra: s.tworca_katedra, moduly: { kadlub: s.moduly.kadlub, zagle: s.moduly.zagle, armaty: s.moduly.armaty, galion: s.moduly.galion }, statystyki: s.statystyki, historia: { dorobek: Object.fromEntries(Object.keys(DOROBEK).map((k) => [k, s.historia.dorobek[k as Dorobek]])) as Record<Dorobek, number>, morza: [...s.historia.morza], wpisy: s.historia.wpisy.map((w) => ({ nr: w.nr, kiedy: w.kiedy, co: w.co, morze: w.morze, opis: w.opis })) }, wycena_grv: 0 }); }
+export function wczytajStatek(x: unknown): StatekGrv | null { if (bledyStatku(x).length) return null; const s = x as StatekGrv; return przelicz({ wersja: 1, rodzaj: 'grv-statek', id: s.id, nazwa: s.nazwa, tworca_katedra: s.tworca_katedra, moduly: { kadlub: s.moduly.kadlub, zagle: s.moduly.zagle, armaty: s.moduly.armaty, galion: s.moduly.galion }, statystyki: s.statystyki, uszkodzenia: s.uszkodzenia ?? 0, historia: { dorobek: Object.fromEntries(Object.keys(DOROBEK).map((k) => [k, s.historia.dorobek[k as Dorobek]])) as Record<Dorobek, number>, morza: [...s.historia.morza], wpisy: s.historia.wpisy.map((w) => ({ nr: w.nr, kiedy: w.kiedy, co: w.co, morze: w.morze, opis: w.opis })) }, wycena_grv: 0 }); }
