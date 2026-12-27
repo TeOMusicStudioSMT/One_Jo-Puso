@@ -71,7 +71,8 @@ import { ktoreMorze, oczyscPrzygode, przejdz, swiatMorza } from './przygoda/przy
 import { gdzieDryfuje, dary, rozbij, wylow } from './przygoda/rozbitek.ts';
 import { utworzRozbitka } from './swiat/rozbitek.ts';
 import { doPortu, statekNaMorzu, wyslijDziennik, zglosRatunek, zglosRozbicie } from './statek/skarbiecStatkow.ts';
-import { dopisz, MATERIALY, modul, napraw, nowyStatek, probyStatku, uszkodz, wczytajStatek, nazwaMaterialu, wymien, type Dorobek, type Zapas } from './statek/statekGrv.ts';
+import { dlugoscZModulow, type PoziomyModulow } from './statek/wygladModulow.ts';
+import { dopisz, MATERIALY, modul, napraw, nowyStatek, probyStatku, uszkodz, wczytajStatek, nazwaMaterialu, wymien, type Dorobek, type Miejsce, type Zapas } from './statek/statekGrv.ts';
 
 // 🏃 `?bieg=1` — Bieg Sprawnościowy mostu: model gra sam, bez cudzego zapisu, z kośćmi z ziarna, żeby każdy dostał to samo morze.
 const PAR = new URLSearchParams(location.search);
@@ -127,9 +128,11 @@ talia.zaladuj('lodz-pierwszego-poranka');
  * ⛵ Kadłub z karty `statek` leżącej na pokładzie. Bez takiej karty gracz dryfuje na tratwie —
  * i dokładnie tak to wygląda, zamiast dawać mu po cichu poprzedni statek.
  */
+/** 🔩 Moduły statku, który teraz płynie. Statek ze Skarbca GRV wygląda tak, jak go zbudowano, więc bryła z karty mu nie przykrywa roboty. */
+let wygladModulow: { moduly: PoziomyModulow; zeSkarbca: boolean } | null = null, wygladKlucz = '';
 function kadlubZTalii(): OpcjeStatku {
-  const k = talia.stan.pokład.find((x) => x.rodzaj === 'statek');
-  return { dlugosc: k?.bryla?.dlugosc ?? 1.4, bryla: k?.bryla?.plik ?? null, latarnia: k?.bryla?.latarnia ?? false };
+  const k = talia.stan.pokład.find((x) => x.rodzaj === 'statek'), karta = k?.bryla?.dlugosc ?? 1.4, w = wygladModulow, plik = w?.zeSkarbca ? null : k?.bryla?.plik ?? null;
+  return { dlugosc: w && !plik && (k || w.zeSkarbca) ? dlugoscZModulow(Math.min(karta, 3), w.moduly) : karta, bryla: plik, latarnia: k?.bryla?.latarnia ?? false, moduly: w && (k || w.zeSkarbca) ? w.moduly : undefined };
 }
 
 // 🃏 Pasek załogi pokazuje POKŁAD, nie katalog. Zdolności opisuje `zaloga.json` (po id karty),
@@ -561,8 +564,10 @@ function poKartach(z: ObcaZaloga, wynik: 'gracz' | 'przeciwnik' | 'cisza') {
 const zWraku = () => { kronika('wraki', 'Wrak przeszukany do dna.'); dajMaterialy({ drewno: 3, zelazo: 1 }, ''); };
 /** 🤖 Towarzysz jeszcze nie umie strzelać ani szukać załogi, więc nie dostaje przycisków, których nie rozumie. */
 const samMysli = () => BIEG || !!sternik?.dziala;
-const sprawnyKadlub = () => 80 + Math.round((kadlubZTalii().dlugosc ?? 1.4) * 10) + przygoda.statek.statystyki.kadlub;
-const wygladNasz = (): WygladOkretu => { const k = kadlubZTalii(); return { dlugosc: 8, latarnia: k.latarnia, plik: k.bryla }; };
+const sprawnyKadlub = () => 80 + Math.round((talia.stan.pokład.find((k) => k.rodzaj === 'statek')?.bryla?.dlugosc ?? 1.4) * 10) + przygoda.statek.statystyki.kadlub;
+const wygladNasz = (): WygladOkretu => { const k = kadlubZTalii(); return { dlugosc: 8, latarnia: k.latarnia, plik: k.bryla, moduly: k.moduly }; };
+/** Zmienił się moduł albo cały statek: nowy kadłub od razu na wodzie. */
+function odswiezWyglad() { const s = przygoda.statek, t = JSON.stringify([s.moduly, !!s.tworca_katedra]); if (t === wygladKlucz) return; wygladKlucz = t; const p = (m: Miejsce) => modul(s.moduly[m])?.poziom ?? 0; wygladModulow = { moduly: { kadlub: p('kadlub'), zagle: p('zagle'), armaty: p('armaty'), galion: p('galion') }, zeSkarbca: !!s.tworca_katedra }; statek.przebuduj(kadlubZTalii()); }
 function wygladRywala(z: ObcaZaloga): WygladOkretu {
   if (z.rodzaj === 'marynarka') return { dlugosc: 8, drewno: 0x33496b, plotno: '#eef0ec', znak: 'kotwica', proporzec: 0x2b5c9e };
   const i = Number(z.id.split('-')[1]) - 1; return { dlugosc: 8, drewno: [0x5f4436, 0x4a4a58, 0x6d4a34][i % 3], plotno: ['#b9a48c', '#8f8aa0', '#a8867c'][i % 3], znak: 'laty', proporzec: [0x6a3f8a, 0x2f6d74, 0x8a5a2a][i % 3], plik: i % 3 === 2 ? 'rdzawy-mlyn.glb' : null };
@@ -1374,7 +1379,7 @@ function petla(teraz: number) {
   window.__gra.gwiazdki = gw;
   window.__gra.scigaja = obce.lista.filter((z) => z.czujnosc.stan === 'sciga').length;
   window.__gra.statki = obce.lista.length;
-  window.__gra.baza = stanMorza.baza; window.__gra.materialy = przygoda.materialy; window.__gra.wycena = przygoda.statek.wycena_grv;
+  odswiezWyglad(); window.__gra.baza = stanMorza.baza; window.__gra.materialy = przygoda.materialy; window.__gra.wycena = przygoda.statek.wycena_grv;
   window.__gra.okno = oknoStarcia.otwarty() ? 'starcie' : oknoBrzegu.otwarty() ? 'brzeg' : oknoLochu.otwarty() ? 'loch' : mapaMorza.otwarty() ? 'mapa' : abordaz.otwarty() ? 'abordaz' : oknoAren.otwarty() ? 'areny' : oknoBazy.otwarty() ? 'baza' : oknoWrot.otwarty() ? 'wrota' : oknoRatunku.otwarty() ? 'ratunek' : oknoRozbicia.otwarty() ? 'rozbicie' : null;
   window.__gra.doStolu = !!doKart;
 

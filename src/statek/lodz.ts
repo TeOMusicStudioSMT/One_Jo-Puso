@@ -5,9 +5,10 @@
  */
 import * as THREE from 'three';
 import { poswiata } from '../oprawa/wspolne.ts';
+import { dodajModuly, DREWNO, PLOTNO, type PoziomyModulow } from './wygladModulow.ts';
 
 export type ZnakZagla = 'latarnia' | 'laty' | 'kotwica' | 'pusty';
-export interface WygladLodzi { dlugosc: number; latarnia?: boolean; drewno?: number; plotno?: string; znak?: ZnakZagla; proporzec?: number }
+export interface WygladLodzi { dlugosc: number; latarnia?: boolean; drewno?: number; plotno?: string; znak?: ZnakZagla; proporzec?: number; /** Poziomy modułów statku gracza: zmieniają drewno, płótno i dokładają części. */ moduly?: PoziomyModulow }
 export interface Lodz { g: THREE.Group; zagiel: THREE.Mesh; lampa: THREE.Mesh | null; poswiata: THREE.Sprite | null; krok(czas: number, wiatr: number): void }
 
 const plotnoT = new Map<string, THREE.Texture>();
@@ -34,7 +35,8 @@ function deski(): THREE.Texture {
   deskiT = new THREE.CanvasTexture(c); deskiT.colorSpace = THREE.SRGBColorSpace; deskiT.wrapS = deskiT.wrapT = THREE.RepeatWrapping; return deskiT;
 }
 
-export function zbudujLodz(o: WygladLodzi): Lodz {
+export function zbudujLodz(w: WygladLodzi): Lodz {
+  const o: WygladLodzi = w.moduly ? { drewno: DREWNO[w.moduly.kadlub], plotno: PLOTNO[w.moduly.zagle], ...w } : w;
   const g = new THREE.Group(), s = o.dlugosc, drewno = new THREE.MeshStandardMaterial({ map: deski(), color: o.drewno ?? 0xa06a3e, roughness: 0.72, side: THREE.DoubleSide }), ciemne = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.drewno ?? 0xa06a3e).multiplyScalar(0.55), roughness: 0.75 });
   const dodaj = <T extends THREE.Object3D>(m: T, x = 0, y = 0, z = 0) => { m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   // kadłub: przekrój przez całą długość; szerokość rośnie od ostrego dzioba, burty podnoszą się na końcach
@@ -63,9 +65,10 @@ export function zbudujLodz(o: WygladLodzi): Lodz {
     lampa = dodaj(new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffe9b0, emissive: 0xffb54a, emissiveIntensity: 2.2 })), 0, 0.57, 0.45); lampa.castShadow = false; dodaj(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.05, 6), m), 0, 0.62, 0.45); dodaj(new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.014, 6), m), 0, 0.53, 0.45);
     blask = poswiata(0xffa040, 0.55, 0.75); blask.position.set(0, 0.57, 0.45); g.add(blask);
   }
+  const czesci = o.moduly ? dodajModuly(o.moduly, { sz, burta, zt, zagiel, ciemne }) : null; if (czesci) for (const c of [...czesci.g.children]) g.add(c);
   g.scale.setScalar(s);
   return { g, zagiel, lampa, poswiata: blask, krok(czas, wiatr) {
-    zagiel.scale.z = 0.45 + 0.75 * wiatr + Math.sin(czas * 2.3) * 0.05; prop.rotation.y = Math.PI / 2 + Math.sin(czas * 0.9) * 0.2 - 0.2;
+    zagiel.scale.z = 0.45 + 0.75 * wiatr + Math.sin(czas * 2.3) * 0.05; for (const [i, q] of (czesci?.zagle ?? []).entries()) q.scale.z = 0.45 + 0.75 * wiatr + Math.sin(czas * 2.3 + i + 1) * 0.05; prop.rotation.y = Math.PI / 2 + Math.sin(czas * 0.9) * 0.2 - 0.2;
     for (let i = 0; i < pp.count; i++) pp.setZ(i, Math.sin(czas * 7 - px[i] * 32) * px[i] * 0.16); pp.needsUpdate = true;
   } };
 }

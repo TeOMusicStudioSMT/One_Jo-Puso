@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { poswiata, SWIAT } from '../oprawa/wspolne.ts';
 import { zbudujLodz, type Lodz } from './lodz.ts';
+import type { PoziomyModulow } from './wygladModulow.ts';
 import { utworzKilwater } from './kilwater.ts';
 
 const PRZYSPIESZENIE = 1.8;      // j/s² — jak szybko żagiel łapie wiatr
@@ -34,6 +35,8 @@ export interface OpcjeStatku {
   /** Nazwa pliku bryły w `assety/`. Brak = klocki; mała łódź nie ma własnej bryły i nie udaje, że ma. */
   bryla?: string | null;
   latarnia?: boolean;
+  /** Poziomy modułów statku. Widać je na łodzi z desek; bryła z karty ma własny kształt. */
+  moduly?: PoziomyModulow;
 }
 
 export interface Statek {
@@ -72,7 +75,7 @@ export function utworzStatek(
     kadlubGrupa.clear();
     latarnia = null;
 
-    lodz = zbudujLodz({ dlugosc, latarnia: o.latarnia });
+    lodz = zbudujLodz({ dlugosc, latarnia: o.latarnia, moduly: o.moduly });
     kadlubGrupa.add(lodz.g);
     dl = dlugosc;
     // 🔦 Latarnia to ZNAK, nie ozdoba: ma ją statek Rady 7, a nie łódź, którą gracz wypływa pierwszego ranka.

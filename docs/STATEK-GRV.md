@@ -76,7 +76,7 @@ Most: `services/StatkiGrv.js`, księga `_OtakOs_Wymiar/statki-grv.json`. Każdy 
 | Stocznia w Teterhii: moduły, nazwa, koszt w surowcach z wyspy, podgląd statku na pochylni | jest |
 | Węzeł w Skarbcu, podpis, portal, dziennik z rejsu | jest |
 | Trzy próby, rozbitek i ratunek | jest |
-| Wygląd statku na morzu składany z modułów | nie ma, w One Jo-Puso kadłub nadal bierze się z karty `statek` |
+| Wygląd statku na morzu składany z modułów (`src/statek/wygladModulow.ts`): morze, pojedynek armatni i przeprawa | jest. Statek ze Skarbca zawsze wygląda tak, jak go zbudowano. Lokalny z kartą, która ma własną bryłę, zostaje przy bryle karty |
 | Sklep Statków i wypłata tantiem | nie ma, jest tylko zasada 10% i podział ceny w kodzie |
 | Cudzy kapitan na Twoim morzu | nie ma, dziś dryfują tylko kapitanowie Twoich statków |
 
