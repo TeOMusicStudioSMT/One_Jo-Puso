@@ -61,6 +61,12 @@ npm run build   # tsc --noEmit + vite build
 A do tego: **sprawdź to na ekranie**. Test mówi, że liczba się zgadza; ekran mówi, że gracz to widzi.
 Czego nie sprawdziłeś — nazwij wprost w commicie. Szczegóły: [verify.md](verify.md).
 
+### Każdy nowy napis ma też angielski
+
+Teksty piszemy po polsku, a angielski leży w `src/jezyk/en.json` (zdanie z liczbą albo nazwą = wzór z `{}`).
+Nowy napis bez wpisu nie przejdzie `npm test`; `node src/jezyk/zbierz.mjs` wypisze, czego brakuje.
+Czego gracz nie widzi, trafia do `src/jezyk/pomin.json`. Imiona statków, nicki Katedr i tytuły utworów zostają w oryginale.
+
 ## 5. Zero „z dupy"
 
 Funkcja, która udaje, że działa, jest gorsza niż jej brak. Efekt, którego gra nie wykonuje, ma

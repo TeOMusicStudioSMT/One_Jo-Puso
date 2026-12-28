@@ -1,4 +1,5 @@
 // 🏴‍☠️ One Jo-Puso — krok 1: morze, kamera 2.5D i statek, który płynie.
+import { jezyk, LOKALNY } from './jezyk/jezyk.ts';
 import * as THREE from 'three';
 import { utworzMorze } from './swiat/morze.ts';
 import { utworzStatek } from './statek/statek.ts';
@@ -429,7 +430,7 @@ function otworzStol(id?: string): string {
       p.naprawa && !naprawione.length ? 'nic nie było połamane' : '',
     ].filter(Boolean).join(' · ');
     poZmianieTalii();
-    hud.dataset.stol = `${nazwa}: ${zwyciezca ?? 'cisza'}${wyniesione ? ` — ${wyniesione}` : ''}`;
+    hud.dataset.stol = `${nazwa}: ${zwyciezca === 'gracz' ? 'stół jest Twój' : zwyciezca === 'przeciwnik' ? 'tym razem oni' : 'żywa cisza'}${wyniesione ? `. ${wyniesione}` : ''}`;
     // ✨ Promień Sojuszu · 0.00G: za spotkanie, które skończyło się pokojem, idzie karta Z PULI DNIA —
     // tą samą drogą co paczka, więc dubel trafia na stos do przetopu, a nie znika po cichu.
     if (p.dodatkowaKarta) dajPaczke('Za spotkanie, które skończyło się pokojem.', p.dodatkowaKarta);
@@ -652,7 +653,7 @@ let arena = pierwszaArena as unknown as Arena, zeStada = false;
 const PROB_NA_ARENE = 3, stanAreny = (id: string) => stanMorza.areny.find((a) => a[0] === id)?.[1] ?? 0, wpiszArene = (id: string, v: number) => { stanMorza.areny = [...stanMorza.areny.filter((a) => a[0] !== id), [id, v] as [string, number]].slice(-40); };
 void fetch('areny/dzis.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((a) => { if (!a) return; const b = sprawdzArene(a); if (b.length) { console.warn('🏟️ arena dnia odrzucona:', b); return; } arena = a as Arena; zeStada = true; }).catch(() => { /* nie ma dziś areny od Stada: zostaje pierwsza */ });
 /** Stado pisze areny po polsku i po angielsku. Kto gra w innym języku, dostaje angielski oryginał zamiast tłumaczenia z polskiego. */
-const slowa = (d: { pl: string; en: string }) => { let j = 'pl'; try { j = localStorage.getItem('otakos_tl_jezyk') || 'pl'; } catch { /* prywatne okno */ } return j === 'pl' ? d.pl : d.en; };
+const slowa = (d: { pl: string; en: string }) => (jezyk() === 'pl' ? d.pl : d.en);
 function grajArene(a: Arena, szkic = false) {
   oknoAren.zamknij(); const bylo = stanAreny(a.id), liczy = !szkic && bylo < PROB_NA_ARENE;
   abordaz.otworz({ tryb: 'szukaj', tytul: slowa(a.nazwa), opis: slowa(a.opis), poklad: a.poklad, zaloga: a.zaloga, strzaly: a.strzaly, poNapis: 'Wracam do aren', koniec: (w) => { if (liczy) { if (w === 'gracz') { wpiszArene(a.id, 9); dajDublony(a.nagroda.dublony); pulpit.powiedz(`Arena zdobyta: ${a.nagroda.dublony} dublonów.`, 'arena'); void szukajMapy('wyzwanie'); } else wpiszArene(a.id, bylo + 1); } otworzAreny(); } });
@@ -1231,7 +1232,7 @@ function wlozZapis(z: Zapis): string {
   Object.assign(naStol, z.naStol);
 
   const kiedy = new Date(z.zapisano);
-  return `💾 wczytano grę z ${Number.isNaN(kiedy.getTime()) ? 'poprzedniej sesji' : kiedy.toLocaleString('pl-PL')}`;
+  return `💾 wczytano grę z ${Number.isNaN(kiedy.getTime()) ? 'poprzedniej sesji' : kiedy.toLocaleString(LOKALNY())}`;
 }
 
 if (BIEG) document.body.classList.add('bieg');
@@ -1255,7 +1256,7 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'h
 let prostoDoStolu = new URLSearchParams(location.search).get('miejsce') === 'stol' ? Infinity : 0;
 // 🌅 Ekran startowy to ten sam świat, tylko kamera stoi przy wodzie. Zapis jest już wczytany, więc statek czeka tam, gdzie stanął.
 const ekran = utworzEkranStartu({
-  zapis: 'zapis' in wczytany ? { kiedy: new Date(wczytany.zapis.zapisano).toLocaleString('pl-PL', { dateStyle: 'long', timeStyle: 'short' }), wyspy: odslonietychBylo, wysp: wyspy.lista.length, dublony: wczytany.zapis.dublony, morze: KARTA.nazwa } : null,
+  zapis: 'zapis' in wczytany ? { kiedy: () => new Date(wczytany.zapis.zapisano).toLocaleString(LOKALNY(), { dateStyle: 'long', timeStyle: 'short' }), wyspy: odslonietychBylo, wysp: wyspy.lista.length, dublony: wczytany.zapis.dublony, morze: KARTA.nazwa } : null,
   naStart: () => { ciszaDo = window.__gra.czas + 9; radio.start(); rezyser.przejdz('rejs', 3); if (PAR.get('miejsce') === 'arena') otworzAreny(); if (prostoDoStolu) obce.przywolaj(statek.pozycja()); if (prostoDoStolu) prostoDoStolu = window.__gra.czas + 1.6; },
   odNowa,
 });

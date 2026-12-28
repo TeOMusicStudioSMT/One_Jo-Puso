@@ -4,6 +4,7 @@
  *
  * ⚠️ Towarzysz wie tylko to, co widać: wysp pod mgłą nie zna, a obcą załogę zauważa z bliska albo na odkrytym morzu.
  */
+import { jezyk, poPolsku, tytulPoPolsku } from '../jezyk/jezyk.ts';
 import type { Karta } from '../karty/model.ts';
 import type { Stol } from '../stol/stol.ts';
 import { Towarzysz, type Decyzja } from './towarzysz.ts';
@@ -29,6 +30,7 @@ export class Sternik {
   private zyje = (b: number) => this.dziala && b === this.bieg;
 
   private async zapytaj<T>(p: Prosba<T>): Promise<T | null> {
+    if (jezyk() !== 'pl') p = { ...p, system: p.system.replace('jedno zdanie po polsku', 'jedno zdanie po angielsku') };   // myśl widzi gracz
     if (this.t.dziennik.length >= this.limit) { this.stoj('limit'); return null; }
     this.mysli = true; this.naZmiane?.(); const w = await this.t.zdecyduj(p); this.mysli = false; if (!w) return null; this.ostatnie.push(w.d.ruch); if (this.ostatnie.length > 4) this.ostatnie.shift(); this.naZmiane?.(w.d);
     await spij((w.d.mysl ? 1300 : 500) * this.oddech); return w.co;
@@ -92,11 +94,11 @@ export class Sternik {
 
   // ── 🏝️ Wyspa ──
   private async naWyspie(e: HTMLElement, b: number) {
-    const guziki = [...e.querySelectorAll<HTMLButtonElement>('.wybor, .glowny')].filter((g) => !g.disabled), tekst = (q: string) => (e.querySelector(q)?.textContent ?? '').trim(); if (!guziki.length) { await spij(200); return; }
+    const guziki = [...e.querySelectorAll<HTMLButtonElement>('.wybor, .glowny')].filter((g) => !g.disabled), tekst = (q: string) => poPolsku(e.querySelector(q)).trim(); if (!guziki.length) { await spij(200); return; }
     if (guziki.length === 1) { await spij(900 * this.oddech); if (this.zyje(b)) guziki[0].click(); await spij(700 * this.oddech); return; }
-    const pola = [...e.querySelectorAll<HTMLElement>('.pierscien .pole')], tu = pola.findIndex((x) => x.classList.contains('pionek')), wstecz = /wstecz/.test(tekst('.pasek')), przed = tu < 0 ? [] : Array.from({ length: 11 }, (_, i) => { const n = pola.length, x = pola[(((tu + (wstecz ? -1 : 1) * (i + 2)) % n) + n) % n]; return `${i + 2}: ${x.title}`; }), pasek = [...e.querySelectorAll('.pasek span')].filter((x) => !x.classList.contains('ik')).map((x) => x.textContent).join(', ');
-    const dublony = Number(pasek.match(/(\d+) dublonów/)?.[1] ?? 0), i = await this.zapytaj(prosbaWyspy({ tytul: tekst('h2'), pasek, wiesc: [tekst('.rzut'), tekst('.wiadomosc')].filter(Boolean).join(' '), przed, dublony }, guziki.map((g) => ({ napis: (g.querySelector('b') ?? g).textContent!.trim(), opis: g.title })))); if (i === null || !this.zyje(b)) return; const g = guziki[i];
+    const pola = [...e.querySelectorAll<HTMLElement>('.pierscien .pole')], tu = pola.findIndex((x) => x.classList.contains('pionek')), wstecz = /wstecz/.test(tekst('.pasek')), przed = tu < 0 ? [] : Array.from({ length: 11 }, (_, i) => { const n = pola.length, x = pola[(((tu + (wstecz ? -1 : 1) * (i + 2)) % n) + n) % n]; return `${i + 2}: ${tytulPoPolsku(x)}`; }), pasek = [...e.querySelectorAll('.pasek span')].filter((x) => !x.classList.contains('ik')).map((x) => poPolsku(x)).join(', ');
+    const dublony = Number(pasek.match(/(\d+) dublonów/)?.[1] ?? 0), i = await this.zapytaj(prosbaWyspy({ tytul: tekst('h2'), pasek, wiesc: [tekst('.rzut'), tekst('.wiadomosc')].filter(Boolean).join(' '), przed, dublony }, guziki.map((g) => ({ napis: poPolsku(g.querySelector('b') ?? g).trim(), opis: tytulPoPolsku(g) })))); if (i === null || !this.zyje(b)) return; const g = guziki[i];
     // kupno, na które nie stać, zostawia ten sam przycisk: drugi raz nikt go nie proponuje
-    const przedKlikiem = e.textContent; if (g.isConnected) g.click(); await spij(700 * this.oddech); if (e.textContent === przedKlikiem) guziki.find((x) => /^Rzuć/.test(x.textContent!) && x.isConnected)?.click();
+    const przedKlikiem = e.textContent; if (g.isConnected) g.click(); await spij(700 * this.oddech); if (e.textContent === przedKlikiem) guziki.find((x) => /^Rzuć/.test(poPolsku(x)) && x.isConnected)?.click();
   }
 }
