@@ -17,7 +17,7 @@ export const ZRODLA_MAP = { wrak: 1, loch: 1, widmo: 2, wyzwanie: 1, /** Wygrane
 export type ZrodloMapy = keyof typeof ZRODLA_MAP;
 export const OPLATA_WYZWANIA = 10;
 /** Opłata za wejście na morze: płynie na pokładzie i schodzi dopiero po udanej przeprawie. Pierwsze morze jest zawsze darmowe. */
-export const OPLATA_MORZA: Record<number, number> = { 1: 0, 2: 20, 3: 60 };
+export const OPLATA_MORZA: Record<number, number> = { 1: 0, 2: 33, 3: 64 };
 
 export interface Ladownia { wersja: 1; grv: number; /** Najwięcej, ile uniesie kadłub (poziom modułu 0–3). */ pojemnosc: number }
 export interface Punkt { morze: string; x: number; z: number }
