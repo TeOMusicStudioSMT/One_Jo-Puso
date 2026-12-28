@@ -71,7 +71,7 @@ import { ktoreMorze, oczyscPrzygode, przejdz, swiatMorza } from './przygoda/przy
 import { gdzieDryfuje, dary, rozbij, wylow } from './przygoda/rozbitek.ts';
 import { utworzRozbitka } from './swiat/rozbitek.ts';
 import { naWode, utworzZnak } from './swiat/znakiSkarbow.ts';
-import { oddajWrak, stanSkarbow, wykopSkarb, zaplacWstep, znajdzMape, type StanSkarbow } from './statek/skarbySkarbca.ts';
+import { oddajWrak, oplacWyzwanie, stanSkarbow, wykopSkarb, zaplacWstep, znajdzMape, type StanSkarbow } from './statek/skarbySkarbca.ts';
 import type { ZrodloMapy } from './statek/ladownia.ts';
 import { utworzHak } from './minigames/hak/hakUi.ts';
 import { doPortu, statekNaMorzu, wyslijDziennik, zglosRatunek, zglosRozbicie } from './statek/skarbiecStatkow.ts';
@@ -508,12 +508,12 @@ async function odswiezSkarby() {
 }
 /** 🗺️ Kawałek mapy ze zdobyczy. Gdy pula jest pusta albo Skarbiec milczy, nic nie mówimy: gracz o niczym nie wiedział. */
 async function szukajMapy(zrodlo: ZrodloMapy) {
-  if (BIEG || !skarby) return; const w = await znajdzMape(zrodlo); if (!w.ok) return; const m = w.d.mapa, gdzie = MORZA.find((x) => x.id === m.morze)?.nazwa ?? 'inne morze'; await odswiezSkarby(); pulpit.powiedz(m.kawalki >= m.z ? `Mapa skarbu jest cała. Krzyżyk widać na karcie: ${gdzie}.` : `Kawałek Mapy Skarbu: ${m.kawalki} z ${m.z}. ${m.krag ? `Szukaj w kręgu na karcie: ${gdzie}.` : `Morze: ${gdzie}.`}`, 'mapa');
+  if (BIEG || !skarby) return; const w = await znajdzMape(zrodlo); if (!w.ok) return; const m = w.d.mapa, gdzie = MORZA.find((x) => x.id === m.morze)?.nazwa ?? 'inne morze'; await odswiezSkarby(); pulpit.powiedz(m.kawalki >= m.z ? `Mapa skarbu jest cała. Krzyżyk widać na karcie: ${gdzie}.${m.od ? ` Skarb zatonął przy Katedrze ${m.od}.` : ''}` : `Kawałek Mapy Skarbu: ${m.kawalki} z ${m.z}. ${m.krag ? `Szukaj w kręgu na karcie: ${gdzie}.` : `Morze: ${gdzie}.`}`, 'mapa');
 }
 function nadSkarbem(z: { id: string; co: 'wrak' | 'skarb'; x: number; z: number }) {
   cel = null; statek.zatrzymaj(); mapaMorza.zamknij(); const pozniej: Opcja = { napis: 'Wrócę tu później', rob: () => { oknoRatunku.zamknij(); pominiety = z.id; } }, w = skarby?.wraki.find((x) => x.id === z.id);
   if (z.co === 'wrak' && w) return oknoRatunku.pokaz({ znak: 'hak', kolor: '#ffcf6a', tytul: `Tu leży ${w.nazwa}`, opis: `W ładowni wraku jest ${w.grv} GRV w pięciu skrzyniach. Hak zarzuca się raz: czego nie wyciągniesz, to prąd zabierze do Puli Skarbów.`, opcje: [{ napis: 'Zarzuć hak', znak: 'hak', opis: 'Pięćdziesiąt sekund, lina i meduzy.', rob: () => { oknoRatunku.zamknij(); radio.nastroj('stol'); hak.otworz({ ziarno: (parseInt(w.id.slice(5), 16) || Date.now()) % 2147483647, nazwa: w.nazwa, grv: w.grv, koniec: (czesc) => { radio.nastroj('rejs'); pominiety = z.id; void oddajWrak(w.id, czesc).then(async (r) => { pulpit.powiedz(r.ok ? `Do Skarbca wraca ${r.d.odzyskane} GRV.${r.d.doPuli ? ` Prąd zabrał ${r.d.doPuli}.` : ''}` : r.powod ?? 'Skarbiec nie odpowiada. Wrak poczeka.', 'hak'); await odswiezSkarby(); }); } }); } }, pozniej] });
-  oknoRatunku.pokaz({ znak: 'skarb', kolor: '#ffcf6a', tytul: 'Krzyżyk z mapy', opis: 'Dokładnie pod Tobą. Lina sięga dna i o coś zahacza.', opcje: [{ napis: 'Wyciągnij skarb', znak: 'skarb', opis: 'Zawartość trafia prosto do Skarbca.', rob: () => { oknoRatunku.zamknij(); pominiety = z.id; void wykopSkarb(z.id, KARTA.id, z.x, z.z).then(async (r) => { pulpit.powiedz(r.ok ? `Skarb: ${r.d.grv} GRV. Kiedyś wiózł je ${r.d.zeStatku}.` : r.powod ?? 'Skarbiec nie odpowiada. Skarb poczeka.', 'skarb'); await odswiezSkarby(); }); } }, pozniej] });
+  oknoRatunku.pokaz({ znak: 'skarb', kolor: '#ffcf6a', tytul: 'Krzyżyk z mapy', opis: 'Dokładnie pod Tobą. Lina sięga dna i o coś zahacza.', opcje: [{ napis: 'Wyciągnij skarb', znak: 'skarb', opis: 'Zawartość trafia prosto do Skarbca.', rob: () => { oknoRatunku.zamknij(); pominiety = z.id; void wykopSkarb(z.id, KARTA.id, z.x, z.z).then(async (r) => { pulpit.powiedz(r.ok ? (r.d.czeka ? `Skrzynia jest Twoja. GRV przyjdą, gdy odezwie się Katedra ${r.d.od}.` : `Skarb: ${r.d.grv} GRV. Kiedyś wiózł je ${r.d.zeStatku}${r.d.od ? ` z Katedry ${r.d.od}` : ''}.`) : r.powod ?? 'Skarbiec nie odpowiada. Skarb poczeka.', 'skarb'); await odswiezSkarby(); }); } }, pozniej] });
 }
 /** Ile GRV trzeba mieć w ładowni, żeby pierwszy raz ruszyć na to morze. Tylko statek ze Skarbca i tylko, gdy Skarbiec odpowiada. */
 const wstepNa = (nr: number) => (przygoda.znane < nr && przygoda.statek.tworca_katedra && ladunek() && !skarby!.oplacone.includes(`${przygoda.statek.id}|${nr}`) ? skarby!.oplaty[nr] ?? 0 : 0);
@@ -634,11 +634,24 @@ function grajArene(a: Arena, szkic = false) {
   oknoAren.zamknij(); const bylo = stanAreny(a.id), liczy = !szkic && bylo < PROB_NA_ARENE;
   abordaz.otworz({ tryb: 'szukaj', tytul: slowa(a.nazwa), opis: slowa(a.opis), poklad: a.poklad, zaloga: a.zaloga, strzaly: a.strzaly, poNapis: 'Wracam do aren', koniec: (w) => { if (liczy) { if (w === 'gracz') { wpiszArene(a.id, 9); dajDublony(a.nagroda.dublony); pulpit.powiedz(`Arena zdobyta: ${a.nagroda.dublony} dublonów.`, 'arena'); void szukajMapy('wyzwanie'); } else wpiszArene(a.id, bylo + 1); } otworzAreny(); } });
 }
+/** 💰 Wyzwanie za GRV z ładowni: opłata idzie do Puli Skarbów od razu, a wygrana daje dwa kawałki mapy. */
+let placiZaWyzwanie = false;
+async function grajWyzwanie() {
+  if (placiZaWyzwanie) return; placiZaWyzwanie = true; oknoAren.zamknij(); const w = await oplacWyzwanie(przygoda.statek.id, KARTA.id); placiZaWyzwanie = false; await odswiezSkarby(); if (!w.ok) { pulpit.powiedz(w.powod ?? 'Skarbiec nie odpowiada. Nic nie zapłacone.', 'arena'); return; }
+  const ks = Object.values(KSZTALTY), l = losowanie(Date.now() >>> 0), p = ks[Math.floor(l() * ks.length)].poklad;
+  abordaz.otworz({ tryb: 'szukaj', tytul: 'Wyzwanie za GRV', opis: 'Czterech ludzi i szesnaście strzałów. Wygrana daje dwa kawałki Mapy Skarbu.', poklad: p, zaloga: rozstaw(p, l), strzaly: 16, poNapis: 'Wracam do aren', koniec: (k) => { if (k === 'gracz') { dajDublony(40); void szukajMapy('proba'); } else pulpit.powiedz('Wyzwanie przegrane. Opłata leży już w Puli Skarbów.', 'arena'); otworzAreny(); } });
+}
+/** Wyzwanie widać tylko na statku ze Skarbca. Gdy nie da się go opłacić, przycisk mówi dlaczego. */
+function opcjaWyzwania(): Opcja[] {
+  const q = skarby?.wyzwanie, l = ladunek(); if (!q || !l || !przygoda.statek.tworca_katedra) return []; const brak = !q.zostalo ? 'Na dziś koniec wyzwań za GRV. Wróć jutro.' : l.grv < q.oplata ? `W ładowni trzeba mieć ${q.oplata} GRV, a masz ${l.grv}. Załadujesz je w Stoczni w Teterhii.` : undefined;
+  return [{ napis: `Wyzwanie za ${q.oplata} GRV`, znak: 'skarb', opis: `Opłata z ładowni idzie do Puli Skarbów, także gdy przegrasz. Wygrana: dwa kawałki Mapy Skarbu i 40 dublonów. Zostało dziś: ${q.zostalo}.`, brak, rob: () => void grajWyzwanie() }];
+}
 function otworzAreny() {
   if (armaty.otwarty() || abordaz.otwarty()) return;
   cel = null; const s = stanAreny(arena.id), stan = s === 9 ? 'Zdobyta. Możesz zagrać jeszcze raz, już bez nagrody.' : s >= PROB_NA_ARENE ? 'Próby na nagrodę wykorzystane. Dla sportu dalej można.' : `Nagroda: ${arena.nagroda.dublony} dublonów. Prób na nagrodę: ${PROB_NA_ARENE - s}.`;
   oknoAren.pokaz({ znak: 'arena', kolor: '#ffd884', tytul: 'Areny', opis: zeStada ? `Dzisiejszą ułożył TeOgochi ${arena.autor}.` : 'Stado nie przysłało dziś areny, więc czeka pierwsza.', opcje: [
     { napis: slowa(arena.nazwa), znak: 'gwiazda', opis: `${slowa(arena.opis)} Strzałów: ${arena.strzaly}. ${stan}`, rob: () => grajArene(arena) },
+    ...opcjaWyzwania(),
     { napis: 'Pojedynek z rywalem', znak: 'hak', opis: 'Obie strony chowają po czterech ludzi. Trening, bez stawki.', rob: () => { oknoAren.zamknij(); abordaz.otworz({ tryb: 'pojedynek', tytul: 'Pojedynek na pokładzie', opis: 'Trafienie daje jeszcze jeden strzał.', uwaga: 0.5, poNapis: 'Wracam do aren', koniec: () => otworzAreny() }); } },
     { napis: 'We dwoje przy jednym ekranie', znak: 'spotkanie', opis: 'Dwie osoby na zmianę. Między turami gra zasłania pokład.', rob: () => { oknoAren.zamknij(); abordaz.otworz({ tryb: 'dwoje', tytul: 'Pojedynek we dwoje', opis: 'Trafienie daje jeszcze jeden strzał.', poklad: POKLAD, poNapis: 'Wracam do aren', koniec: () => otworzAreny() }); } },
     { napis: 'Ćwiczenia armatnie', znak: 'kula', opis: 'Pojedynek ze statkiem ćwiczebnym. Bez stawki, za to z wiatrem.', rob: () => { oknoAren.zamknij(); armaty.otworz({ ziarno: Date.now() >>> 0, trudnosc: 1, cwiczenia: true, podglad: podgladToru(), gracz: { nazwa: przygoda.statek.nazwa, kadlub: sprawnyKadlub(), dziala: przygoda.statek.statystyki.dziala, zwrot: Math.max(0, talia.bonusy().predkosc), wyglad: wygladNasz() }, rywal: { nazwa: 'Statek ćwiczebny', kadlub: 85, wyglad: { dlugosc: 8, drewno: 0x7a5a3c, plotno: '#d8c49a', znak: 'pusty', proporzec: 0xe0a53a } }, koniec: () => otworzAreny() }); } },

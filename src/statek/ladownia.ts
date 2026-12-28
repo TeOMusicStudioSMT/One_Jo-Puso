@@ -13,8 +13,9 @@
  */
 export const POJEMNOSC = [50, 120, 250, 500], CZESC_PULI = 0.5, NAJMNIEJSZY_SKARB = 5, NAJWIEKSZY_SKARB = 250, KAWALKI = 3, ZASIEG_MORZA = 64, ZASIEG_KOPANIA = 16;
 /** Skąd bierze się mapa i ile kawałków daje naraz. */
-export const ZRODLA_MAP = { wrak: 1, loch: 1, widmo: 2, wyzwanie: 1 } as const;
+export const ZRODLA_MAP = { wrak: 1, loch: 1, widmo: 2, wyzwanie: 1, /** Wygrane wyzwanie za opłatą z ładowni. */ proba: 2 } as const;
 export type ZrodloMapy = keyof typeof ZRODLA_MAP;
+export const OPLATA_WYZWANIA = 10;
 /** Opłata za wejście na morze: płynie na pokładzie i schodzi dopiero po udanej przeprawie. Pierwsze morze jest zawsze darmowe. */
 export const OPLATA_MORZA: Record<number, number> = { 1: 0, 2: 20, 3: 60 };
 
@@ -22,7 +23,7 @@ export interface Ladownia { wersja: 1; grv: number; /** Najwięcej, ile uniesie 
 export interface Punkt { morze: string; x: number; z: number }
 export interface WrakSkarbu extends Punkt { id: string; statek: string; nazwa: string; grv: number; stan: 'na-dnie' | 'wylowiony'; odzyskane: number; od: string }
 /** Miejsce skarbu zna tylko Skarbiec. Gra dostaje je dopiero z całą mapą (`widokMapy`). */
-export interface Skarb extends Punkt { id: string; grv: number; stan: 'ukryty' | 'wykopany'; kawalki: number; od: string; zeStatku: string; znalazca?: string }
+export interface Skarb extends Punkt { id: string; grv: number; stan: 'ukryty' | 'wykopany'; kawalki: number; od: string; zeStatku: string; znalazca?: string; /** Katedra, której użyczono mapy. Dopóki jest, u nas nikt tego skarbu nie znajdzie. */ dla?: string }
 export interface Morze { wersja: 1; wraki: WrakSkarbu[]; skarby: Skarb[] }
 export type Wynik<T> = { ok: true } & T | { ok: false; powod: string };
 
@@ -40,11 +41,14 @@ export function wstep(l: Ladownia, nr: number): Wynik<{ oplata: number }> { cons
 /** Opłata schodzi z ładowni po udanej przeprawie i zasila pulę: ktoś kiedyś wyłowi ją jako skarb na tym morzu. */
 export function oplac(l: Ladownia, m: Morze, nr: number, o: { id: string; od: string; miejsce: (i: number) => Punkt }): Wynik<{ ladownia: Ladownia; morze: Morze; oplata: number }> { const w = wstep(l, nr); return w.ok ? { ok: true, oplata: w.oplata, ladownia: { ...l, grv: l.grv - w.oplata }, morze: doPuli(m, w.oplata, { ...o, zeStatku: 'Opłata za Wrota' }) } : w; }
 
+/** Wyzwanie na arenie: stała opłata z ładowni, też do puli. */
+export function oplacWyzwanie(l: Ladownia, m: Morze, o: { id: string; od: string; miejsce: (i: number) => Punkt }): Wynik<{ ladownia: Ladownia; morze: Morze; oplata: number }> { return l.grv < OPLATA_WYZWANIA ? nie(`Wyzwanie kosztuje ${OPLATA_WYZWANIA} GRV z ładowni. Masz ${l.grv}.`) : { ok: true, oplata: OPLATA_WYZWANIA, ladownia: { ...l, grv: l.grv - OPLATA_WYZWANIA }, morze: doPuli(m, OPLATA_WYZWANIA, { ...o, zeStatku: 'Stawka z areny' }) }; }
+
 /** Kwota spływająca do puli dzieli się na skarby. Resztka mniejsza niż najmniejszy skarb dolicza się do ostatniego. */
 export function podzielNaSkarby(kwota: number): number[] { const l: number[] = []; let r = kwota; while (r > NAJWIEKSZY_SKARB + NAJMNIEJSZY_SKARB) { l.push(NAJWIEKSZY_SKARB); r -= NAJWIEKSZY_SKARB; } if (r > 0) l.push(r); return l; }
 /** `miejsce(i)` daje punkt na wodzie dla i-tego skarbu; losuje je Skarbiec, nie gra. */
 function doPuli(m: Morze, kwota: number, o: { id: string; zeStatku: string; od: string; miejsce: (i: number) => Punkt }): Morze {
-  if (kwota <= 0) return m; const drobne = kwota < NAJMNIEJSZY_SKARB ? m.skarby.findIndex((s) => s.stan === 'ukryty') : -1;
+  if (kwota <= 0) return m; const drobne = kwota < NAJMNIEJSZY_SKARB ? m.skarby.findIndex((s) => s.stan === 'ukryty' && !s.dla) : -1;
   if (drobne >= 0) return { ...m, skarby: m.skarby.map((s, i) => (i === drobne ? { ...s, grv: s.grv + kwota } : s)) };
   return { ...m, skarby: [...m.skarby, ...podzielNaSkarby(kwota).map((grv, i): Skarb => ({ ...o.miejsce(i), id: `skarb-${o.id}-${i}`, grv, stan: 'ukryty', kawalki: 0, od: o.od, zeStatku: o.zeStatku }))] };
 }
@@ -63,7 +67,7 @@ export function wylow(m: Morze, id: string, czesc: number, o: { kiedy: string; m
 
 /** 🗺️ Zdobycz z wraku, lochu, widma albo wyzwania. `los` 0–1 wybiera skarb; zaczęta mapa ma pierwszeństwo, żeby dało się ją skończyć. */
 export function znajdzKawalek(m: Morze, zrodlo: ZrodloMapy, los: number): Wynik<{ morze: Morze; skarb: string; kawalki: number }> {
-  const l = m.skarby.filter((s) => s.stan === 'ukryty' && s.kawalki < KAWALKI), zaczete = l.filter((s) => s.kawalki), z = zaczete.length ? zaczete : l; if (!z.length) return nie('W puli nie ma teraz skarbu bez mapy.');
+  const l = m.skarby.filter((s) => s.stan === 'ukryty' && !s.dla && s.kawalki < KAWALKI), zaczete = l.filter((s) => s.kawalki), z = zaczete.length ? zaczete : l; if (!z.length) return nie('W puli nie ma teraz skarbu bez mapy.');
   const s = z[Math.min(z.length - 1, Math.floor(Math.max(0, los) * z.length))], kawalki = Math.min(KAWALKI, s.kawalki + ZRODLA_MAP[zrodlo]); return { ok: true, skarb: s.id, kawalki, morze: { ...m, skarby: m.skarby.map((x) => (x.id === s.id ? { ...x, kawalki } : x)) } };
 }
 /** Co gracz widzi: niepełna mapa zdradza tylko morze, dwa kawałki szeroki krąg, a cała mapa dokładne miejsce. Kwota zostaje tajemnicą. */
