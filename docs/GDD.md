@@ -150,7 +150,7 @@ Nowe karty mórz i wyspa, która rośnie.
 - [x] Baza: przystań i warsztat z łupów
 - [x] Baza: wieża i skarbiec
 
-### Statek GRV i portal z Teterhii (w toku, 6 z 7)
+### Statek GRV i portal z Teterhii (gotowy, 7 z 7)
 
 Statek zbudowany w Teterhii pływa po morzach One Jo-Puso i wraca bogatszy o historię.
 
@@ -160,7 +160,7 @@ Statek zbudowany w Teterhii pływa po morzach One Jo-Puso i wraca bogatszy o his
 - [x] Wygląd statku składa się z modułów: kadłub, żagle, armaty i galion
 - [x] Trzy próby statku, legendarne rzeczy dokładają kolejne, łatanie w bazie i u handlarza
 - [x] Rozbitek: kapitan zatopionego statku dryfuje na tratwie i można go wyłowić
-- [ ] Cudzy kapitan: rozbitek z innej Katedry na Twoim morzu
+- [x] Cudzy kapitan: rozbitek z innej Katedry na Twoim morzu
 
 ### Ładownia GRV i Mapy Skarbów (gotowy, 9 z 9)
 

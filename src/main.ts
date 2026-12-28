@@ -74,7 +74,7 @@ import { naWode, utworzZnak } from './swiat/znakiSkarbow.ts';
 import { oddajWrak, oplacWyzwanie, stanSkarbow, wykopSkarb, zaplacWstep, znajdzMape, type StanSkarbow } from './statek/skarbySkarbca.ts';
 import type { ZrodloMapy } from './statek/ladownia.ts';
 import { utworzHak } from './minigames/hak/hakUi.ts';
-import { doPortu, statekNaMorzu, wyslijDziennik, zglosRatunek, zglosRozbicie } from './statek/skarbiecStatkow.ts';
+import { cudzyKapitan, doPortu, statekNaMorzu, uratowaniGdzieIndziej, wylowCudzego, wyslijDziennik, zglosRatunek, zglosRozbicie, type CudzyKapitan } from './statek/skarbiecStatkow.ts';
 import { dlugoscZModulow, type PoziomyModulow } from './statek/wygladModulow.ts';
 import { dopisz, MATERIALY, modul, napraw, nowyStatek, probyStatku, uszkodz, wczytajStatek, nazwaMaterialu, wymien, type Dorobek, type Miejsce, type Zapas } from './statek/statekGrv.ts';
 
@@ -449,7 +449,7 @@ const lochy = new Map<number, number>();
 const oknoStarcia = utworzOknoWyboru('starcie'), oknoBrzegu = utworzOknoWyboru('brzeg'), oknoLochu = utworzOknoLochu(), listGonczy = utworzList(), oknoAren = utworzOknoWyboru('areny'), armaty = utworzArmaty(renderer, los), abordaz = utworzAbordaz(los);
 const mapaMorza = utworzMape({
   stan: () => { const p = statek.pozycja(); return {
-    bok: BOK_SIATKI, bity: siatka.bity(), statek: { x: p.x, z: p.z, kat: statek.obiekt.rotation.y }, cel, schronienie: SCHRONIENIE[przygoda.budynki.przystan], nazwa: KARTA.nazwa, skarby: naKarcie(), wrota: BIEG ? null : { x: wrota.x, z: wrota.z }, rozbitkowie: tutejsi().filter((k) => przygoda.budynki.wieza === 3 || siatka.kafelek(k.x, k.z)?.odkryty || Math.hypot(k.x - p.x, k.z - p.z) < 42),
+    bok: BOK_SIATKI, bity: siatka.bity(), statek: { x: p.x, z: p.z, kat: statek.obiekt.rotation.y }, cel, schronienie: SCHRONIENIE[przygoda.budynki.przystan], nazwa: KARTA.nazwa, skarby: naKarcie(), wrota: BIEG ? null : { x: wrota.x, z: wrota.z }, rozbitkowie: naTratwach().filter((k) => przygoda.budynki.wieza === 3 || siatka.kafelek(k.x, k.z)?.odkryty || Math.hypot(k.x - p.x, k.z - p.z) < 42),
     wyspy: wyspy.lista.flatMap((w, nr) => (w.odkryta ? [{ nr, x: w.x, z: w.z, promien: w.promien, typ: w.typ, nazwa: w.nazwa, baza: stanMorza.baza === nr }] : [])),
     statki: obce.lista.filter((z) => (przygoda.budynki.wieza === 3 && przygoda.baza?.morze === NR_MORZA && (z.rodzaj === 'wrak' || z.rodzaj === 'widmo')) || z.pozycja.distanceTo(p) < 42 && (z.rodzaj !== 'wrak' || siatka.kafelek(z.pozycja.x, z.pozycja.z)?.odkryty)).map((z) => ({ x: z.pozycja.x, z: z.pozycja.z, rodzaj: z.rodzaj, promien: z.promien, groza: z.czujnosc.stan === 'sciga', cichy: z.rozbrojona })),
   }; },
@@ -475,8 +475,17 @@ const legendy = () => talia.stan.pokład.filter((k) => k.rodzaj === 'ekwipunek' 
 const proby = () => Math.max(probyStatku(legendy()), przygoda.statek.uszkodzenia + 1), zostalo = () => proby() - przygoda.statek.uszkodzenia;
 const oknoRatunku = utworzOknoWyboru('ratunek'), oknoRozbicia = utworzOknoWyboru('rozbicie'), LATANIE = { materialy: { drewno: 5, zelazo: 1 }, dublony: 5 }, LATANIE_W_PORCIE = 14;
 const tutejsi = () => przygoda.rozbitkowie.filter((k) => k.morze === NR_MORZA);
+/** 🌍 Rozbitek z innej Katedry. Nie wchodzi do zapisu gry: pamięta go most. */
+let gosc: (CudzyKapitan & { x: number; z: number }) | null = null;
+const naTratwach = (): { id: string; x: number; z: number; nazwa: string; od?: string }[] => [...tutejsi().map((k) => ({ id: k.id, x: k.x, z: k.z, nazwa: k.statek.nazwa })), ...(gosc ? [{ id: `${gosc.od}/${gosc.id}`, x: gosc.x, z: gosc.z, nazwa: gosc.nazwa, od: gosc.od }] : [])];
+async function odswiezKapitanow() {
+  if (BIEG) return; const g = await cudzyKapitan(KARTA.id), tu = g?.morze === KARTA.id ? g : null;
+  if (`${tu?.od}/${tu?.id}` !== `${gosc?.od}/${gosc?.id}`) { const ziarno = tu ? parseInt(tu.id.slice(7), 16) % 2147483647 : 0, l = losowanie(ziarno + 7), r = BOK_SIATKI / 2 - 40; gosc = tu && { ...tu, ...gdzieDryfuje(BOK_SIATKI, ziarno, { x: (l() * 2 - 1) * r, z: (l() * 2 - 1) * r }, wyspy.lista) }; pokazRozbitkow(); }
+  if (oknoOtwarte() || !przygoda.rozbitkowie.some((k) => k.statek.tworca_katedra)) return; const wracaja = await uratowaniGdzieIndziej();
+  for (const k of [...przygoda.rozbitkowie]) { const przez = wracaja.get(k.statek.id); if (przez) naPoklad(k.id, `Kapitan statku ${k.statek.nazwa} wrócił. Wyłowiła go Katedra ${przez}.`); }
+}
 let tratwy: ReturnType<typeof utworzRozbitka>[] = [], slyszany = '';
-function pokazRozbitkow() { for (const t of tratwy) t.usun(); tratwy = BIEG ? [] : tutejsi().map((k) => utworzRozbitka(scena, k.x, k.z)); }
+function pokazRozbitkow() { for (const t of tratwy) t.usun(); tratwy = BIEG ? [] : naTratwach().map((k) => utworzRozbitka(scena, k.x, k.z)); }
 const odmienProby = (n: number) => (n === 1 ? 'Została ostatnia próba.' : n < 5 ? `Zostały ${n} próby.` : `Zostało ${n} prób.`);
 /** Oddaje `true`, gdy statek zatonął. */
 function dziura(opis: string): boolean {
@@ -491,10 +500,22 @@ function naDno() {
   // 🌀 Sala Portalu: tylko tam, gdzie naprawdę stoi obok (Katedra podaje obie gry spod jednego adresu)
   const sala = '../swiaty-katedry/?swiat=one-jo-puso&pokoj=sala-portalu'; if (/^\/apki\//.test(location.pathname)) void fetch('../swiaty-katedry/swiaty/one-jo-puso/pokoje/sala-portalu.json', { method: 'HEAD' }).then((o) => { if (!o.ok || !oknoRozbicia.otwarty()) return; opcje.unshift({ napis: 'Do Sali Portalu', znak: 'wrota', opis: 'Stamtąd wrócisz tutaj albo do Stoczni w Teterhii po nowy statek.', rob: () => { zapiszTeraz(); location.href = sala; } }); pokaz(); }).catch(() => { /* gra stoi sama: zostaje nowa łódź */ });
 }
+/** Kapitan oddaje, co ocalił. Tak samo, gdy wyłowisz go sam i gdy odwiezie go inna Katedra. */
+function naPoklad(id: string, wiesc: string) {
+  const w = wylow(przygoda, id, KARTA.id, new Date().toISOString()); if (!w) return; przygoda = w.przygoda; const kk = przyjmijKarty(w.karta ? [w.karta] : []).karty[0]; if (kk) talia.dodaj(kk); poZmianieTalii(); pokazRozbitkow(); zapiszTeraz(); pulpit.powiedz(wiesc, 'kotwica'); if (kk) oknoPaczki.pokaz([kk], [], 'Z tratwy rozbitka.', 'Odzyskane');
+}
+/** 🌍 Obcy kapitan nie ma dla Ciebie swoich modułów, bo wracają z nim do domu. Dziękuje materiałami, dublonami i czasem kawałkiem mapy. */
+function ratujGoscia(g: CudzyKapitan) {
+  cel = null; statek.zatrzymaj(); mapaMorza.zamknij();
+  oknoRatunku.pokaz({ znak: 'kotwica', kolor: '#8fd8ff', tytul: 'Rozbitek z daleka', opis: `To kapitan statku ${g.nazwa}. Prąd przyniósł go aż z Katedry ${g.od}.`, opcje: [{ napis: 'Odwieź go do domu', znak: 'hak', opis: `Katedra ${g.od} odzyska kapitana, a Ty dostaniesz 25 dublonów, 2 drewna i 2 płótna.`, rob: () => {
+    oknoRatunku.zamknij(); void wylowCudzego(g).then((w) => { if (w === null) { ciszaRatunku = true; pulpit.powiedz('Skarbiec nie odpowiada. Kapitan poczeka na tratwie.', 'kotwica'); return; }
+      gosc = null; pokazRozbitkow(); przygoda.statek = dopisz(przygoda.statek, { co: 'kapitan', morze: KARTA.id, kiedy: new Date().toISOString(), opis: `Wyłowiony kapitan statku ${g.nazwa} z Katedry ${g.od}.` }); dajDublony(25); dajMaterialy({ drewno: 2, plotno: 2 }, ''); zapiszTeraz(); pulpit.powiedz(w ? `Kapitan statku ${g.nazwa} wraca do Katedry ${g.od}.` : `Kapitan jest bezpieczny. Katedra ${g.od} dowie się, gdy się obudzi.`, 'kotwica'); void szukajMapy('wrak'); }); } },
+    { napis: 'Wrócę po niego', glowna: true, rob: () => { oknoRatunku.zamknij(); ciszaRatunku = true; } }] });
+}
 function ratuj(id: string) {
   const k = przygoda.rozbitkowie.find((x) => x.id === id); if (!k) return; cel = null; statek.zatrzymaj(); mapaMorza.zamknij(); const d = dary(k, przygoda.statek), mat = MATERIALY.filter((m) => d.materialy[m]).map((m) => `${nazwaMaterialu(m).toLowerCase()} ${d.materialy[m]}`), ma = [d.modul?.nazwa.pl, k.karta ? 'karta kadłuba' : null, ...mat].filter(Boolean);
   oknoRatunku.pokaz({ znak: 'kotwica', kolor: '#ffb45a', tytul: 'Ktoś macha z tratwy', opis: `To kapitan statku ${k.statek.nazwa}. ${ma.length ? `Uratował: ${ma.join(', ')}.` : 'Uratował tylko siebie i dobrą opowieść.'}`, opcje: [{ napis: 'Wciągnij go na pokład', znak: 'hak', opis: d.modul ? `Moduł od razu trafia na Twój statek.` : 'Dopisze się do historii Twojego statku.', rob: () => {
-    const w = wylow(przygoda, id, KARTA.id, new Date().toISOString()); oknoRatunku.zamknij(); if (!w) return; przygoda = w.przygoda; if (k.statek.tworca_katedra) void zglosRatunek(k.statek.id); const kk = przyjmijKarty(w.karta ? [w.karta] : []).karty[0]; if (kk) talia.dodaj(kk); poZmianieTalii(); pokazRozbitkow(); zapiszTeraz(); pulpit.powiedz(`Kapitan statku ${k.statek.nazwa} jest na pokładzie.`, 'kotwica'); if (kk) oknoPaczki.pokaz([kk], [], 'Z tratwy rozbitka.', 'Odzyskane'); } },
+    oknoRatunku.zamknij(); if (k.statek.tworca_katedra) void zglosRatunek(k.statek.id); naPoklad(id, `Kapitan statku ${k.statek.nazwa} jest na pokładzie.`); } },
     { napis: 'Wrócę po niego', glowna: true, rob: () => { oknoRatunku.zamknij(); ciszaRatunku = true; } }] });
 }
 let ciszaRatunku = false;
@@ -1017,7 +1038,7 @@ if (import.meta.env.DEV) {
     rozglos: (n: number) => { zmienRozglos(n); return stanMorza.rozglos; },
     dublony: (n: number) => dajDublony(n),
     materialy: (m: Partial<Zapas>) => { for (const k of MATERIALY) przygoda.materialy[k] += m[k] ?? 0; }, przygoda: () => przygoda, przeprawa: przeprawa.test, wrota: () => miejsce, baza: () => bazaTu(),
-    dziura: () => dziura('Próba przy stole Klaudiusza.'), skarbiec: () => sprawdzSkarbiec(), hak: hak.test, skarby: () => skarby, znaki: () => znaki.map((z) => ({ id: z.id, co: z.co, x: z.x, z: z.z })), odswiezSkarby, szukajMapy, wyslij: () => doSkarbca(),
+    dziura: () => dziura('Próba przy stole Klaudiusza.'), skarbiec: () => sprawdzSkarbiec(), hak: hak.test, skarby: () => skarby, znaki: () => znaki.map((z) => ({ id: z.id, co: z.co, x: z.x, z: z.z })), odswiezSkarby, odswiezKapitanow, gosc: () => gosc, szukajMapy, wyslij: () => doSkarbca(),
     armaty: armaty.test, areny: () => otworzAreny(), arena: (a: Arena) => { arena = a; zeStada = true; },
     widmo: () => { const z = obce.lista.find((x) => x.rodzaj === 'widmo'); return z ? { x: z.pozycja.x, z: z.pozycja.z } : null; },
     morze: () => ({ ...stanMorza, lochy: [...lochy], wrakiWszystkie: wraki }),
@@ -1221,7 +1242,7 @@ const szkicAreny = PAR.get('arena'); if (szkicAreny && /^r-[0-9a-f]{8}$/.test(sz
 obce.ustawWidmo(stanMorza.widma < pulaRelikwii.length ? stanMorza.widma : null);
 // 🌀 Po przejściu przez Wrota nie ma ekranu startowego: światło gaśnie i jesteś już na nowym morzu.
 try { if (sessionStorage.getItem('ojp:wplyw') === String(NR_MORZA)) { sessionStorage.removeItem('ojp:wplyw'); ekran.wyplyn(); const p = document.createElement('div'), h = document.createElement('h2'), o = document.createElement('p'); p.className = 'wplyw'; h.textContent = KARTA.nazwa; o.textContent = KARTA.opis; p.append(h, o); document.body.appendChild(p); setTimeout(() => p.remove(), 5200); } } catch { /* prywatne okno: zostaje ekran startowy */ }
-if (!BIEG) { void sprawdzSkarbiec().then(doSkarbca).then(odswiezSkarby); setInterval(() => void doSkarbca(), 20_000); }
+if (!BIEG) { void sprawdzSkarbiec().then(doSkarbca).then(odswiezSkarby).then(odswiezKapitanow); setInterval(() => void doSkarbca(), 20_000); setInterval(() => void odswiezKapitanow(), 120_000); }
 const zagrozenia = utworzZagrozenia(kamera);
 const BEZ_STERU: Record<string, boolean> = {};
 
@@ -1294,9 +1315,9 @@ function petla(teraz: number) {
   const promien = 1 + talia.bonusy().promienOdkrycia + (window.__gra.czas < przyspieszenieDo ? 1 : 0);
   siatka.odkryj(poz.x, poz.z, promien);
   for (const w of wraki) if (!stanMorza.wraki.includes(w.id) && Math.hypot(w.x - poz.x, w.z - poz.z) < 8) siatka.odkryj(w.x, w.z, 3);   // maszt wraku rozcina mgłę: ma kusić z daleka, a nie wyskakiwać spod dziobu
-  for (const t of tratwy) t.krok(poz); const kap = tutejsi().map((k) => ({ k, d: Math.hypot(k.x - poz.x, k.z - poz.z) })).sort((a, b) => a.d - b.d)[0]; if (!kap || kap.d > 9) ciszaRatunku = false;
+  for (const t of tratwy) t.krok(poz); const kap = naTratwach().map((k) => ({ k, d: Math.hypot(k.x - poz.x, k.z - poz.z) })).sort((a, b) => a.d - b.d)[0]; if (!kap || kap.d > 9) ciszaRatunku = false;
   for (const z of znaki) z.krok(poz); for (const z of znaki) if (Math.hypot(z.x - poz.x, z.z - poz.z) < 14) siatka.odkryj(z.x, z.z, 3); const nad = znaki.find((z) => Math.hypot(z.x - poz.x, z.z - poz.z) < 3.4); if (!nad) pominiety = ''; else if (nad.id !== pominiety && !ekran.widoczny() && !oknoOtwarte() && !samMysli()) nadSkarbem(nad);
-  if (kap && !ekran.widoczny() && !oknoOtwarte() && !samMysli()) { if (kap.d < 14) siatka.odkryj(kap.k.x, kap.k.z, 3); if (kap.d < 3.2 && !ciszaRatunku) ratuj(kap.k.id); else if (kap.d < 60 && slyszany !== kap.k.id) { slyszany = kap.k.id; pulpit.powiedz(`Na ${STRONY_SWIATA[Math.round(((Math.atan2(kap.k.z - poz.z, kap.k.x - poz.x) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]} ktoś macha latarnią. To kapitan statku ${kap.k.statek.nazwa}.`, 'kotwica'); } }
+  if (kap && !ekran.widoczny() && !oknoOtwarte() && !samMysli()) { if (kap.d < 14) siatka.odkryj(kap.k.x, kap.k.z, 3); if (kap.d < 3.2 && !ciszaRatunku) { if (kap.k.od && gosc) ratujGoscia(gosc); else ratuj(kap.k.id); } else if (kap.d < 60 && slyszany !== kap.k.id) { slyszany = kap.k.id; pulpit.powiedz(`Na ${STRONY_SWIATA[Math.round(((Math.atan2(kap.k.z - poz.z, kap.k.x - poz.x) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]} ktoś macha latarnią. To kapitan statku ${kap.k.nazwa}${kap.k.od ? ` z Katedry ${kap.k.od}` : ''}.`, 'kotwica'); } }
   wrota.krok(poz); const doWrot = BIEG ? 99 : Math.hypot(wrota.x - poz.x, wrota.z - poz.z); if (doWrot < 16) siatka.odkryj(wrota.x, wrota.z, 5);
   if (doWrot > 11) przyWrotach = false; else if (doWrot < 5.5 && !przyWrotach && !samMysli() && !ekran.widoczny() && !oknoOtwarte()) { przyWrotach = true; otworzWrota(); }
   siatka.krok(dtSwiata);

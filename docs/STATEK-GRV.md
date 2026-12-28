@@ -79,7 +79,7 @@ Most: `services/StatkiGrv.js`, księga `_OtakOs_Wymiar/statki-grv.json`. Każdy 
 | Wygląd statku na morzu składany z modułów (`src/statek/wygladModulow.ts`): morze, pojedynek armatni i przeprawa | jest. Statek ze Skarbca zawsze wygląda tak, jak go zbudowano. Lokalny z kartą, która ma własną bryłę, zostaje przy bryle karty |
 | Sklep Statków i wypłata tantiem | jest (Marketplace → Statki). Sprawdzony na trzech próbnych Katedrach, między prawdziwymi jeszcze nie |
 | Ładownia GRV, wrak ze skarbem i Mapy Skarbów ([LADOWNIA-GRV.md](LADOWNIA-GRV.md)) | jest, dla jednej Katedry |
-| Cudzy kapitan na Twoim morzu | nie ma, dziś dryfują tylko kapitanowie Twoich statków |
+| Cudzy kapitan na Twoim morzu | działa: po dobie bez ratunku kapitan może wypłynąć w innej Katedrze. Ratownik dostaje 25 dublonów, 2 drewna i 2 płótna, a właściciel przy następnym wejściu do gry odzyskuje kapitana i to, co ocalił |
 
 ## Jak działa Sklep Statków
 
