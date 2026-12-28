@@ -14,6 +14,7 @@
  * z którą zaczęło się grać, zostaje ograna. Z jedną załogą gra się raz i odświeżenie strony
  * tego nie cofa, bo inaczej byłby to sposób na powtarzanie rozdania do skutku.
  */
+import { oczyscAtlas, type WpisAtlasu } from '../minigames/polow/polow.ts';
 import type { Karta } from '../karty/model.ts';
 import type { PrzygodaZapisu } from '../przygoda/przygoda.ts';
 
@@ -69,11 +70,13 @@ export interface MorzeZapisu {
   baza: number | null;
   /** 🏟️ Areny Wyzwań: id → ile prób (1–3) albo 9, gdy zdobyta. */
   areny: [string, number][];
+  /** 📖 Atlas Ryb: gatunek, ile razy, największa w cm. Starsze zapisy tego pola nie mają. */
+  ryby?: WpisAtlasu[];
 }
 /** Sprawdza pole `morze`. Zapis da się otworzyć i przepisać, więc liczby spoza zakresu wracają w granice, a nie do gry. */
 export function oczyscMorze(m: unknown, wysp: number): MorzeZapisu {
   const x = (m && typeof m === 'object' ? m : {}) as Partial<MorzeZapisu>, l = (v: unknown, a: number, b: number) => Math.max(a, Math.min(b, Math.floor(Number(v)) || 0)), nr = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < wysp;
-  return { rozglos: l(x.rozglos, 0, 14), widma: l(x.widma, 0, 3), wraki: Array.isArray(x.wraki) ? x.wraki.filter((w) => /^wrak-\d{1,2}$/.test(String(w))) : [], lochy: Array.isArray(x.lochy) ? x.lochy.filter((p) => Array.isArray(p) && nr(p[0])).map(([a, b]) => [a, l(b, 0, 31)] as [number, number]) : [], baza: nr(x.baza) ? (x.baza as number) : null, areny: Array.isArray(x.areny) ? x.areny.filter((p) => Array.isArray(p) && /^arena-[a-z0-9-]{4,40}$/.test(String(p[0]))).slice(-40).map(([a, b]) => [a, l(b, 0, 9)] as [string, number]) : [] };
+  return { rozglos: l(x.rozglos, 0, 14), widma: l(x.widma, 0, 3), wraki: Array.isArray(x.wraki) ? x.wraki.filter((w) => /^wrak-\d{1,2}$/.test(String(w))) : [], lochy: Array.isArray(x.lochy) ? x.lochy.filter((p) => Array.isArray(p) && nr(p[0])).map(([a, b]) => [a, l(b, 0, 31)] as [number, number]) : [], baza: nr(x.baza) ? (x.baza as number) : null, areny: Array.isArray(x.areny) ? x.areny.filter((p) => Array.isArray(p) && /^arena-[a-z0-9-]{4,40}$/.test(String(p[0]))).slice(-40).map(([a, b]) => [a, l(b, 0, 9)] as [string, number]) : [], ...(Array.isArray(x.ryby) ? { ryby: oczyscAtlas(x.ryby) } : {}) };
 }
 
 /** Minimum, jakiego potrzebujemy od `localStorage` — żeby dało się to sprawdzić testem bez przeglądarki. */

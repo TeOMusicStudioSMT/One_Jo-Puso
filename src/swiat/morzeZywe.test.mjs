@@ -28,6 +28,7 @@ const w = ulozWraki(5, 160, 7, [{ x: 30, z: 30, promien: 4 }]); assert.equal(w.l
 // 🏪 sprzedaż nigdy nie zarabia na kupnie
 for (const r of Object.keys(CENA_KUPNA)) assert.ok(CENA_SPRZEDAZY[r] < CENA_KUPNA[r]); assert.ok(!lada([{ id: 'a' }, { id: 'b' }], 3, (x) => x === 'a').some((x) => x.id === 'a'));
 // 💾 zapis sprzed Żywego Morza wchodzi z czystym kontem, a przepisany ręcznie wraca w granice
+assert.deepEqual(oczyscMorze({ ryby: [['srebrzyk', 2, 15], ['smok', 1, 5]] }, 24).ryby, [['srebrzyk', 2, 15]]);
 assert.deepEqual(oczyscMorze(undefined, 24), { rozglos: 0, widma: 0, wraki: [], lochy: [], baza: null, areny: [] });
 assert.deepEqual(oczyscMorze({ rozglos: 999, widma: -2, wraki: ['wrak-2', '../x', 5], lochy: [[3, 99], [77, 1], 'x'], baza: 24, areny: [['arena-pierwsza', 99], ['x', 1]] }, 24), { rozglos: 14, widma: 0, wraki: ['wrak-2'], lochy: [[3, 31]], baza: null, areny: [['arena-pierwsza', 9]] });
 // 👻 relikwie przechodzą widełki i noszą działające efekty
