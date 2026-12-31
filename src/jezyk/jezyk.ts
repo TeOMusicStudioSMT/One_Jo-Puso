@@ -9,7 +9,11 @@
 import en from './en.json';
 import { utworzTlumacza } from './slownik.ts';
 
-const KLUCZ = 'otakos_tl_jezyk', ATRYBUTY = ['title', 'aria-label', 'placeholder', 'alt'], POMIN = 'script,style,textarea,input,code,pre,canvas,svg', tl = utworzTlumacza(en);
+/** Karty z paczek niosą swój angielski same (`en: { name, opis }`), żeby nowa paczka nie musiała ruszać słownika gry. */
+type ZeSlowami = { cards?: { name: string; opis?: string; en?: { name: string; opis: string } }[] };
+const zPaczek = Object.fromEntries(Object.values(import.meta.glob<ZeSlowami>('../dane/pakiet-*.json', { eager: true, import: 'default' })).flatMap((p) => (p.cards ?? []).flatMap((k) => (k.en ? [[k.name, k.en.name], [k.opis ?? '', k.en.opis]] : []))).filter(([pl]) => pl));
+
+const KLUCZ = 'otakos_tl_jezyk', ATRYBUTY = ['title', 'aria-label', 'placeholder', 'alt'], POMIN = 'script,style,textarea,input,code,pre,canvas,svg', tl = utworzTlumacza({ ...zPaczek, ...en });
 const kod = (x: unknown): string | null => (typeof x === 'string' && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(x.trim()) ? x.trim() : null);
 function wybierz(): string { const q = kod(new URLSearchParams(location.search).get('jezyk')) ?? kod(new URLSearchParams(location.hash.slice(1)).get('jezyk')); if (q) return q; try { const z = kod(localStorage.getItem(KLUCZ)); if (z) return z; } catch { /* prywatne okno */ } return /^pl\b/i.test(navigator.language || 'pl') ? 'pl' : 'en'; }
 let teraz = wybierz(); const oryg = new WeakMap<Text, { pl: string; dal: string }>(), atryb = new WeakMap<Element, Record<string, { pl: string; dal: string }>>(), sluchacze = new Set<() => void>();

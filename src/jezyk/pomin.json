@@ -134,5 +134,7 @@
  "Polski",
  "jedno zdanie po polsku",
  "jedno zdanie po angielsku",
- "{}: zajmuje {} pola"
+ "{}: zajmuje {} pola",
+ "{}: en potrzebuje name i opis",
+ "{}: karta o tym id jest już w innej paczce"
 ]

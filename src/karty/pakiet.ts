@@ -106,6 +106,8 @@ export interface KartaPakietu {
   opis?: string;
   obraz?: string | null;
   oncePerScene?: boolean;
+  /** Nazwa i opis po angielsku. Bez nich karta gra, ale poza Polską nikt jej nie przeczyta. */
+  en?: { name: string; opis: string };
   versions: Partial<Record<Rzadkosc, Wersja>>;
 }
 
@@ -141,6 +143,7 @@ export function sprawdzPakiet(p: unknown): string[] {
     else if (widziane.has(k.id)) powody.push(`${nazwa}: ta karta jest w paczce dwa razy`);
     else widziane.add(k.id);
     if (typeof k?.name !== 'string' || k.name.trim().length < 2) powody.push(`${nazwa}: name`);
+    if (k?.en !== undefined && !['name', 'opis'].every((q) => typeof (k.en as Record<string, unknown> | null)?.[q] === 'string' && String((k.en as Record<string, unknown>)[q]).trim().length > 1)) powody.push(`${nazwa}: en potrzebuje name i opis`);
     if (k?.rodzaj !== undefined && !RODZAJE.includes(k.rodzaj)) powody.push(`${nazwa}: rodzaj z listy ${RODZAJE.join(', ')}`);
     if (!['woda', 'ogien', 'powietrze', 'ziemia', 'cisza'].includes(String(k?.element))) powody.push(`${nazwa}: element to woda, ogien, powietrze, ziemia albo cisza`);
 
@@ -168,6 +171,20 @@ export function sprawdzPakiet(p: unknown): string[] {
     }
   }
   return powody;
+}
+
+/**
+ * Wszystkie paczki z `src/dane/pakiet-*.json` jako jedna pula. Plik, który nie przeszedł widełek, odpada z powodem,
+ * a karta o zajętym id zostaje przy pierwszej paczce: duble i przetop liczą się po id, więc dwie takie same mieszałyby się w plecaku.
+ */
+export function zlozPakiety(pliki: Record<string, unknown>): { pakiet: Pakiet | null; odrzucone: { plik: string; powody: string[] }[] } {
+  const odrzucone: { plik: string; powody: string[] }[] = [], cards: KartaPakietu[] = [], id = new Set<string>(); let pierwszy: Pakiet | null = null;
+  for (const plik of Object.keys(pliki).sort()) {
+    const powody = sprawdzPakiet(pliki[plik]); if (powody.length) { odrzucone.push({ plik, powody }); continue; }
+    const p = pliki[plik] as Pakiet, zajete = p.cards.filter((k) => id.has(k.id)); pierwszy ??= p; for (const k of p.cards) if (!id.has(k.id)) { id.add(k.id); cards.push(k); }
+    if (zajete.length) odrzucone.push({ plik, powody: zajete.map((k) => `${k.id}: karta o tym id jest już w innej paczce`) });
+  }
+  return { pakiet: pierwszy ? { ...(pierwszy as Pakiet), cards } : null, odrzucone };
 }
 
 /** Efekty, które są w paczce, ale gra ich jeszcze nie wykonuje — do powiedzenia wprost, nie do ukrycia. */

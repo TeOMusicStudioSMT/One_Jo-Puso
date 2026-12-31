@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sprawdzKarte, RZADKOSCI } from './model.ts';
-import { sprawdzPakiet, spioceEfekty, doKarty, wylosujOdbicie, otworzPaczke, przetop, zIdOdbicia, daSiePrzetopic, ODBICIA, EFEKTY, KART_W_PACZCE, DUBEL_NA_DUBLONY, DO_PRZETOPU, ODBICIE_WYZEJ } from './pakiet.ts';
+import { sprawdzPakiet, zlozPakiety, spioceEfekty, doKarty, wylosujOdbicie, otworzPaczke, przetop, zIdOdbicia, daSiePrzetopic, ODBICIA, EFEKTY, KART_W_PACZCE, DUBEL_NA_DUBLONY, DO_PRZETOPU, ODBICIE_WYZEJ } from './pakiet.ts';
 import pierwsza from '../dane/pakiet-01-przebudzenie-latarni.json' with { type: 'json' };
 
 // szanse Rady sumują się do stu — inaczej losowanie obiecuje coś, czego nie rozdaje
@@ -107,5 +107,11 @@ for (const id of ['kompas_wlasnego_kursu', 'promien_sojuszu']) {
   assert.ok(k, `brak karty ${id}`);
   assert.equal(k.versions.suwerenna.power, 6);
 }
+
+// wszystkie paczki idą do jednej puli: zła odpada z powodem, a zajęte id karty zostaje przy pierwszej
+const druga = { ...pierwsza, packId: 'druga', cards: [{ ...pierwsza.cards[0], id: 'nowa_karta', en: { name: 'New card', opis: 'A new card.' } }, pierwsza.cards[1]] };
+const pula = zlozPakiety({ 'b.json': druga, 'a.json': pierwsza, 'c.json': { packId: 'x' } });
+assert.equal(pula.pakiet.cards.length, pierwsza.cards.length + 1); assert.equal(pula.pakiet.packId, pierwsza.packId); assert.deepEqual(pula.odrzucone.map((o) => o.plik), ['b.json', 'c.json']);
+assert.equal(zlozPakiety({}).pakiet, null); assert.ok(sprawdzPakiet({ ...druga, cards: [{ ...druga.cards[0], en: { name: 'New' } }] }).some((p) => p.includes('en potrzebuje')));
 
 console.log('pakiet: wszystkie sprawdzenia przeszły');

@@ -43,6 +43,8 @@ export function doPrzedmiotu(k: Karta, en: Slownik, opisPl: string = k.opis): Pr
 
 /** Cały katalog gry: karty z plików i każde odbicie kart z paczek. */
 export function katalogPrzedmiotow(karty: Karta[], paczki: Pakiet[], en: Slownik): { gra: string; wersja: number; przedmioty: PrzedmiotGrv[] } {
+  // karta z paczki może nieść swój angielski sama; słownik `przedmioty-en.json` ma pierwszeństwo
+  en = { ...en, karty: { ...Object.fromEntries(paczki.flatMap((p) => p.cards.filter((k) => k.en).map((k) => [k.id, [k.en!.name, k.en!.opis]]))), ...en.karty } };
   const przedmioty = karty.map((k) => doPrzedmiotu(k, en));
   for (const p of paczki) for (const k of p.cards) for (const r of RZADKOSCI) { const w = doKarty(k, r, p.dzien); if (w) przedmioty.push(doPrzedmiotu(w, en, k.opis ?? w.opis)); }
   const byly = new Set<string>(); for (const p of przedmioty) { if (byly.has(p.id)) throw new Error(`Dwa przedmioty mają to samo id: ${p.id}.`); byly.add(p.id); }

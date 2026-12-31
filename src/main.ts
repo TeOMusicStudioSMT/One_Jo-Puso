@@ -24,9 +24,8 @@ import { ulozPierscien, utworzPlansze, cenaBudynku, oplataZaCumowanie, RZUTY_NA_
 import { utworzOknoPlanszy, type SwiatPlanszy } from './wyspa/planszaUi.ts';
 import pakietBudynkow from './dane/karty-budynki.json';
 import pakietStatkow from './dane/karty-statki.json';
-import { otworzPaczke, spioceEfekty, sprawdzPakiet, przetop, zIdOdbicia, doKarty, daSiePrzetopic, DO_PRZETOPU, DUBEL_NA_DUBLONY, KART_W_PACZCE, type Pakiet } from './karty/pakiet.ts';
+import { otworzPaczke, spioceEfekty, zlozPakiety, przetop, zIdOdbicia, doKarty, daSiePrzetopic, DO_PRZETOPU, DUBEL_NA_DUBLONY, KART_W_PACZCE, type Pakiet } from './karty/pakiet.ts';
 import { utworzOknoPaczki, type WierszDubla } from './karty/paczkaUi.ts';
-import paczkaDnia from './dane/pakiet-01-przebudzenie-latarni.json';
 import { type OpcjeStatku } from './statek/statek.ts';
 import pakietStartowy from './dane/karty-start.json';
 import { zapisz, wczytaj, skasuj, oczyscMorze, KLUCZ, doBase64, zBase64, WERSJA, type Zapis, type SwiatZapisu } from './zapis/zapis.ts';
@@ -202,11 +201,11 @@ odswiezZaloge();
 
 // 📦 Paczka dnia od stada. Paczka, która nie przeszła widełek, NIE WCHODZI do gry — i mówi,
 // dlaczego. Efekty, których gra jeszcze nie wykonuje, wypisujemy w konsoli zamiast udawać, że działają.
-const bledyPaczki = sprawdzPakiet(paczkaDnia);
-const pakietDnia: Pakiet | null = bledyPaczki.length ? null : (paczkaDnia as Pakiet);
-if (bledyPaczki.length) console.warn('📦 paczka dnia odrzucona:', bledyPaczki);
-else {
-  const spiace = spioceEfekty(pakietDnia!);
+// Każdy `pakiet-*.json` wchodzi sam: brama w Hubie dokłada plik, a gra bierze go przy najbliższym buildzie.
+const { pakiet: pakietDnia, odrzucone: odrzuconePaczki } = zlozPakiety(import.meta.glob('./dane/pakiet-*.json', { eager: true, import: 'default' }));
+for (const o of odrzuconePaczki) console.warn(`📦 ${o.plik}:`, o.powody);
+if (pakietDnia) {
+  const spiace = spioceEfekty(pakietDnia);
   if (spiace.length) console.info('📦 efekty z paczki, których gra jeszcze NIE wykonuje:', spiace.join(', '));
 }
 const oknoPaczki = utworzOknoPaczki();

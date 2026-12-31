@@ -15,6 +15,10 @@
       "element": "cisza",
       "rodzaj": "statek",
       "opis": "Flagowiec bez dział: zamiast luf niesie dzwon i soczewkę. Nie bije — świeci i każe ucichnąć.",
+      "en": {
+        "name": "Lightship “Presence”",
+        "opis": "A flagship without guns: a bell and a lens instead of barrels. It does not strike. It shines and makes everyone fall silent."
+      },
       "versions": {
         "zwykla": {
           "power": 0,
@@ -40,6 +44,10 @@
       "element": "powietrze",
       "rodzaj": "statek",
       "opis": "Smukły zwiadowca Oddi. Żnie mgłę zamiast wrogów: wraca z kafelkami, z lepszym rzutem i z wiedzą, gdzie leży nieodkryta wyspa.",
+      "en": {
+        "name": "Reaper of Silence",
+        "opis": "Oddi's slender scout ship. It reaps mist instead of enemies: it returns with tiles, a better roll and the place of an undiscovered island."
+      },
       "versions": {
         "zwykla": {
           "power": 2,
@@ -65,6 +73,10 @@
       "element": "ziemia",
       "rodzaj": "statek",
       "opis": "Kadłub z wraków, koło młyńskie zamiast steru. Jedyny z trójki, który naprawdę bije — i jedyny, któremu sztorm nie szkodzi.",
+      "en": {
+        "name": "Rusty Mill",
+        "opis": "A hull made of wrecks with a mill wheel for a helm. The only one of the three that truly strikes, and the only one storms do not harm."
+      },
       "versions": {
         "zwykla": {
           "power": 3,
@@ -90,6 +102,10 @@
       "element": "cisza",
       "rodzaj": "budynek",
       "opis": "Przystań, w której nikt nie krzyczy. Cumowanie bez opłaty, przeskok do portu, a w najwyższym odbiciu rozbrojone całe spotkanie.",
+      "en": {
+        "name": "Port of the Pause",
+        "opis": "A harbour where nobody shouts. Free mooring, a jump to the port, and in the highest edition a whole encounter disarmed."
+      },
       "versions": {
         "zwykla": {
           "power": 0,
@@ -115,6 +131,10 @@
       "element": "woda",
       "rodzaj": "budynek",
       "opis": "Kramy na palach handlują dwa razy dziennie — wtedy, gdy woda odejdzie. Zysk z Targu podwójny, a przy równych pływach ręce wyrównują się same.",
+      "en": {
+        "name": "Tidal Market",
+        "opis": "Stalls on stilts trade twice a day, when the water goes out. Double gain from the Market, and on an even tide the hands level themselves."
+      },
       "versions": {
         "zwykla": {
           "power": 1,
