@@ -176,12 +176,12 @@ Statek zbudowany w Teterhii pływa po morzach One Jo-Puso i wraca bogatszy o his
 - [x] Wykopanie skarbu i wypłata do Skarbca
 - [x] Wspólna pula wielu Katedr: skarb z cudzego statku na Twoim morzu
 
-### Następny rejs (w toku, 4 z 5)
+### Następny rejs (gotowy, 5 z 5)
 
 Kroki zapisane w plan.md.
 
 - [x] Połów ryb: pierwsza mini-gra pisana od razu jako moduł, przy wyspie z portem
 - [x] Planszówka portowa jako druga mini-gra na wyspie
 - [x] Karta kolekcjonerska w panelu talii (dziś lista wierszy)
-- [ ] Bryły 3D załogi (portrety są, rigów nie ma)
+- [x] Bryły 3D załogi na pokładzie statku
 - [x] Panel bramy paczek w Hubie Katedry

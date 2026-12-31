@@ -14,6 +14,7 @@
  * `main.ts` kasuje cel przy pierwszym dotknięciu klawisza.
  */
 import * as THREE from 'three';
+import { utworzZalogePokladu } from '../zaloga/naPokladzie.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { poswiata, SWIAT } from '../oprawa/wspolne.ts';
 import { zbudujLodz, type Lodz } from './lodz.ts';
@@ -40,6 +41,8 @@ export interface OpcjeStatku {
 }
 
 export interface Statek {
+  /** Ciała załogi na deskach. */
+  zaloga: ReturnType<typeof utworzZalogePokladu>;
   obiekt: THREE.Group;
   krok(dt: number, klawisze: Record<string, boolean>, cel: THREE.Vector3 | null): void;
   pozycja(): THREE.Vector3;
@@ -62,6 +65,8 @@ export function utworzStatek(
   // kadłub mieszka w osobnej grupie, żeby wymiana karty statku nie ruszała pozycji ani kursu
   const kadlubGrupa = new THREE.Group();
   grupa.add(kadlubGrupa);
+  // 🧍 pokład buja się razem z kadłubem, ale przeżywa jego wymianę: załoga nie znika razem z łodzią
+  const poklad = new THREE.Group(), zaloga = utworzZalogePokladu(poklad, kadlubGrupa); if (matchMedia('(pointer: coarse)').matches) zaloga.ograniczDo(4);
   scena.add(grupa);
 
   let latarnia: THREE.Mesh | null = null, lodz: Lodz | null = null, dl = 1.8;
@@ -77,7 +82,7 @@ export function utworzStatek(
 
     lodz = zbudujLodz({ dlugosc, latarnia: o.latarnia, moduly: o.moduly });
     kadlubGrupa.add(lodz.g);
-    dl = dlugosc;
+    dl = dlugosc; kadlubGrupa.add(poklad); zaloga.kadlub(dlugosc);
     // 🔦 Latarnia to ZNAK, nie ozdoba: ma ją statek Rady 7, a nie łódź, którą gracz wypływa pierwszego ranka.
     SWIAT.uLampa.value = o.latarnia ? 1 : 0.35;
     if (o.latarnia) {
@@ -110,7 +115,7 @@ export function utworzStatek(
         bryla.position.set(-srodek.x, -(pudlo.min.y + rozmiar.y * 0.07) * skalaBryly, -srodek.z);   // zanurzenie: kadłub siedzi w wodzie, nie na niej
         if (o.latarnia) { const b = poswiata(0xffa040, dlugosc * 0.5, 0.7); b.position.y = rozmiar.y * skalaBryly * 0.86; kadlubGrupa.add(b); }
         kadlubGrupa.add(bryla);
-        zapas.visible = false;
+        zapas.visible = false; zaloga.kadlub(dlugosc);
       },
       undefined,
       () => { /* bryły nie ma — zostają klocki; nie udajemy, że statek się wczytał */ },
@@ -134,6 +139,7 @@ export function utworzStatek(
 
   return {
     obiekt: grupa,
+    zaloga,
     pozycja: () => grupa.position,
     predkosc: () => predkosc,
     maks,
@@ -197,7 +203,7 @@ export function utworzStatek(
       kadlubGrupa.rotation.z = Math.sin(czas * 1.25) * 0.045 + Math.sin(czas * 2.7) * 0.02 * si + skret * 0.13 * si;
       kadlubGrupa.rotation.x = Math.sin(czas * 0.95 + 1) * 0.03 + si * 0.035 + Math.sin(czas * 3.1) * 0.014 * si;
       kadlubGrupa.position.y = Math.sin(czas * 1.1) * 0.05 - 0.02;
-      lodz?.krok(czas, 0.35 + 0.65 * si);
+      lodz?.krok(czas, 0.35 + 0.65 * si); zaloga.krok(dt);
       droga += Math.abs(predkosc) * dt;
       if (droga > 0.26) {
         droga = 0; const c = Math.cos(grupa.rotation.y), sn = Math.sin(grupa.rotation.y), w = (bok: number, tyl: number, r: number, z: number) => kilwater.dodaj(grupa.position.x + bok * c + tyl * sn, grupa.position.z - bok * sn + tyl * c, r, z);

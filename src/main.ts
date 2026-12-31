@@ -159,12 +159,14 @@ const zaloga = utworzPasek((k) => {
 let przyspieszenieDo = 0;
 
 /** Kto stoi na pokładzie i ile koi jest wolnych. Jedno miejsce, z którego pasek bierze prawdę. */
+let statekZaloga: ReturnType<typeof utworzStatek>['zaloga'] | null = null;
 function odswiezZaloge() {
   const na = talia.zaloga().map((k: Karta) => {
     const z = ksiegaZdolnosci.get(k.id);
     return { id: k.id, imie: k.nazwa, rola: z?.rola ?? 'Załoga', opis: k.opis, zdolnosc: z?.zdolnosc, odnowienie_s: z?.odnowienie_s, obraz: k.obraz ?? null };
   });
   zaloga.odswiez(na, talia.stan.miejscZalogi + talia.bonusy().miejsceZalogi);
+  statekZaloga?.ustaw(na.map((k) => k.id));
 }
 
 // 🏴 Obce zalogi i Owoc — rdzen tej gry: starcie, ktore przestaje byc starciem.
@@ -191,6 +193,7 @@ let zlotaPauzaDo = 0;
 const nowyKadlub = () => ({ id: `statek-${[...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('')}`, nazwa: 'Poranna Latarnia', kiedy: new Date().toISOString() });
 let przygoda = oczyscPrzygode(null, NR_MORZA, null, wyspy.lista.length, nowyKadlub());
 const statek = utworzStatek(scena, kadlubZTalii(), () => talia.bonusy().predkosc + przygoda.statek.statystyki.predkosc);
+statekZaloga = statek.zaloga;
 
 // 🎒 Panel talii: pokład i plecak. Każda zmiana od razu przekłada się na kadłub i koje —
 // karta, która zmienia liczby dopiero po restarcie, nie jest kartą, tylko ustawieniem.
@@ -741,7 +744,7 @@ function otworzSwiatla(nr: number, ziarno: number) {
 }
 function opcjaSwiatel(nr: number): Opcja { const w = wygraneSwiatel(); return { napis: 'Zagraj w Światła Portu', znak: 'swiatlo', opis: `Planszówka na latarnie. Pokonani rywale: ${w.filter(Boolean).length} z ${RYWALE.length}.`, rob: () => { oknoBrzegu.zamknij(); const x = miniGry.otworz('swiatla-portu', gdzieJestem(nr)); if ('odmowa' in x) hud.dataset.wyspa = x.odmowa; } }; }
 function otworzBrzeg(nr: number, wiesc = ''): void {
-  const w = wyspy.lista[nr]; if (!w) return; mapaMorza.zamknij(); cel = null; statek.zatrzymaj(); radio.nastroj('wyspa'); const d = window.__gra.dublony, g = gwiazdki(stanMorza.rozglos), opcje: Opcja[] = [], znow = (t: string) => { poZmianieTalii(); otworzBrzeg(nr, t); };
+  const w = wyspy.lista[nr]; if (!w) return; mapaMorza.zamknij(); cel = null; statek.zatrzymaj(); radio.nastroj('wyspa'); statek.zaloga.pomachaj(); const d = window.__gra.dublony, g = gwiazdki(stanMorza.rozglos), opcje: Opcja[] = [], znow = (t: string) => { poZmianieTalii(); otworzBrzeg(nr, t); };
   if (w.typ === 'handlowa') {
     const n = talia.stan.uszkodzone.size; if (n) opcje.push({ napis: `Napraw kartę (${CENA_NAPRAWY} dublonów)`, znak: 'naprawa', opis: n === 1 ? 'Jedna karta czeka na warsztat.' : `Do naprawy: ${n}.`, brak: d < CENA_NAPRAWY ? 'Za mało dublonów.' : undefined, ai: true, rob: () => { const k = talia.napraw(); if (k) dajDublony(-CENA_NAPRAWY); znow(k ? `${k.nazwa} jest jak nowa.` : ''); } });
     if (przygoda.statek.uszkodzenia) opcje.push({ napis: `Załataj kadłub (${LATANIE_W_PORCIE} dublonów)`, znak: 'statek', opis: odmienProby(zostalo()), brak: d < LATANIE_W_PORCIE ? `Brakuje ${LATANIE_W_PORCIE - d} dublonów.` : undefined, rob: () => { dajDublony(-LATANIE_W_PORCIE); przygoda.statek = napraw(przygoda.statek, KARTA.id, new Date().toISOString()); znow(`Kadłub załatany. ${odmienProby(zostalo())}`); } });
@@ -1071,6 +1074,7 @@ if (import.meta.env.DEV) {
   };
   // 🧪 Talia z konsoli: te same drogi, którymi klika gracz w panelu — żaden skrót na boku.
   (window as unknown as { __talia: Record<string, unknown> }).__talia = {
+    pokladowi: statek.zaloga,
     zaladuj: (id: string) => { const ok = talia.zaladuj(id); poZmianieTalii(); return ok; },
     zdejmij: (id: string) => { const ok = talia.zdejmij(id); poZmianieTalii(); return ok; },
     dodaj: (k: Karta) => { talia.dodaj(k); poZmianieTalii(); },
@@ -1430,6 +1434,7 @@ function petla(teraz: number) {
     // rodzi się tam, gdzie starcie przestało być starciem. Potem ucisza sztorm na wyspie.
     window.__gra.swiatlo += cichych - rozbrojonychBylo;
     rozbrojonychBylo = cichych;
+    statek.zaloga.pomachaj();
     dajPaczke('Za spotkanie rozwiązane bez walki.');
   }
 
