@@ -9,6 +9,7 @@
  */
 import { type Karta } from './model.ts';
 import { type Talia } from './talia.ts';
+import { utworzAlbum, type Album } from './albumUi.ts';
 import { ikona as znak, IKONA_RODZAJU } from '../ui/ikony.ts';
 
 /** Krótka linijka „co ta karta robi" — z pól karty, nie z opisu literackiego. */
@@ -29,6 +30,7 @@ export function czymDziala(k: Karta): string {
 export interface PanelTalii {
   element: HTMLDivElement;
   odswiez(): void;
+  album: Album;
 }
 
 export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii {
@@ -38,6 +40,13 @@ export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii
   document.body.appendChild(element);
 
   let powod = '';
+  /** Jedna droga dla wiersza i dla karty w albumie. Oddaje powód odmowy albo pusty napis. */
+  function przeloz(k: Karta, naPokladzie: boolean): string {
+    // ⚠️ Odmowa MA POWÓD. Karta, która nie wchodzi w ciszy, wygląda jak zepsuty przycisk.
+    if (naPokladzie) { talia.zdejmij(k.id); powod = ''; } else powod = talia.zaladuj(k.id) ? '' : k.rodzaj === 'postac' ? 'Koja zajęta — najpierw zejdź z kimś na ląd.' : 'Ta karta nie wchodzi na pokład.';
+    odswiez(); naZmiane(); return powod;
+  }
+  const album = utworzAlbum(talia, czymDziala, przeloz);
 
   function rzad(k: Karta, gdzie: 'pokład' | 'plecak'): HTMLButtonElement {
     const b = document.createElement('button');
@@ -64,14 +73,7 @@ export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii
     (b.querySelector('b') as HTMLElement).textContent = k.nazwa;
     (b.querySelector('i') as HTMLElement).textContent = zlamana ? `połamana sztormem — ${czymDziala(k)} nie działa` : czymDziala(k);
     (b.querySelector('.ruch') as HTMLElement).textContent = gdzie === 'pokład' ? 'zdejmij' : 'załóż';
-    b.addEventListener('click', () => {
-      if (gdzie === 'pokład') { talia.zdejmij(k.id); powod = ''; }
-      // ⚠️ Odmowa MA POWÓD. Karta, która nie wchodzi w ciszy, wygląda jak zepsuty przycisk.
-      else if (!talia.zaladuj(k.id)) powod = k.rodzaj === 'postac' ? 'Koja zajęta — najpierw zejdź z kimś na ląd.' : 'Ta karta nie wchodzi na pokład.';
-      else powod = '';
-      odswiez();
-      naZmiane();
-    });
+    b.addEventListener('click', () => { przeloz(k, gdzie === 'pokład'); });
     return b;
   }
 
@@ -106,6 +108,7 @@ export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii
     naglowek.append(znak('plecak'), napis, ile);
     naglowek.addEventListener('click', () => { element.classList.toggle('zwinieta'); odswiez(); naglowek.blur(); });
     element.appendChild(naglowek);
+    const rozloz = document.createElement('button'); rozloz.type = 'button'; rozloz.className = 'rozloz'; const klawisz = document.createElement('kbd'); klawisz.textContent = 'J'; const co = document.createElement('span'); co.textContent = 'Rozłóż karty na stole'; rozloz.append(co, klawisz); rozloz.addEventListener('click', () => { rozloz.blur(); album.otworz(); }); element.appendChild(rozloz);
     sekcja('Na pokładzie: działa', talia.stan.pokład, 'pokład', 'Pusty pokład.');
     sekcja('W plecaku: czeka', talia.stan.plecak, 'plecak', 'Plecak pusty — wszystko jest w robocie.');
     if (powod) {
@@ -114,8 +117,9 @@ export function utworzPanelTalii(talia: Talia, naZmiane: () => void): PanelTalii
       p.textContent = powod;
       element.appendChild(p);
     }
+    album.odswiez();
   }
 
   odswiez();
-  return { element, odswiez };
+  return { element, odswiez, album };
 }

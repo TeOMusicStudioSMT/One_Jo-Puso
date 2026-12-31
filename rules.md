@@ -40,7 +40,7 @@ W grze wolno używać **wyłącznie nazw własnych tego projektu** i nazw rodzaj
 
 ## 3. Każda mini-gra to osobny moduł
 
-Wyspa ma móc odpalić **swoją** mini-grę: stół karciany, połów ryb z pomostu (`src/minigames/polow/`, wzór takiego modułu), kiedyś planszówkę portową.
+Wyspa ma móc odpalić **swoją** mini-grę: stół karciany, połów ryb z pomostu (`src/minigames/polow/`, wzór takiego modułu), planszówkę portową Światła Portu (`src/minigames/swiatla/`).
 
 - Moduł mieszka w `src/minigames/<nazwa>/` i **sam się rejestruje** w `src/minigames/registry.ts`.
 - Moduł **nie importuje `main.ts`**. Dostaje `MiejsceGry` (gdzie jesteśmy) i oddaje zdanie dla HUD-u.

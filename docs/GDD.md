@@ -1,4 +1,4 @@
-<!-- Kopia do czytania. Źródło: gdd.json w Katedrze (Game Studio → Reżyser, Żywe Drzewo Katedry). Stan z 2026-12-27. -->
+<!-- Kopia do czytania. Źródło: gdd.json w Katedrze (Game Studio → Reżyser, Żywe Drzewo Katedry). Stan z 2026-12-31. -->
 
 # One Jo-Puso: Piraci Latarni
 
@@ -176,12 +176,12 @@ Statek zbudowany w Teterhii pływa po morzach One Jo-Puso i wraca bogatszy o his
 - [x] Wykopanie skarbu i wypłata do Skarbca
 - [x] Wspólna pula wielu Katedr: skarb z cudzego statku na Twoim morzu
 
-### Następny rejs (w toku, 1 z 5)
+### Następny rejs (w toku, 3 z 5)
 
 Kroki zapisane w plan.md.
 
 - [x] Połów ryb: pierwsza mini-gra pisana od razu jako moduł, przy wyspie z portem
-- [ ] Planszówka portowa jako druga mini-gra na wyspie
-- [ ] Karta kolekcjonerska w panelu talii (dziś lista wierszy)
+- [x] Planszówka portowa jako druga mini-gra na wyspie
+- [x] Karta kolekcjonerska w panelu talii (dziś lista wierszy)
 - [ ] Bryły 3D załogi (portrety są, rigów nie ma)
 - [ ] Panel bramy paczek w Hubie Katedry

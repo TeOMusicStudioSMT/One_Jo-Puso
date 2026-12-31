@@ -1,8 +1,8 @@
 /**
  * 🔌 Gniazdo wtykowe mini-gier — żeby każda odkryta wyspa mogła odpalić SWOJĄ grę.
  *
- * Dziś wpięte są: stół karciany, brzeg i plansza wyspy oraz połów ryb. Kiedyś dojdzie planszówka
- * portowa — i ma dojść BEZ dotykania `main.ts` poza jedną linią rejestracji.
+ * Dziś wpięte są: stół karciany, brzeg i plansza wyspy, połów ryb oraz planszówka portowa
+ * Światła Portu. Następna ma dojść BEZ dotykania `main.ts` poza rejestracją i wypłatą nagrody.
  *
  * ⚠️ REJESTR NIE WIE NIC O ŚWIECIE. Nie importuje three.js, nie dotyka DOM-u, nie zna statku.
  * Dostaje `MiejsceGry` (gdzie jesteśmy) i oddaje zdanie dla HUD-u. Dzięki temu całe gniazdo da się
